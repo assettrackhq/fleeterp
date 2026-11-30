@@ -1,0 +1,40 @@
+CREATE TABLE "workspace_email_account" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"workspace_id" uuid NOT NULL,
+	"type" text NOT NULL,
+	"email" text NOT NULL,
+	"reply_to" text,
+	"username" text,
+	"host" text NOT NULL,
+	"port" integer DEFAULT 587 NOT NULL,
+	"encryption" text DEFAULT 'tls' NOT NULL,
+	"password_cipher" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_by" uuid,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_by" uuid,
+	"deleted_at" timestamp with time zone,
+	"deleted_by" uuid,
+	CONSTRAINT "workspace_email_account_workspaceId_type_unique" UNIQUE("workspace_id","type")
+);
+--> statement-breakpoint
+CREATE TABLE "workspace_profile" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"workspace_id" uuid NOT NULL,
+	"address" text,
+	"address2" text,
+	"website" text,
+	"contact_no" text,
+	"gst_no" text,
+	"cs_email" text,
+	"currency_code" text DEFAULT 'PGK' NOT NULL,
+	"locale" text DEFAULT 'en-PG' NOT NULL,
+	"logo_url" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_by" uuid,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_by" uuid,
+	"deleted_at" timestamp with time zone,
+	"deleted_by" uuid,
+	CONSTRAINT "workspace_profile_workspaceId_unique" UNIQUE("workspace_id")
+);

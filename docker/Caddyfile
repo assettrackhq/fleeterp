@@ -1,0 +1,6 @@
+# Used by the `https` profile in compose.yaml. Caddy obtains and renews the
+# certificate for $DOMAIN on its own; ports 80 and 443 must reach this host.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:8080
+}

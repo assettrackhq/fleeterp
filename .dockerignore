@@ -1,0 +1,17 @@
+# Only what a build reads. Secrets never enter the context: configuration is
+# injected at run time, and the web image takes its two URLs as build args.
+**/node_modules
+**/dist
+**/.turbo
+**/.storage
+**/routeTree.gen.ts
+.git
+.github
+.claude
+**/.env
+**/.env.*
+!**/.env.example
+**/backups
+docs
+stack
+*.md

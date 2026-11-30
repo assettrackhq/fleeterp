@@ -1,0 +1,58 @@
+import type { ObjectMetadata } from '@fleeterp/contracts';
+import { Link } from '@tanstack/react-router';
+import { resolveLucideIcon } from '@/ui/data-display/lucideIcon';
+import { groupMenuEntries } from '../utils/groupMenuEntries';
+import { MenuGroupNode } from './MenuGroupNode';
+import {
+  NAV_LINK_ACTIVE,
+  NavigationLabel,
+  NavigationTooltip,
+  navLinkClass,
+} from './NavigationLink';
+import { NavigationSection } from './NavigationSection';
+
+export const MenuSection = ({
+  label,
+  objects,
+  isCollapsed,
+}: {
+  label: string;
+  objects: ObjectMetadata[];
+  isCollapsed: boolean;
+}) => {
+  if (objects.length === 0) return null;
+
+  return (
+    <NavigationSection isCollapsed={isCollapsed} label={label}>
+      {groupMenuEntries(objects).map((entry) =>
+        entry.kind === 'group' ? (
+          <MenuGroupNode
+            isCollapsed={isCollapsed}
+            key={entry.label}
+            label={entry.label}
+            objects={entry.objects}
+          />
+        ) : (
+          <NavigationTooltip
+            isCollapsed={isCollapsed}
+            key={entry.object.id}
+            label={entry.object.labelPlural}
+          >
+            <Link
+              activeProps={NAV_LINK_ACTIVE}
+              className={navLinkClass({ isCollapsed })}
+              params={{ objectSlug: entry.object.namePlural }}
+              to="/$objectSlug"
+            >
+              <NavigationLabel
+                icon={resolveLucideIcon(entry.object.icon)}
+                isCollapsed={isCollapsed}
+                label={entry.object.labelPlural}
+              />
+            </Link>
+          </NavigationTooltip>
+        ),
+      )}
+    </NavigationSection>
+  );
+};

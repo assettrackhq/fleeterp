@@ -1,0 +1,21 @@
+name: Feature request
+description: Something FleetERP should do for a tracking or telematics business.
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to get done, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would solve it
+      description: How you picture it working. A screenshot of how another system does it helps.
+  - type: textarea
+    id: today
+    attributes:
+      label: How you handle it now
+      description: A spreadsheet, another tool, by hand?

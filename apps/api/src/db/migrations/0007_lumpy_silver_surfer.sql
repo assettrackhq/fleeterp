@@ -1,0 +1,1 @@
+ALTER TABLE "object_metadata" ADD COLUMN "show_in_menu" boolean DEFAULT true NOT NULL;

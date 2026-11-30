@@ -1,0 +1,96 @@
+import { Buffer } from 'node:buffer';
+import { randomUUID } from 'node:crypto';
+import { rm } from 'node:fs/promises';
+
+import { eq } from 'drizzle-orm';
+import { afterAll, describe, expect, it } from 'vitest';
+
+import { db } from '#/db/client';
+import { attachment } from '#/db/schema/attachment';
+import { env } from '#/lib/env';
+import {
+  readAttachment,
+  UploadError,
+  uploadAttachment,
+} from '#/modules/attachment/attachmentService';
+
+describe('attachments', () => {
+  const workspaceId = randomUUID();
+  const otherWorkspaceId = randomUUID();
+  const userId = randomUUID();
+
+  afterAll(async () => {
+    for (const id of [workspaceId, otherWorkspaceId]) {
+      await db.delete(attachment).where(eq(attachment.workspaceId, id));
+      if (env.STORAGE_DRIVER === 'local') {
+        await rm(`${env.STORAGE_LOCAL_PATH}/${id}`, {
+          recursive: true,
+          force: true,
+        });
+      }
+    }
+  });
+
+  const upload = (
+    name = 'job-form.png',
+    bytes = Buffer.from('not really a png'),
+  ) =>
+    uploadAttachment(workspaceId, userId, {
+      name,
+      type: 'image/png',
+      bytes,
+    });
+
+  it('stores a file and returns the value a field keeps', async () => {
+    const value = await upload();
+
+    expect(value).toMatchObject({
+      name: 'job-form.png',
+      mimeType: 'image/png',
+      sizeBytes: 16,
+    });
+    // An API path, not a filesystem path: the record survives a change of
+    // storage driver.
+    expect(value.path).toBe(`/files/${value.id}`);
+  });
+
+  it('reads the bytes back', async () => {
+    const value = await upload('read-me.txt', Buffer.from('hello'));
+    const found = await readAttachment(workspaceId, value.id);
+
+    expect(found?.bytes.toString()).toBe('hello');
+    expect(found?.name).toBe('read-me.txt');
+  });
+
+  it('does not serve another workspace a file', async () => {
+    const value = await upload();
+
+    expect(await readAttachment(otherWorkspaceId, value.id)).toBeNull();
+  });
+
+  it('answers a missing id the same way as another tenant id', async () => {
+    expect(await readAttachment(workspaceId, randomUUID())).toBeNull();
+  });
+
+  it('refuses an empty file', async () => {
+    await expect(upload('empty.txt', Buffer.alloc(0))).rejects.toThrow(
+      UploadError,
+    );
+  });
+
+  it('refuses a file over the size limit', async () => {
+    await expect(
+      upload('huge.bin', Buffer.alloc(env.STORAGE_MAX_BYTES + 1)),
+    ).rejects.toThrow(/larger than/);
+  });
+
+  it('gives a file with no type a safe default', async () => {
+    const value = await uploadAttachment(workspaceId, userId, {
+      name: 'unknown',
+      type: '',
+      bytes: Buffer.from('x'),
+    });
+
+    expect(value.mimeType).toBe('application/octet-stream');
+  });
+});

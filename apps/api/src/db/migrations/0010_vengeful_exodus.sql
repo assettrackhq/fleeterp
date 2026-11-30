@@ -1,0 +1,1 @@
+ALTER TABLE "asset" ALTER COLUMN "asset_name_id" SET NOT NULL;

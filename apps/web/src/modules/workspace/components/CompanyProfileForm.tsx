@@ -1,0 +1,160 @@
+import type {
+  WorkspaceProfile,
+  WorkspaceProfileUpdate,
+} from '@fleeterp/contracts';
+import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { orpc } from '@/lib/orpc';
+import { Button } from '@/ui/input/button';
+import { Input } from '@/ui/input/input';
+import { SettingsField } from '@/ui/layout/settingsField';
+import { SettingsSection } from '@/ui/layout/settingsSection';
+
+const toDraft = (profile: WorkspaceProfile): WorkspaceProfileUpdate => ({
+  name: profile.name,
+  address: profile.address,
+  address2: profile.address2,
+  website: profile.website,
+  contactNo: profile.contactNo,
+  gstNo: profile.gstNo,
+  csEmail: profile.csEmail,
+  currencyCode: profile.currencyCode,
+  locale: profile.locale,
+  timeZone: profile.timeZone,
+  logoUrl: profile.logoUrl,
+});
+
+type TextKey = Exclude<keyof WorkspaceProfileUpdate, 'name'>;
+
+const TEXT_FIELDS: {
+  key: TextKey;
+  label: string;
+  span?: 'full';
+  hint?: string;
+  placeholder?: string;
+}[] = [
+  { key: 'address', label: 'Address', span: 'full' },
+  { key: 'address2', label: 'Address line 2', span: 'full' },
+  { key: 'website', label: 'Website', placeholder: 'www.example.com' },
+  { key: 'contactNo', label: 'Contact number' },
+  { key: 'gstNo', label: 'GST number' },
+  {
+    key: 'csEmail',
+    label: 'Customer service e-mail',
+    hint: 'Shown to customers on job forms and printed documents.',
+  },
+  { key: 'currencyCode', label: 'Currency', hint: 'ISO 4217, e.g. PGK.' },
+  { key: 'locale', label: 'Locale', hint: 'Date and number formatting.' },
+  {
+    key: 'timeZone',
+    label: 'Time zone',
+    hint: 'The clock printed documents show times on.',
+    placeholder: 'Pacific/Port_Moresby',
+  },
+  { key: 'logoUrl', label: 'Logo URL', span: 'full' },
+];
+
+export type CompanyProfileFormProps = {
+  canEdit: boolean;
+};
+
+export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
+  const { data: profile } = useSuspenseQuery(
+    orpc.workspace.get.queryOptions({ input: {} }),
+  );
+  const [draft, setDraft] = useState<WorkspaceProfileUpdate>(() =>
+    toDraft(profile),
+  );
+
+  const save = useMutation(
+    orpc.workspace.update.mutationOptions({
+      onSuccess: (updated) => {
+        setDraft(toDraft(updated));
+        toast.success('Company profile saved');
+      },
+      onError: (error) => toast.error(error.message),
+    }),
+  );
+
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(toDraft(profile));
+
+  return (
+    <SettingsSection
+      description="Identity and contact details used across printed documents and outgoing mail."
+      title="Company"
+    >
+      <form
+        className="space-y-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save.mutate(draft);
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SettingsField htmlFor="company-name" label="Company name">
+            <Input
+              disabled={!canEdit}
+              id="company-name"
+              onChange={(event) =>
+                setDraft((previous) => ({
+                  ...previous,
+                  name: event.target.value,
+                }))
+              }
+              required
+              value={draft.name}
+            />
+          </SettingsField>
+
+          <SettingsField
+            hint="Set when the workspace was created; it appears in URLs."
+            htmlFor="company-slug"
+            label="Workspace key"
+          >
+            <Input disabled id="company-slug" readOnly value={profile.slug} />
+          </SettingsField>
+
+          {TEXT_FIELDS.map((field) => (
+            <SettingsField
+              hint={field.hint}
+              htmlFor={`company-${field.key}`}
+              key={field.key}
+              label={field.label}
+              span={field.span}
+            >
+              <Input
+                disabled={!canEdit}
+                id={`company-${field.key}`}
+                onChange={(event) =>
+                  setDraft((previous) => ({
+                    ...previous,
+                    [field.key]: event.target.value,
+                  }))
+                }
+                placeholder={field.placeholder}
+                value={draft[field.key] ?? ''}
+              />
+            </SettingsField>
+          ))}
+        </div>
+
+        {canEdit && (
+          <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+            <Button
+              disabled={!isDirty || save.isPending}
+              onClick={() => setDraft(toDraft(profile))}
+              type="button"
+              variant="ghost"
+            >
+              Discard
+            </Button>
+            <Button disabled={!isDirty || save.isPending} type="submit">
+              {save.isPending ? 'Saving…' : 'Save changes'}
+            </Button>
+          </div>
+        )}
+      </form>
+    </SettingsSection>
+  );
+};

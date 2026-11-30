@@ -1,0 +1,77 @@
+import { PaperclipIcon, XIcon } from 'lucide-react';
+import { UploadButton } from '@/modules/attachments/components/UploadButton';
+import { fileUrl } from '@/modules/attachments/uploadFile';
+import { Button } from '@/ui/input/button';
+import type { FieldInputProps } from '../types';
+import { formatFileSize } from '../utils/format';
+import { asFiles } from '../utils/valueGuards';
+
+/**
+ * Attach, open, detach.
+ *
+ * Removing a file from the list detaches it from the record; the bytes stay,
+ * because a job form's photo is evidence of what was installed and retention is
+ * not ours to decide.
+ */
+export const FilesFieldInput = ({
+  value,
+  onChange,
+  onCommit,
+  isReadOnly,
+}: FieldInputProps) => {
+  const files = asFiles(value);
+
+  return (
+    <div className="space-y-1">
+      {files.map((file) => (
+        <div
+          className="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-sm"
+          key={file.id}
+        >
+          <PaperclipIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <a
+            className="flex-1 truncate hover:underline"
+            href={fileUrl(file.path)}
+            rel="noreferrer"
+            target="_blank"
+          >
+            {file.name}
+          </a>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {formatFileSize(file.sizeBytes)}
+          </span>
+          {!isReadOnly && (
+            <Button
+              aria-label={`Remove ${file.name}`}
+              onClick={() => {
+                const remaining = files.filter((item) => item.id !== file.id);
+
+                onChange(remaining);
+                onCommit(remaining);
+              }}
+              size="icon-sm"
+              variant="ghost"
+            >
+              <XIcon />
+            </Button>
+          )}
+        </div>
+      ))}
+      {files.length === 0 && (
+        <p className="text-sm text-muted-foreground">No files</p>
+      )}
+
+      {!isReadOnly && (
+        <UploadButton
+          label="Attach file"
+          onUploaded={(uploaded) => {
+            const next = [...files, uploaded];
+
+            onChange(next);
+            onCommit(next);
+          }}
+        />
+      )}
+    </div>
+  );
+};

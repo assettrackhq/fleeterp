@@ -1,0 +1,1 @@
+ALTER TABLE "sim_card" DROP COLUMN "plan_name";

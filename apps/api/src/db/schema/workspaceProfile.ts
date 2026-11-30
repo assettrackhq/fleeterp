@@ -1,0 +1,70 @@
+import { EMAIL_ACCOUNT_TYPES, EMAIL_ENCRYPTIONS } from '@fleeterp/contracts';
+import { integer, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+
+import { auditColumns, tenantColumns } from './_shared';
+
+/**
+ * The tenant's own settings. One row per workspace — `name` and `slug` are not
+ * here because Better Auth's `organization` table owns them, and two places
+ * holding the same name is how they drift apart.
+ *
+ * The legacy company record also carries `expired_date` (licence expiry) and
+ * per-tenant `favicon`/`dark_mode_logo`. Licence expiry is a platform concern
+ * rather than something a tenant edits, and the extra branding slots wait for a
+ * file store.
+ */
+export const workspaceProfile = pgTable(
+  'workspace_profile',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ...tenantColumns,
+    address: text(),
+    address2: text(),
+    website: text(),
+    contactNo: text(),
+    gstNo: text(),
+    csEmail: text(),
+    currencyCode: text().notNull().default('PGK'),
+    locale: text().notNull().default('en-PG'),
+    // An IANA zone: the clock a printed document's times are written on.
+    timeZone: text().notNull().default('Pacific/Port_Moresby'),
+    logoUrl: text(),
+    // What a printed quotation, invoice or credit note adds to the document:
+    // where to pay, the numbered disclaimer, how long a quote stands
+    // (modules/workspace/documentSettingsService.ts).
+    bankAccountName: text(),
+    bankAccountNumber: text(),
+    bankName: text(),
+    bankBranch: text(),
+    bankBsb: text(),
+    documentTerms: text(),
+    quotationValidityDays: integer().notNull().default(14),
+    ...auditColumns,
+  },
+  (table) => [unique().on(table.workspaceId)],
+);
+
+/**
+ * One outbound SMTP account per message type.
+ *
+ * `passwordCipher` is AES-256-GCM output, and no read schema in
+ * `@fleeterp/contracts` has a field it could be returned in. Encrypting it is
+ * the second line of defence; the first is that the API has no shape for it.
+ */
+export const workspaceEmailAccount = pgTable(
+  'workspace_email_account',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    ...tenantColumns,
+    type: text({ enum: EMAIL_ACCOUNT_TYPES }).notNull(),
+    email: text().notNull(),
+    replyTo: text(),
+    username: text(),
+    host: text().notNull(),
+    port: integer().notNull().default(587),
+    encryption: text({ enum: EMAIL_ENCRYPTIONS }).notNull().default('tls'),
+    passwordCipher: text(),
+    ...auditColumns,
+  },
+  (table) => [unique().on(table.workspaceId, table.type)],
+);

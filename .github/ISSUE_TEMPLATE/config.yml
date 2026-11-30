@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/assettrackhq/fleeterp/security/advisories/new
+    about: Privately, so it can be fixed before it is public.
+  - name: Try the demo
+    url: https://demo.fleeterp.app
+    about: The whole product in your browser, on synthetic data.

@@ -1,0 +1,209 @@
+import type {
+  RecordCreateInput,
+  RecordDeleteInput,
+  RecordUpdateInput,
+} from '@fleeterp/contracts';
+import { ORPCError } from '@orpc/server';
+import { and, eq, inArray } from 'drizzle-orm';
+
+import { db } from '#/db/client';
+import { recordActivity } from './activityService';
+import { getObject } from './metadataService';
+import { getTable } from './objectRegistry';
+import { requireColumn, scopeConditions } from './objectTable';
+import { diffOf } from './recordDiff';
+import { lockNumbering, reserveRecordNumbers } from './recordNumbering';
+import { getRecordRules, type WriteContext } from './recordRules';
+import { missingRequiredLabels, parseValues } from './recordValues';
+import { asReadRow, requireCurrent } from './recordWriteRow';
+import { assertRelationsInWorkspace } from './relationLabels';
+import type { AnyRow } from './row';
+
+export const create = async (
+  context: WriteContext,
+  input: RecordCreateInput,
+): Promise<AnyRow> => {
+  const { workspaceId, userId } = context;
+  const object = await getObject(workspaceId, input.objectName);
+  const table = getTable(object.tableName);
+  const values = parseValues(object, input.values);
+  await assertRelationsInWorkspace(workspaceId, object, values);
+
+  const rules = getRecordRules(object.namePlural);
+  const stamped =
+    rules?.beforeCreate === undefined
+      ? {}
+      : await rules.beforeCreate({ object, values, context });
+
+  // Checked after the rules, not before: a required column a rule derives is
+  // still required, but the client is not the one who has to know it. A
+  // document line does not carry a price until the contract has been read.
+  const missing = missingRequiredLabels(object, { ...values, ...stamped });
+
+  if (missing.length > 0) {
+    throw new ORPCError('BAD_REQUEST', {
+      message: `Missing required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}`,
+    });
+  }
+
+  // The number is read and written under one lock: two concurrent creates would
+  // otherwise both read the same highest number and the second would fail on
+  // the `(workspaceId, recordNumber)` unique constraint.
+  const [created] = await db.transaction(async (tx) => {
+    await lockNumbering(tx, workspaceId, object.tableName);
+
+    const [recordNumber] =
+      (await reserveRecordNumbers(tx, object, table, workspaceId, 1)) ?? [];
+
+    const rows = (await tx
+      .insert(table)
+      .values({
+        ...values,
+        ...stamped,
+        ...(recordNumber === undefined ? {} : { recordNumber }),
+        workspaceId,
+        createdBy: userId,
+        updatedBy: userId,
+      } as never)
+      .returning()) as AnyRow[];
+
+    await rules?.afterWrite?.({ tx, object, rows, context });
+
+    return rows;
+  });
+
+  if (created === undefined) {
+    throw new ORPCError('INTERNAL_SERVER_ERROR', {
+      message: 'Insert returned no row',
+    });
+  }
+
+  await recordActivity([
+    {
+      workspaceId,
+      objectName: object.namePlural,
+      recordId: String(created.id),
+      action: 'created',
+      // A creation's "changes" are the values it was created with, read back
+      // from the row so defaults the database filled in are in the history too.
+      changes: diffOf(object, {}, created),
+      actorId: userId,
+    },
+  ]);
+
+  return asReadRow(workspaceId, object, created);
+};
+
+export const update = async (
+  context: WriteContext,
+  input: RecordUpdateInput,
+): Promise<AnyRow> => {
+  const { workspaceId, userId } = context;
+  const object = await getObject(workspaceId, input.objectName);
+  const table = getTable(object.tableName);
+  const values = parseValues(object, input.values);
+  await assertRelationsInWorkspace(workspaceId, object, values);
+
+  // The row before the write: a rule compares against it, and the history
+  // records what moved. One read, used by both.
+  const current = await requireCurrent(
+    object,
+    table,
+    workspaceId,
+    input.recordId,
+  );
+
+  const rules = getRecordRules(object.namePlural);
+  const stamped =
+    rules?.beforeUpdate === undefined
+      ? {}
+      : await rules.beforeUpdate({ object, current, values, context });
+
+  const [updated] = await db.transaction(async (tx) => {
+    const rows = (await tx
+      .update(table)
+      .set({ ...values, ...stamped, updatedBy: userId } as never)
+      .where(
+        and(
+          ...scopeConditions(object, workspaceId),
+          eq(requireColumn(object, 'id'), input.recordId),
+        ),
+      )
+      .returning()) as AnyRow[];
+
+    await rules?.afterWrite?.({ tx, object, rows, context });
+
+    return rows;
+  });
+
+  if (updated === undefined) {
+    throw new ORPCError('NOT_FOUND', {
+      message: `No ${object.labelSingular} with id ${input.recordId}`,
+    });
+  }
+
+  const changes = diffOf(object, current, updated);
+
+  // A write that changed nothing leaves no line: an ERP history filled with
+  // "nothing happened" entries is one nobody reads.
+  if (Object.keys(changes).length > 0) {
+    await recordActivity([
+      {
+        workspaceId,
+        objectName: object.namePlural,
+        recordId: input.recordId,
+        action: 'updated',
+        changes,
+        actorId: userId,
+      },
+    ]);
+  }
+
+  return asReadRow(workspaceId, object, updated);
+};
+
+/**
+ * Soft delete, matching the legacy system, which soft-deletes and relies on it:
+ * asset types 7–11 are deleted and still referenced by historical rows.
+ */
+export const remove = async (
+  context: WriteContext,
+  input: RecordDeleteInput,
+): Promise<{ deletedCount: number }> => {
+  const { workspaceId, userId } = context;
+  const object = await getObject(workspaceId, input.objectName);
+  const table = getTable(object.tableName);
+  const idColumn = requireColumn(object, 'id');
+  const rules = getRecordRules(object.namePlural);
+
+  const deleted = await db.transaction(async (tx) => {
+    const rows = (await tx
+      .update(table)
+      .set({ deletedAt: new Date(), deletedBy: userId } as never)
+      .where(
+        and(
+          ...scopeConditions(object, workspaceId),
+          inArray(idColumn, input.recordIds),
+        ),
+      )
+      .returning()) as AnyRow[];
+
+    // The rows are already soft-deleted here, so a document's totals recompute
+    // over what is left — which is the point of deleting a line.
+    await rules?.afterWrite?.({ tx, object, rows, context });
+
+    return rows;
+  });
+
+  await recordActivity(
+    deleted.map((row) => ({
+      workspaceId,
+      objectName: object.namePlural,
+      recordId: String(row.id),
+      action: 'deleted' as const,
+      actorId: userId,
+    })),
+  );
+
+  return { deletedCount: deleted.length };
+};

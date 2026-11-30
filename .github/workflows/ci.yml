@@ -1,0 +1,106 @@
+# stack/07-tooling-and-ci.md: lint and test in parallel, then the build and
+# both images. E2E joins after `build` once there is a Playwright suite to run.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint and typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # routeTree.gen.ts is written by the router plugin, not committed, and
+      # the web typecheck reads it: a build generates it.
+      - run: pnpm --filter @fleeterp/web build
+      - run: pnpm check
+      - run: pnpm lint:deps
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: fleeterp
+          POSTGRES_PASSWORD: fleeterp
+          POSTGRES_DB: fleeterp
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U fleeterp"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ['6379:6379']
+    env:
+      # The API suite derives `fleeterp_test` from this and creates it
+      # (apps/api/test/globalSetup.ts) — the same path as on a laptop.
+      DATABASE_URL: postgres://fleeterp:fleeterp@localhost:5432/fleeterp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  migrations:
+    name: Migrations match the schema
+    runs-on: ubuntu-latest
+    env:
+      # drizzle.config.ts insists on one; generating never connects.
+      DATABASE_URL: postgres://fleeterp:fleeterp@localhost:5432/fleeterp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # A schema change without its migration generates one here, and the
+      # dirty tree fails the job.
+      - run: pnpm db:generate
+      - run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "::error::db/schema changed without a migration: run pnpm db:generate and commit it."
+            exit 1
+          fi
+
+  build:
+    name: Build and images
+    needs: [lint, test, migrations]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: docker build --target api --tag fleeterp-api:ci .
+      - run: docker build --target web --tag fleeterp-web:ci .

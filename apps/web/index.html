@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!--
+      Two audiences read this head, and they read different halves of it.
+
+      Anything that does not run JavaScript — a crawler, a Slack or Teams
+      unfurl, a bookmark preview — sees only this file, because the app is
+      client-rendered. So the shareable description and the preview card live
+      here, site-wide. Per-page titles and descriptions are the router's
+      (`src/lib/pageHead.ts`): they are for the person with the tab open.
+
+      And the robots line is not an oversight. Every screen past the login is
+      one workspace's own records; there is nothing here to index, so we say so
+      here and in robots.txt rather than relying on the login to hide it.
+    -->
+    <title>FleetERP — Fleet operations</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="FleetERP runs a fleet operation: assets and their SIM cards, job forms, customers and the reports over them."
+    />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#ffffff"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#1a181b"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FleetERP" />
+    <meta property="og:title" content="FleetERP — Fleet operations" />
+    <meta
+      property="og:description"
+      content="FleetERP runs a fleet operation: assets and their SIM cards, job forms, customers and the reports over them."
+    />
+    <meta property="og:image" content="%WEB_ORIGIN%/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="h-full">
+    <div id="root" class="h-full"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

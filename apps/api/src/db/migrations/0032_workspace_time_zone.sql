@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_profile" ADD COLUMN "time_zone" text DEFAULT 'Pacific/Port_Moresby' NOT NULL;

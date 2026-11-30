@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.turbo/
+*.local
+.env
+.env.*
+!.env.example
+routeTree.gen.ts
+.DS_Store
+
+# Uploaded files, when STORAGE_DRIVER=local
+.storage/
+
+# Database dumps: customer data, never committed.
+backups/
+
+# The public demo's database snapshot, built by `pnpm demo:snapshot`.
+.demo/

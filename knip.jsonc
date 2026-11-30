@@ -1,0 +1,39 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "workspaces": {
+    ".": { "entry": [], "project": [] },
+    "apps/web": {
+      // The demo build swaps these in by path (demoBuild.ts); nothing imports them.
+      "entry": ["src/routes/**/*.tsx", "src/demo/authClient.ts"],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "apps/api": {
+      // The worker is a second entrypoint, found through the `worker` script
+      // in package.json — nothing in the API imports it. The demo's stand-ins
+      // are swapped in by path by apps/web/demoBuild.ts.
+      "entry": ["src/demo/shims/*.ts"],
+      "project": ["src/**/*.ts"],
+      // knip's drizzle plugin executes drizzle.config.ts, which deliberately
+      // refuses to load without DATABASE_URL. The schema path is static; there
+      // is nothing for the plugin to discover that this config does not say.
+      "drizzle": false
+    },
+    "packages/contracts": { "project": ["src/**/*.ts"] },
+    "packages/shared": { "project": ["src/**/*.ts"] },
+    // Holds only a package.json re-exporting the shared tsconfig.
+    "packages/config": { "entry": [], "project": [] }
+  },
+  "ignore": [
+    // Design-system primitives wrap a whole Radix family on purpose. Pruning
+    // `SelectSeparator` because nothing uses it yet only means the next person
+    // re-adds it by hand, inconsistently.
+    "apps/web/src/ui/**"
+  ],
+  "ignoreDependencies": [
+    // Loaded by name through pino's `transport` option, never imported.
+    "pino-pretty",
+    // Referenced by the Vite plugin and by @source in the stylesheet.
+    "tailwindcss"
+  ],
+  "ignoreExportsUsedInFile": true
+}

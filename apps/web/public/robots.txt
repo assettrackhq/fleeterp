@@ -1,0 +1,4 @@
+# FleetERP is an internal application: every screen below the login is a
+# workspace's own records, and none of it belongs in a search index.
+User-agent: *
+Disallow: /

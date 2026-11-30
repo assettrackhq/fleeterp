@@ -1,0 +1,1 @@
+ALTER TABLE "object_metadata" ADD COLUMN "menu_parent" text;

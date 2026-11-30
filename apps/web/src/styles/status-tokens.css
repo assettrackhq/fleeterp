@@ -1,0 +1,49 @@
+/*
+ * One colour per SelectOption `tone`. The API sends the tone name; the client
+ * maps it here. Colour never travels over the wire.
+ *
+ * Eight tones, not four, because an ERP status is not just good or bad: a job
+ * form that is `programmed` is neither succeeding nor failing, it is mid-flight.
+ *
+ * Light values clear WCAG AA (4.5:1) on --card and on the /10 tints of
+ * themselves used as chip backgrounds; dark values are measured on the dark
+ * --card. One value cannot serve both modes.
+ */
+
+:root {
+  /* green — in service, live, enabled */
+  --tone-active: oklch(0.49 0.15 142);
+  /* teal — finished, terminal state */
+  --tone-done: oklch(0.47 0.09 178);
+  /* blue — mid-flight, being worked on */
+  --tone-progress: oklch(0.51 0.11 240);
+  /* amber — waiting on someone else */
+  --tone-pending: oklch(0.52 0.1 84);
+  /* red — faulty, cancelled, overdue */
+  --tone-danger: oklch(0.52 0.21 29);
+  /* grey — switched off, not deleted */
+  --tone-inactive: oklch(0.52 0.02 264);
+  /* violet — kept for history only */
+  --tone-archived: oklch(0.53 0.19 290);
+  /* matches --muted-foreground */
+  --tone-neutral: oklch(0.5506 0.0253 263.0989);
+}
+
+.dark {
+  /* green — in service, live, enabled */
+  --tone-active: oklch(0.72 0.19 142);
+  /* teal — finished, terminal state */
+  --tone-done: oklch(0.7 0.11 178);
+  /* blue — mid-flight, being worked on */
+  --tone-progress: oklch(0.7 0.15 240);
+  /* amber — waiting on someone else */
+  --tone-pending: oklch(0.8 0.15 84);
+  /* red — faulty, cancelled, overdue */
+  --tone-danger: oklch(0.63 0.24 29);
+  /* grey — switched off, not deleted */
+  --tone-inactive: oklch(0.65 0.02 264);
+  /* violet — kept for history only */
+  --tone-archived: oklch(0.62 0.2 290);
+  /* matches --muted-foreground */
+  --tone-neutral: oklch(0.6268 0 0);
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "activity_log" ALTER COLUMN "actor_id" SET DATA TYPE text;

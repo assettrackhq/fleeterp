@@ -1,0 +1,9 @@
+{
+  "name": "@fleeterp/config",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "../../tsconfig.base.json"
+  }
+}

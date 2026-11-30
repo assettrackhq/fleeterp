@@ -1,0 +1,10 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# pnpm blocks postinstall scripts by default. These three need theirs: esbuild
+# and lefthook fetch a native binary, msgpackr-extract builds turbo's accelerator.
+allowBuilds:
+  esbuild: true
+  lefthook: true
+  msgpackr-extract: true

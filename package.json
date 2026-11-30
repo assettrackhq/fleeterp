@@ -1,0 +1,39 @@
+{
+  "name": "fleeterp",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "lint:deps": "knip",
+    "lint:workspace": "sherif",
+    "check": "pnpm lint && pnpm lint:workspace && pnpm typecheck",
+    "hooks": "lefthook install",
+    "db:generate": "pnpm --filter @fleeterp/api db:generate",
+    "db:migrate": "pnpm --filter @fleeterp/api db:migrate",
+    "db:bootstrap": "pnpm --filter @fleeterp/api db:bootstrap",
+    "db:studio": "pnpm --filter @fleeterp/api db:studio",
+    "db:seed": "pnpm --filter @fleeterp/api db:seed",
+    "db:backup": "scripts/backup/db-backup.sh",
+    "db:backup:verify": "scripts/backup/db-verify-backup.sh",
+    "db:restore": "scripts/backup/db-restore.sh",
+    "storage:backup": "scripts/backup/storage-backup.sh"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "knip": "6.49.0",
+    "lefthook": "2.2.4",
+    "sherif": "1.13.0",
+    "turbo": "2.11.13",
+    "typescript": "7.0.2"
+  }
+}

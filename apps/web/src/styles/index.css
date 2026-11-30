@@ -1,0 +1,151 @@
+@import 'tailwindcss';
+@import './theme.css';
+@import './status-tokens.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Tailwind reads its palette from here. Every entry maps a utility name onto a
+   token in theme.css / status-tokens.css — no colour literals below this line. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* SelectOption tones — see status-tokens.css */
+  --color-tone-active: var(--tone-active);
+  --color-tone-done: var(--tone-done);
+  --color-tone-progress: var(--tone-progress);
+  --color-tone-pending: var(--tone-pending);
+  --color-tone-danger: var(--tone-danger);
+  --color-tone-inactive: var(--tone-inactive);
+  --color-tone-archived: var(--tone-archived);
+  --color-tone-neutral: var(--tone-neutral);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  /* Tailwind's own 2xl and 3xl are fixed at 16px and 24px, which is where
+     the sign-in page's rounded-[24px] and rounded-[28px] came from. Derived
+     here instead, so the whole corner scale still moves with --radius. */
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-3xl: calc(var(--radius) + 14px);
+
+  --shadow-2xs: var(--shadow-2xs);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow: var(--shadow);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-2xl: var(--shadow-2xl);
+
+  --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
+  --tracking-tight: calc(var(--tracking-normal) - 0.025em);
+  --tracking-normal: var(--tracking-normal);
+  --tracking-wide: calc(var(--tracking-normal) + 0.025em);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    /* 14px is the application's body size: text-sm everywhere is then the
+       default rather than an override, and the scale above it — 12px labels and
+       column headers, 16px section titles, 20px page titles — reads as steps
+       rather than as noise. */
+    font-size: 0.875rem;
+    line-height: 1.4286;
+    /* A record table is read, not skimmed. Tabular figures on, so a column of
+       IMEIs and amounts lines up character for character. */
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Focus is never removed, only restyled — keyboard is a first-class input in
+     a data-entry application. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* The row height the virtualiser measures against. Declared once because the
+   virtualiser and the CSS must not disagree — a mismatch shows as drift when
+   scrolling about 20,000 assets. */
+@theme {
+  --record-table-row-height: 40px;
+  --record-table-header-height: 40px;
+}
+
+/* The sidebar's submenus open and close on a height, which CSS cannot animate
+   from `auto` — Radix measures the content and hands it over as
+   `--radix-collapsible-content-height`, and these two read it. Closing is
+   quicker than opening: a menu that lingers on the way out feels slow, one that
+   lingers on the way in feels considered. */
+@theme {
+  --animate-collapsible-down: collapsible-down 0.2s ease-out;
+  --animate-collapsible-up: collapsible-up 0.15s ease-in;
+}
+
+@keyframes collapsible-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes collapsible-up {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}

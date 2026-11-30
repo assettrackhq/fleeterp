@@ -1,0 +1,13 @@
+// The public demo at demo.fleeterp.app: `pnpm build:demo`, served as static
+// assets. There is no Worker script — the API runs in the visitor's browser
+// (demoBuild.ts) — so this is only where the files go and how misses fall back.
+{
+  "name": "fleeterp-demo",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    // Every path the router owns answers with index.html, as nginx does.
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [{ "pattern": "demo.fleeterp.app", "custom_domain": true }]
+}
