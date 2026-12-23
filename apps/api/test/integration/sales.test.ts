@@ -587,6 +587,8 @@ describe('the sales documents', () => {
           recordIds: [String(invoice.id)],
         }),
       ).resolves.toEqual({ deletedCount: 1 });
+    });
+
     it('records only one payment when two mark-paid requests race', async () => {
       const invoiceId = await invoiceWithLine();
       await postInvoice(context, invoiceId);
