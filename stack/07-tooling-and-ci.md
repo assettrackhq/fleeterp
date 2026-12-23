@@ -48,6 +48,8 @@ From the repo root:
 | `pnpm build` | builds every workspace in dependency order |
 | `pnpm typecheck` | `tsc --noEmit` in every workspace |
 | `pnpm lint` / `pnpm lint:fix` | Biome check / check --write |
+| `pnpm doc-paths` | every file named in the instructions and docs exists |
+| `pnpm max-lines` | source files stay at most 350 lines |
 | `pnpm test` | Vitest in every workspace |
 | `pnpm bootstrap:dev` | create missing local config, start Postgres and Redis, migrate and load an administrator plus sample data |
 | `pnpm verify` | every CI check except the two Docker images, stopping at the first failure |
@@ -188,9 +190,9 @@ test ───────┼─ build
 migrations ─┘
 ```
 
-- `lint` — `pnpm check` (Biome, sherif, typecheck) and knip. The web build runs
-  first: `routeTree.gen.ts` is generated, not committed, and the typecheck
-  reads it.
+- `lint` — `pnpm doc-paths`, `pnpm max-lines`, `pnpm check` (Biome, sherif,
+  typecheck) and knip. The web build runs first: `routeTree.gen.ts` is
+  generated, not committed, and the typecheck reads it.
 - `test` — every workspace's Vitest, the API's against a Postgres service
   container; the suite creates and migrates a worktree-specific `_test`
   database itself, the same path it takes on a laptop.
@@ -412,8 +414,8 @@ is most.
 What that costs, and where it is handled:
 
 - **Files a dependency reads at run time.** pdfkit reads the standard fonts'
-  metrics from `data/` next to its code; the build copies them next to the
-  bundle, and `shims` gives the bundled CommonJS its `__dirname`.
+  metrics from its own `data` directory next to its code; the build copies them
+  next to the bundle, and `shims` gives the bundled CommonJS its `__dirname`.
 - **Optional imports.** The few left in the output — native msgpack, an
   alternative Redis client, Postgres through `pg`, OpenTelemetry — are each
   loaded inside a `try` by the library that wants them. `onlyImport` fails the
