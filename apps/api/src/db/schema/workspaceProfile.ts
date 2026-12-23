@@ -1,5 +1,17 @@
-import { EMAIL_ACCOUNT_TYPES, EMAIL_ENCRYPTIONS } from '@fleeterp/contracts';
-import { integer, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  DEFAULT_PAYMENT_REMINDER_SETTINGS,
+  EMAIL_ACCOUNT_TYPES,
+  EMAIL_ENCRYPTIONS,
+  type PaymentReminderSettings,
+} from '@fleeterp/contracts';
+import {
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { auditColumns, tenantColumns } from './_shared';
 
@@ -39,6 +51,10 @@ export const workspaceProfile = pgTable(
     bankBsb: text(),
     documentTerms: text(),
     quotationValidityDays: integer().notNull().default(14),
+    paymentReminders: jsonb()
+      .$type<PaymentReminderSettings>()
+      .notNull()
+      .default(DEFAULT_PAYMENT_REMINDER_SETTINGS),
     ...auditColumns,
   },
   (table) => [unique().on(table.workspaceId)],

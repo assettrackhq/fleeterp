@@ -1,7 +1,7 @@
 import type { Job } from 'bullmq';
 
 import { db } from '#/db/client';
-import { notify } from '#/modules/notification/notify';
+import { notify, notifyHolders } from '#/modules/notification/notify';
 import type { MailJob } from './queues';
 
 /**
@@ -15,11 +15,19 @@ export const reportMailFailure = async (
 ): Promise<void> => {
   if (job.attemptsMade < (job.opts.attempts ?? 1)) return;
 
-  await notify(db, job.data.workspaceId, [job.data.requestedBy], {
-    kind: 'mailFailed',
+  const message = {
+    kind: 'mailFailed' as const,
     title: `The e-mail to ${job.data.to} was not sent`,
     body: `${job.data.subject}. The mail server said: ${error.message}`,
     objectName: job.data.objectName,
     recordId: job.data.recordId,
-  });
+  };
+
+  if (job.data.paymentReminder !== undefined) {
+    await notifyHolders(db, job.data.workspaceId, 'sales.post', message);
+
+    return;
+  }
+
+  await notify(db, job.data.workspaceId, [job.data.requestedBy], message);
 };

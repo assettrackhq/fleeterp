@@ -1,3 +1,4 @@
+import type { PaymentReminderEntry } from '@fleeterp/contracts';
 import {
   index,
   jsonb,
@@ -67,6 +68,11 @@ export const invoice = pgTable(
     amountPaid: jsonb(),
     amountCredited: jsonb(),
     balanceDue: jsonb(),
+    // Claimed offsets make scheduler re-runs and overlapping workers idempotent.
+    paymentReminders: jsonb()
+      .$type<PaymentReminderEntry[]>()
+      .notNull()
+      .default([]),
     postedAt: instant(),
     paidAt: instant(),
     ...auditColumns,

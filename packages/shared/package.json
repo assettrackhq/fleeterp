@@ -9,6 +9,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@fleeterp/contracts": "workspace:*"
+  },
   "devDependencies": {
     "typescript": "7.1.2"
   }
