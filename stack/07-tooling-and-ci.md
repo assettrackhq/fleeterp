@@ -182,7 +182,7 @@ you the snapshot changed, not that anything is wrong.
 
 ## CI
 
-GitHub Actions, one workflow (`.github/workflows/ci.yml`), five jobs:
+GitHub Actions run five jobs in `.github/workflows/ci.yml`:
 
 ```
 lint ───────┐
@@ -191,9 +191,18 @@ migrations ─┘
 commits     (independent)
 ```
 
+A separate `.github/workflows/pull-request.yml` checks the proposed squash
+commit and pull request size. Its `pull_request` trigger includes `edited`, so
+fixing the title or description reruns only this lightweight check rather than
+all application tests. Forked pull requests use the same workflow with read-only
+permissions and no secrets.
+
 - `commits` — every commit added by a pull request, using the same validator
   as the local `commit-msg` hook. Full git history is fetched; no application
   dependencies are needed.
+- pull request metadata — the title and description use that validator too;
+  more than 1,500 changed lines produces a warning, not a failure. Generated
+  files and `pnpm-lock.yaml` do not count toward the total.
 - `lint` — `pnpm doc-paths`, `pnpm max-lines`, `pnpm check` (Biome, sherif,
   typecheck) and knip. The web build runs first: `routeTree.gen.ts` is
   generated, not committed, and the typecheck reads it.

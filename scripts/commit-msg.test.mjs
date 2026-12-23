@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -28,6 +28,30 @@ const validate = (message) => {
   return spawnSync(process.execPath, [script, messageFile], {
     cwd: repository,
     encoding: 'utf8',
+  });
+};
+
+const validatePr = (title, body, files = { 'example.mjs': 'export {};\n' }) => {
+  const repository = mkdtempSync(join(tmpdir(), 'fleeterp-pull-request-'));
+  repositories.push(repository);
+  git(repository, 'init', '--quiet');
+  git(repository, 'config', 'user.name', 'Test User');
+  git(repository, 'config', 'user.email', 'test@example.com');
+  writeFileSync(join(repository, 'base.txt'), 'base\n');
+  git(repository, 'add', 'base.txt');
+  git(repository, 'commit', '--quiet', '--message', 'Create fixture base');
+  const base = git(repository, 'rev-parse', 'HEAD').trim();
+  for (const [name, contents] of Object.entries(files)) {
+    const path = join(repository, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, contents);
+  }
+  git(repository, 'add', '.');
+  git(repository, 'commit', '--quiet', '--message', 'Create fixture head');
+  return spawnSync(process.execPath, [script, '--pr', `${base}...HEAD`], {
+    cwd: repository,
+    encoding: 'utf8',
+    env: { ...process.env, PR_TITLE: title, PR_BODY: body },
   });
 };
 
@@ -176,4 +200,59 @@ test('checks the commits in a range', () => {
   );
   assert.equal(result.status, 1);
   assert.match(result.stderr, /the body explains why/);
+});
+
+const prBody =
+  'Explain why the squash commit needs the same rules.\n\nChecked: node --test (pass)';
+
+test('accepts a pull request that follows the commit rules', () => {
+  const result = validatePr('Check pull request metadata', prBody);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('refuses an invalid pull request title', () => {
+  const result = validatePr(`Add ${'a'.repeat(69)}`, prBody, {
+    'README.md': 'Documentation.\n',
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /pull request:[\s\S]*at most 72/);
+});
+
+test('refuses a code pull request without check results', () => {
+  const result = validatePr(
+    'Check pull request metadata',
+    'Explain why the squash commit needs the same rules.',
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Checked: trailer/);
+});
+
+test('warns without failing above 1500 changed lines', () => {
+  const result = validatePr('Check pull request metadata', prBody, {
+    'large.txt': `${'line\n'.repeat(1500)}last\n`,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(
+    result.stderr,
+    /::warning title=Large pull request::1501 changed lines exceed 1500/,
+  );
+});
+
+test('does not warn at the size threshold', () => {
+  const result = validatePr('Check pull request metadata', prBody, {
+    'large.txt': 'line\n'.repeat(1500),
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stderr, /Large pull request/);
+});
+
+test('excludes generated files and the lockfile from the size', () => {
+  const contents = 'line\n'.repeat(1501);
+  const result = validatePr('Check pull request metadata', prBody, {
+    'apps/web/src/routeTree.gen.ts': contents,
+    'apps/api/src/db/migrations/0036_generated.sql': contents,
+    'pnpm-lock.yaml': contents,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stderr, /Large pull request/);
 });

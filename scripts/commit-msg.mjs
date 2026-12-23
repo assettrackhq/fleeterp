@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const SUBJECT_MAX = 72;
+const SIZE_WARNING = 1500;
 const PREFIX = /^[\w-]+(\([^)]*\))?!?:\s/;
 const TICKET = /#\d+\b|\b[A-Z][A-Z0-9]+-\d+\b/;
 const DRAFT = /^(fixup!|squash!|amend!|WIP\b)/i;
@@ -88,7 +89,7 @@ function checkSubject(subject, { draftsAllowed }) {
   return problems;
 }
 
-function check(raw, { files, draftsAllowed }) {
+function check(raw, { files, draftsAllowed, automatedAllowed = true }) {
   const message = raw
     .replace(/\r\n/g, '\n')
     .split(/^# -+ >8 -+$/m)[0]
@@ -98,7 +99,7 @@ function check(raw, { files, draftsAllowed }) {
     .trim();
   const lines = message.split('\n');
   const subject = lines[0] ?? '';
-  if (AUTOMATED_COMMIT.test(subject)) return [];
+  if (automatedAllowed && AUTOMATED_COMMIT.test(subject)) return [];
 
   const problems = checkSubject(subject, { draftsAllowed });
   if (DRAFT.test(subject)) return problems;
@@ -136,6 +137,25 @@ function check(raw, { files, draftsAllowed }) {
   return problems;
 }
 
+function isSizeExempt(file) {
+  return (
+    file === 'pnpm-lock.yaml' ||
+    /(^|\/)[^/]+\.gen\.[^/]+$/.test(file) ||
+    file.startsWith('apps/api/src/db/migrations/')
+  );
+}
+
+function countChangedLines(range) {
+  return git('diff', '--numstat', '--no-renames', range)
+    .split('\n')
+    .reduce((total, line) => {
+      const [added, deleted, file] = line.split('\t');
+      if (!file || isSizeExempt(file)) return total;
+      // Binary files have dashes instead of line counts.
+      return total + (Number(added) || 0) + (Number(deleted) || 0);
+    }, 0);
+}
+
 function report(label, problems) {
   if (problems.length === 0) return false;
   console.error(`${label}:`);
@@ -162,6 +182,30 @@ if (mode === '--range') {
     failed =
       report(`${sha.slice(0, 7)} ${subject.slice(0, 60)}`, problems) || failed;
   }
+} else if (mode === '--pr') {
+  // Environment variables keep PR text inert in the workflow shell. This CLI
+  // runs directly in CI, not as a cached Turbo task.
+  // biome-ignore lint/suspicious/noUndeclaredEnvVars: direct CI input
+  const title = process.env.PR_TITLE ?? '';
+  // biome-ignore lint/suspicious/noUndeclaredEnvVars: direct CI input
+  const body = process.env.PR_BODY ?? '';
+  const files = git('diff', '--name-only', '--no-renames', arg)
+    .split('\n')
+    .filter(Boolean);
+  failed = report(
+    'pull request',
+    check(`${title}\n\n${body}`, {
+      files,
+      draftsAllowed: false,
+      automatedAllowed: false,
+    }),
+  );
+  const changedLines = countChangedLines(arg);
+  if (changedLines > SIZE_WARNING) {
+    console.warn(
+      `::warning title=Large pull request::${changedLines} changed lines exceed ${SIZE_WARNING}. Split independent outcomes into linked issues. Generated files and pnpm-lock.yaml are excluded.`,
+    );
+  }
 } else if (mode) {
   const files = git('diff', '--cached', '--name-only')
     .split('\n')
@@ -171,14 +215,22 @@ if (mode === '--range') {
     check(readFileSync(mode, 'utf8'), { files, draftsAllowed: true }),
   );
 } else {
-  console.error('usage: commit-msg.mjs FILE | --range A..B');
+  console.error(
+    'usage: commit-msg.mjs FILE | --range A..B | --pr BASE...HEAD (PR_TITLE and PR_BODY from env)',
+  );
   process.exit(2);
 }
 
 if (failed) {
-  console.error(
-    '\nThe rules are in AGENTS.md, "Commits and pull requests". Reword with `git commit --amend` or `git rebase -i`.',
-  );
+  if (mode === '--pr') {
+    console.error(
+      '\nEdit the pull request title and description to follow AGENTS.md, "Commits and pull requests".',
+    );
+  } else {
+    console.error(
+      '\nThe rules are in AGENTS.md, "Commits and pull requests". Reword with `git commit --amend` or `git rebase -i`.',
+    );
+  }
   console.error(`\nCorrect example:\n\n${EXAMPLE}`);
   process.exit(1);
 }
