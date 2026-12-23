@@ -3,7 +3,10 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { db } from '#/db/client';
 import { creditNote } from '#/db/schema/creditNote';
-import { type ActivityWrite, recordActivity } from '#/metadata/activityService';
+import {
+  type ActivityWrite,
+  recordActivityIn,
+} from '#/metadata/activityService';
 import { requirePermission } from '#/metadata/recordGuards';
 import type { WriteContext } from '#/metadata/recordRules';
 import { creditableInvoice } from './creditNotes';
@@ -87,33 +90,32 @@ export const postCreditNote = async (
 
     const settlement = await settleInvoice(tx, workspaceId, note.invoiceId);
 
+    const entries: ActivityWrite[] = [
+      {
+        workspaceId,
+        objectName: 'credit-notes',
+        recordId: creditNoteId,
+        action: 'updated',
+        changes: { status: { from: 'draft', to: 'posted' } },
+        actorId: userId,
+      },
+    ];
+
+    if (settlement !== null && settlement.from !== settlement.to) {
+      entries.push({
+        workspaceId,
+        objectName: 'invoices',
+        recordId: note.invoiceId,
+        action: 'updated',
+        changes: { status: { from: settlement.from, to: settlement.to } },
+        actorId: userId,
+      });
+    }
+
+    await recordActivityIn(tx, entries);
+
     return { note, settlement };
   });
-
-  const entries: ActivityWrite[] = [
-    {
-      workspaceId,
-      objectName: 'credit-notes',
-      recordId: creditNoteId,
-      action: 'updated',
-      changes: { status: { from: 'draft', to: 'posted' } },
-      actorId: userId,
-    },
-  ];
-  const { settlement } = result;
-
-  if (settlement !== null && settlement.from !== settlement.to) {
-    entries.push({
-      workspaceId,
-      objectName: 'invoices',
-      recordId: result.note.invoiceId,
-      action: 'updated',
-      changes: { status: { from: settlement.from, to: settlement.to } },
-      actorId: userId,
-    });
-  }
-
-  await recordActivity(entries);
 
   return {
     creditNoteId,

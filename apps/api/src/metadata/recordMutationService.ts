@@ -7,12 +7,16 @@ import { ORPCError } from '@orpc/server';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { db } from '#/db/client';
-import { recordActivity } from './activityService';
+import { recordActivityIn } from './activityService';
 import { getObject } from './metadataService';
 import { getTable } from './objectRegistry';
 import { requireColumn, scopeConditions } from './objectTable';
 import { diffOf } from './recordDiff';
-import { lockNumbering, reserveRecordNumbers } from './recordNumbering';
+import {
+  lockNumbering,
+  reserveRecordNumbers,
+  type Tx,
+} from './recordNumbering';
 import { getRecordRules, type WriteContext } from './recordRules';
 import { missingRequiredLabels, parseValues } from './recordValues';
 import { asReadRow, requireCurrent } from './recordWriteRow';
@@ -22,6 +26,7 @@ import type { AnyRow } from './row';
 export const create = async (
   context: WriteContext,
   input: RecordCreateInput,
+  transaction?: Tx,
 ): Promise<AnyRow> => {
   const { workspaceId, userId } = context;
   const object = await getObject(workspaceId, input.objectName);
@@ -33,7 +38,7 @@ export const create = async (
 
   // Validation runs after the target row is locked inside the transaction, so
   // a concurrent writer cannot validate the same old balance or lifecycle.
-  const [created] = await db.transaction(async (tx) => {
+  const write = async (tx: Tx): Promise<AnyRow> => {
     const stamped =
       rules?.beforeCreate === undefined
         ? {}
@@ -70,29 +75,34 @@ export const create = async (
       } as never)
       .returning()) as AnyRow[];
 
+    const [created] = rows;
+
+    if (created === undefined) {
+      throw new ORPCError('INTERNAL_SERVER_ERROR', {
+        message: 'Insert returned no row',
+      });
+    }
+
     await rules?.afterWrite?.({ tx, object, rows, context });
+    await recordActivityIn(tx, [
+      {
+        workspaceId,
+        objectName: object.namePlural,
+        recordId: String(created.id),
+        action: 'created',
+        // A creation's "changes" are the values it was created with, read back
+        // from the row so defaults the database filled in are in the history too.
+        changes: diffOf(object, {}, created),
+        actorId: userId,
+      },
+    ]);
 
-    return rows;
-  });
+    return created;
+  };
 
-  if (created === undefined) {
-    throw new ORPCError('INTERNAL_SERVER_ERROR', {
-      message: 'Insert returned no row',
-    });
-  }
-
-  await recordActivity([
-    {
-      workspaceId,
-      objectName: object.namePlural,
-      recordId: String(created.id),
-      action: 'created',
-      // A creation's "changes" are the values it was created with, read back
-      // from the row so defaults the database filled in are in the history too.
-      changes: diffOf(object, {}, created),
-      actorId: userId,
-    },
-  ]);
+  const created = await (transaction === undefined
+    ? db.transaction(write)
+    : write(transaction));
 
   return asReadRow(workspaceId, object, created);
 };
@@ -107,7 +117,7 @@ export const update = async (
   const values = parseValues(object, input.values);
   await assertRelationsInWorkspace(workspaceId, object, values);
 
-  const [current, updated] = await db.transaction(async (tx) => {
+  const [, updated] = await db.transaction(async (tx) => {
     // Lock before validating: every writer then checks the state left by the
     // previous one, rather than two writers both acting on the same old row.
     const current = await requireCurrent(
@@ -135,33 +145,35 @@ export const update = async (
       )
       .returning()) as AnyRow[];
 
+    const [updated] = rows;
+
+    if (updated === undefined) {
+      throw new ORPCError('NOT_FOUND', {
+        message: `No ${object.labelSingular} with id ${input.recordId}`,
+      });
+    }
+
     await rules?.afterWrite?.({ tx, object, rows, context });
 
-    return [current, rows[0]] as const;
+    const changes = diffOf(object, current, updated);
+
+    // A write that changed nothing leaves no line: an ERP history filled with
+    // "nothing happened" entries is one nobody reads.
+    if (Object.keys(changes).length > 0) {
+      await recordActivityIn(tx, [
+        {
+          workspaceId,
+          objectName: object.namePlural,
+          recordId: input.recordId,
+          action: 'updated',
+          changes,
+          actorId: userId,
+        },
+      ]);
+    }
+
+    return [current, updated] as const;
   });
-
-  if (updated === undefined) {
-    throw new ORPCError('NOT_FOUND', {
-      message: `No ${object.labelSingular} with id ${input.recordId}`,
-    });
-  }
-
-  const changes = diffOf(object, current, updated);
-
-  // A write that changed nothing leaves no line: an ERP history filled with
-  // "nothing happened" entries is one nobody reads.
-  if (Object.keys(changes).length > 0) {
-    await recordActivity([
-      {
-        workspaceId,
-        objectName: object.namePlural,
-        recordId: input.recordId,
-        action: 'updated',
-        changes,
-        actorId: userId,
-      },
-    ]);
-  }
 
   return asReadRow(workspaceId, object, updated);
 };
@@ -212,18 +224,19 @@ export const remove = async (
     // over what is left — which is the point of deleting a line.
     await rules?.afterWrite?.({ tx, object, rows, context });
 
+    await recordActivityIn(
+      tx,
+      rows.map((row) => ({
+        workspaceId,
+        objectName: object.namePlural,
+        recordId: String(row.id),
+        action: 'deleted' as const,
+        actorId: userId,
+      })),
+    );
+
     return rows;
   });
-
-  await recordActivity(
-    deleted.map((row) => ({
-      workspaceId,
-      objectName: object.namePlural,
-      recordId: String(row.id),
-      action: 'deleted' as const,
-      actorId: userId,
-    })),
-  );
 
   return { deletedCount: deleted.length };
 };

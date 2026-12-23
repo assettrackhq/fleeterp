@@ -4,7 +4,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { db } from '#/db/client';
 import { invoice } from '#/db/schema/invoice';
 import { quotation, quotationLine } from '#/db/schema/quotation';
-import { recordActivity } from '#/metadata/activityService';
+import { recordActivityIn } from '#/metadata/activityService';
 import { requirePermission } from '#/metadata/recordGuards';
 import type { WriteContext } from '#/metadata/recordRules';
 import {
@@ -137,19 +137,19 @@ export const convertQuotation = async (
         ),
       );
 
+    await recordActivityIn(tx, [
+      {
+        workspaceId,
+        objectName: 'quotations',
+        recordId: quotationId,
+        action: 'updated',
+        changes: { status: { from: 'approved', to: 'invoiced' } },
+        actorId: userId,
+      },
+    ]);
+
     return raised;
   });
-
-  await recordActivity([
-    {
-      workspaceId,
-      objectName: 'quotations',
-      recordId: quotationId,
-      action: 'updated',
-      changes: { status: { from: 'approved', to: 'invoiced' } },
-      actorId: userId,
-    },
-  ]);
 
   return result;
 };
