@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '#/db/client';
@@ -25,7 +26,7 @@ describe('first-time setup checklist', () => {
   });
 
   it('starts with nothing marked done', async () => {
-    const onboarding = await getOnboarding(workspaceId, Promise.resolve(false));
+    const onboarding = await getOnboarding(workspaceId);
 
     expect(onboarding.steps.map((step) => step.key)).toEqual([
       'company',
@@ -44,6 +45,11 @@ describe('first-time setup checklist', () => {
     await db.insert(workspaceProfile).values({
       workspaceId,
       address: '1 Harbour Way',
+      currencyCode: 'AUD',
+      taxName: 'No tax',
+      taxRateBps: 0,
+      locale: 'en-AU',
+      timeZone: 'Australia/Sydney',
       contactNo: '+675 7000 0000',
       csEmail: 'support@example.com',
       logoUrl: '/files/7ff7930d-e7b1-41e8-9475-a262f8055e32',
@@ -60,8 +66,23 @@ describe('first-time setup checklist', () => {
     await makeProduct(context);
     await makeCustomer(context, { businessName: 'First Customer Ltd' });
 
-    const onboarding = await getOnboarding(workspaceId, Promise.resolve(true));
+    const onboarding = await getOnboarding(workspaceId);
 
     expect(onboarding.steps.every((step) => step.isDone)).toBe(true);
+  });
+
+  it('stays incomplete when either the currency or the tax name is blank', async () => {
+    for (const currencyCode of ['', 'AUD']) {
+      const taxName = currencyCode === '' ? 'No tax' : '';
+      await db
+        .update(workspaceProfile)
+        .set({ currencyCode, taxName })
+        .where(eq(workspaceProfile.workspaceId, workspaceId));
+
+      const onboarding = await getOnboarding(workspaceId);
+      const billing = onboarding.steps.find((step) => step.key === 'billing');
+
+      expect(billing?.isDone).toBe(false);
+    }
   });
 });

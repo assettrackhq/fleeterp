@@ -21,7 +21,7 @@ export const DashboardPage = () => {
   const { data, isPending } = useQuery({
     ...orpc.dashboard.get.queryOptions({ input: {} }),
     // Returning from a setup screen must recheck the real rows, not replay the
-    // dashboard's previous answer during the global stale-time window.
+    // dashboard's previous response during the global stale-time window.
     staleTime: 0,
   });
 

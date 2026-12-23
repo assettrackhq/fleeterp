@@ -8,69 +8,64 @@ import {
   workspaceEmailAccount,
   workspaceProfile,
 } from '#/db/schema/workspaceProfile';
+import { isBillingConfigured } from '../sales/billingSnapshot';
 
 const hasText = (value: string | null): boolean =>
   value !== null && value.trim().length > 0;
 
 /**
- * Setup progress is a read model of actual workspace data. Billing readiness
- * is supplied by the billing module because currency and tax have one model,
- * shared with invoice posting, rather than a checklist-specific interpretation.
+ * The checklist reads the same workspace billing fields used to stamp and
+ * post documents, through the billing module's one readiness predicate.
  */
 export const getOnboarding = async (
   workspaceId: string,
-  billingReadiness: Promise<boolean>,
 ): Promise<Onboarding> => {
-  const [
-    profileRows,
-    emailRows,
-    pricedProductCount,
-    customerCount,
-    isBillingReady,
-  ] = await Promise.all([
-    db
-      .select({
-        address: workspaceProfile.address,
-        contactNo: workspaceProfile.contactNo,
-        csEmail: workspaceProfile.csEmail,
-        logoUrl: workspaceProfile.logoUrl,
-        bankAccountName: workspaceProfile.bankAccountName,
-        bankAccountNumber: workspaceProfile.bankAccountNumber,
-        bankName: workspaceProfile.bankName,
-      })
-      .from(workspaceProfile)
-      .where(
+  const [profileRows, emailRows, pricedProductCount, customerCount] =
+    await Promise.all([
+      db
+        .select({
+          address: workspaceProfile.address,
+          contactNo: workspaceProfile.contactNo,
+          csEmail: workspaceProfile.csEmail,
+          currencyCode: workspaceProfile.currencyCode,
+          taxName: workspaceProfile.taxName,
+          logoUrl: workspaceProfile.logoUrl,
+          bankAccountName: workspaceProfile.bankAccountName,
+          bankAccountNumber: workspaceProfile.bankAccountNumber,
+          bankName: workspaceProfile.bankName,
+        })
+        .from(workspaceProfile)
+        .where(
+          and(
+            eq(workspaceProfile.workspaceId, workspaceId),
+            isNull(workspaceProfile.deletedAt),
+          ),
+        )
+        .limit(1),
+      db
+        .select({ id: workspaceEmailAccount.id })
+        .from(workspaceEmailAccount)
+        .where(
+          and(
+            eq(workspaceEmailAccount.workspaceId, workspaceId),
+            eq(workspaceEmailAccount.type, 'invoice'),
+            isNull(workspaceEmailAccount.deletedAt),
+          ),
+        )
+        .limit(1),
+      db.$count(
+        product,
         and(
-          eq(workspaceProfile.workspaceId, workspaceId),
-          isNull(workspaceProfile.deletedAt),
+          eq(product.workspaceId, workspaceId),
+          isNull(product.deletedAt),
+          isNotNull(product.price),
         ),
-      )
-      .limit(1),
-    db
-      .select({ id: workspaceEmailAccount.id })
-      .from(workspaceEmailAccount)
-      .where(
-        and(
-          eq(workspaceEmailAccount.workspaceId, workspaceId),
-          eq(workspaceEmailAccount.type, 'invoice'),
-          isNull(workspaceEmailAccount.deletedAt),
-        ),
-      )
-      .limit(1),
-    db.$count(
-      product,
-      and(
-        eq(product.workspaceId, workspaceId),
-        isNull(product.deletedAt),
-        isNotNull(product.price),
       ),
-    ),
-    db.$count(
-      customer,
-      and(eq(customer.workspaceId, workspaceId), isNull(customer.deletedAt)),
-    ),
-    billingReadiness,
-  ]);
+      db.$count(
+        customer,
+        and(eq(customer.workspaceId, workspaceId), isNull(customer.deletedAt)),
+      ),
+    ]);
 
   const profile = profileRows[0];
 
@@ -84,7 +79,7 @@ export const getOnboarding = async (
           hasText(profile.contactNo) &&
           hasText(profile.csEmail),
       },
-      { key: 'billing', isDone: isBillingReady },
+      { key: 'billing', isDone: isBillingConfigured(profile ?? {}) },
       {
         key: 'branding',
         isDone:

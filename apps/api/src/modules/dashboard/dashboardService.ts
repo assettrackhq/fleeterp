@@ -140,13 +140,10 @@ const topCustomers = async (
 export const getDashboard = async (
   workspaceId: string,
   canRead: (objectName: string) => boolean,
-  billingReadiness?: Promise<boolean>,
 ): Promise<Dashboard> => {
   const [onboarding, breakdowns, installs, customers, activity] =
     await Promise.all([
-      billingReadiness === undefined
-        ? Promise.resolve(null)
-        : getOnboarding(workspaceId, billingReadiness),
+      getOnboarding(workspaceId),
       Promise.all(
         BREAKDOWN_OBJECTS.filter(canRead).map((objectName) =>
           breakdownFor(workspaceId, objectName),
