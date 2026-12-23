@@ -125,7 +125,8 @@
         "**/drizzle.config.ts",
         "**/vite.config.ts",
         "**/vitest.config.ts",
-        "apps/api/test/globalSetup.ts"
+        "apps/api/test/globalSetup.ts",
+        "apps/web/e2e/globalSetup.ts"
       ],
       "linter": {
         "rules": {
@@ -145,7 +146,8 @@
         "apps/api/src/db/bootstrap.ts",
         "apps/api/src/db/migrate.ts",
         "apps/api/src/jobs/**",
-        "apps/api/src/demo/**"
+        "apps/api/src/demo/**",
+        "apps/web/e2e/globalSetup.ts"
       ],
       "linter": {
         "rules": {

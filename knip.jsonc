@@ -4,8 +4,12 @@
     ".": { "entry": [], "project": [] },
     "apps/web": {
       // The demo build swaps these in by path (demoBuild.ts); nothing imports them.
-      "entry": ["src/routes/**/*.tsx", "src/demo/authClient.ts"],
-      "project": ["src/**/*.{ts,tsx}"]
+      "entry": [
+        "playwright.config.ts",
+        "src/routes/**/*.tsx",
+        "src/demo/authClient.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts"]
     },
     "apps/api": {
       // The worker is a second entrypoint, found through the `worker` script
