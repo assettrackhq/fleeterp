@@ -2,13 +2,21 @@
 
 This file is the single source of truth for development rules. Other documents
 link to the relevant section instead of restating a rule.
-[CONTRIBUTING.md](CONTRIBUTING.md) guides people through setup and contribution;
-[stack/](stack/README.md) explains the architecture and why these choices were
-made.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers setup and contribution;
+[stack/](stack/README.md) explains the architecture and its rationale.
 
-## The five rules
+## Layout
 
-These rules cause real damage when broken.
+| Folder | What belongs there |
+| --- | --- |
+| `apps/api/` | Hono API and worker, auth, oRPC router, metadata engine, business modules, Drizzle schema, migrations and seeds. |
+| `apps/web/` | React SPA, generic record screens, feature modules and the owned UI kit. Read `apps/web/DESIGN.md` before changing a screen. |
+| `packages/contracts/` | Isomorphic zod schemas, field and metadata types, permissions; no imports from other workspaces. |
+| `packages/shared/` | Pure helpers shared by both apps; may import contracts. |
+| `packages/config/` | Shared TypeScript configuration. |
+| `docker/` | Production Compose stack, proxy configuration, backup script and deployment runbook. Development Postgres and Redis use the root `docker-compose.yml`. |
+
+## Rules that cause damage when broken
 
 1. **`workspaceId` comes from the session.** Never from an input, a param or a
    header. Every read goes through `scopeConditions()`, which also applies the
@@ -25,7 +33,7 @@ The metadata engine, oRPC, workspace scoping and integer money are FleetERP
 architecture, not interchangeable styling preferences. Read the relevant file
 in [stack/](stack/README.md) before a non-trivial change.
 
-## Naming
+### Naming
 
 | Thing | Convention | Example |
 | --- | --- | --- |
@@ -47,7 +55,7 @@ in [stack/](stack/README.md) before a non-trivial change.
 `nameSingular` and `namePlural` on `ObjectMetadata` are the single source for
 the URL segment, router key and table name.
 
-## Files and exports
+### Files and exports
 
 - Use one named export per file, matching the filename. Default exports are
   allowed only where Biome exempts `*.config.ts` files and
@@ -58,7 +66,7 @@ the URL segment, router key and table name.
 - Do not create a module subfolder before it has two files.
 - Never edit the generated `routeTree.gen.ts`.
 
-## Imports and module boundaries
+### Imports and module boundaries
 
 Import order is node builtins → external packages → `@fleeterp/*` workspaces →
 `@/` absolute imports → relative imports. Biome sorts them automatically.
@@ -80,7 +88,7 @@ Import order is node builtins → external packages → `@fleeterp/*` workspaces
   ui/                  ← imports nothing from modules/ or contracts
   ```
 
-## TypeScript
+### TypeScript
 
 - Do not use `any`. Use `unknown` at the boundary, then a zod parse. Use `as`
   only to narrow a literal TypeScript cannot infer, never to silence an error.
@@ -94,7 +102,7 @@ Import order is node builtins → external packages → `@fleeterp/*` workspaces
 - Use `isDefined(x)`, not `!!x` or a truthiness check, when `0`, `''` or `false`
   is a valid value.
 
-## React and state
+### React and state
 
 - Use function components with named exports, not `React.FC`. Destructure props
   in the signature and declare their type above the component.
@@ -111,20 +119,18 @@ Import order is node builtins → external packages → `@fleeterp/*` workspaces
   as reflexive decoration.
 - Use stable record ids as keys, never array indexes in a reorderable list.
 
-## API and data
+### API and data
 
 - Declare `.input()` and `.output()` on every procedure, using schemas from
   `packages/contracts`.
 - Define three read schemas per object: list, picker and detail. A field in the
   detail schema does not automatically belong in the list schema.
 - Use cursor pagination, not `offset` or `?page=N`.
-- Apply soft delete through `deletedAt` in every scope via `scopedFrom()`.
+- Apply soft delete through `deletedAt` in every scope via `scopeConditions()`.
 - Send dates over the wire as ISO 8601 UTC strings. Format once per field type
   in its `Display` component.
-- Keep a schema change, its generated migration and the code that needs it in
-  one logical change.
 
-## Styling
+### Styling
 
 - Use Tailwind utilities in markup, not CSS modules or styled-components.
 - Use semantic tokens such as `text-tone-danger` and `bg-card`. Raw palette
@@ -134,21 +140,27 @@ Import order is node builtins → external packages → `@fleeterp/*` workspaces
 - Use the Tailwind spacing scale. An arbitrary value needs a comment explaining
   what it aligns to.
 
-## Comments
+### Comments
 
 Comment on why, not what. Useful comments capture a non-obvious business rule,
 a deliberate simplification with its ceiling and upgrade path, or a workaround
 and its cause. Do not narrate what an identifier already makes clear.
 
-## Tests
+## Where a change goes
 
-Add or update tests for behaviour you change. Run the relevant checks locally
-before opening a pull request. [CONTRIBUTING.md](CONTRIBUTING.md#tests) explains
-the database requirement and
-[Opening the pull request](CONTRIBUTING.md#opening-the-pull-request) lists the
-commands.
+The engine is generic: check whether metadata can express the change before
+adding code. `$objectSlug` already serves every object list and record page.
 
-## Commits and pull requests
+| Change | Where |
+| --- | --- |
+| A field on an object | Its column in `apps/api/src/db/schema/`, metadata in `apps/api/src/db/catalogue/`, and its wire schema in `packages/contracts/src/domains/` when exposed. |
+| A business object | Table, object registration, catalogue metadata and list/picker/detail schemas in `apps/api/src/db/schema/`, `apps/api/src/metadata/objectRegistry.ts`, `apps/api/src/db/catalogue/` and `packages/contracts/src/domains/`; no new routes or screens. |
+| A report | Definition, query and registry entry in `apps/api/src/modules/report/` or the domain's report folder, such as `apps/api/src/modules/sales/reports/`. |
+| An action on one object | Service in `apps/api/src/modules/`, procedure in `apps/api/src/router/`, and registry entry in `apps/web/src/modules/record/record-actions/objectActions.ts`. |
+| A permission | Capability in `packages/contracts/src/domains/permissions.ts`, `requirePermission()` on its procedure, and any seeded grants in `apps/api/src/modules/role/defaultRoles.ts`. |
+| A bespoke screen | A module under `apps/web/src/modules/domains/`, only when the generic engine cannot express it. Read `apps/web/DESIGN.md` first. |
+
+### Commits and pull requests
 
 - Keep a commit and its pull request to one logical change.
 - Write the subject as one present-tense sentence of at most 72 characters,
@@ -164,3 +176,61 @@ commands.
   requests do not edit it; describing user-visible changes in the pull request
   gives the release author the necessary context without parallel edit
   conflicts.
+
+## Money and documents
+
+- Define status options in the catalogue and edit rules in
+  `apps/api/src/modules/sales/rules.ts`. Status moves through actions, not edits.
+- Keep integer arithmetic in `apps/api/src/modules/sales/money.ts`, line pricing
+  in `lineRules.ts`, and stored totals in `totals.ts`; never recalculate them in
+  a screen or use a float.
+- Invoice and credit-note posting live in `invoicePosting.ts` and
+  `creditNotePosting.ts`; balances and settlement live in `invoiceBalance.ts`.
+  These paths are relative to `apps/api/src/modules/sales/`.
+- Cover pricing, totals and document lifecycles in
+  `apps/api/test/integration/sales.test.ts`; cover posting, payments, balances
+  and credit notes in `apps/api/test/integration/receivables.test.ts`.
+
+## Database changes
+
+Edit `apps/api/src/db/schema/`, then run `pnpm db:generate`. Commit the schema,
+generated migration and code that needs it together. Never edit a merged
+migration. Never drop or rewrite data in the same release that stops using it:
+expand and backfill first, switch the code, then remove the old data or column
+in a later release.
+
+## Commands
+
+Run these from the repository root after installing Node 26 and enabling
+Corepack. [CONTRIBUTING.md](CONTRIBUTING.md#set-up) explains local services,
+environment variables and test database setup.
+
+```bash
+pnpm install
+pnpm bootstrap:dev  # local config, Postgres, Redis, migrations and sample data
+pnpm verify         # web build, checks, dependency lint, tests, migration diff, full build
+pnpm --filter @fleeterp/api test src/modules/sim-card/iccid.test.ts  # one file
+pnpm test           # every workspace test suite
+```
+
+Add or update tests for behaviour you change. API integration tests need a real
+Postgres database; see [CONTRIBUTING.md](CONTRIBUTING.md#tests). `pnpm verify`
+runs all CI checks except the Docker images and stops at the first failure.
+
+## Read next
+
+| File | When to open it |
+| --- | --- |
+| `stack/README.md` | To find the architecture document for a non-trivial change. |
+| `stack/01-decisions.md` | Before changing architecture, product scope, product identity or development conventions. |
+| `stack/02-frontend.md` | Before frontend work; also read `apps/web/DESIGN.md` before changing a screen. |
+| `stack/03-backend.md` | Before changing API procedures, modules or the generic record service. |
+| `stack/04-data-and-metadata.md` | Before adding or changing an entity, field or catalogue metadata. |
+| `stack/05-auth-rbac-tenancy.md` | Before touching auth, permissions, roles or workspace scoping. |
+| `stack/06-conventions.md` | To understand the rationale behind conventions; the binding rules are here. |
+| `stack/07-tooling-and-ci.md` | Before changing scripts, tests, CI or deployment tooling. |
+
+Add a decision-log entry only when the principal settles a decision; record its
+status, date, approver, reason and rejected alternatives. Put an unanswered
+business question in an issue instead of guessing. Never delete a changed
+decision: mark it **Replaced by D…** and retain its history.
