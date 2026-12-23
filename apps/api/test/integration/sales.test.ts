@@ -461,6 +461,102 @@ describe('the sales documents', () => {
       ).rejects.toThrow(/can no longer be changed/);
     });
 
+    it.each(['posted', 'paid', 'canceled'] as const)(
+      'does not delete a %s invoice or its lines',
+      async (status) => {
+        const invoice = await makeInvoice(context, { customerId });
+        const invoiceId = String(invoice.id);
+        const line = await makeLine(context, 'invoice-lines', {
+          documentId: invoiceId,
+          productId,
+          quantity: 1,
+        });
+        const lineId = String(line.id);
+
+        if (status === 'canceled') {
+          await cancelInvoice(context, invoiceId);
+        } else {
+          await postInvoice(context, invoiceId);
+          if (status === 'paid') await payInvoice(context, invoiceId);
+        }
+
+        const targets: [string, string][] = [
+          ['invoices', invoiceId],
+          ['invoice-lines', lineId],
+        ];
+
+        for (const [objectName, recordId] of targets) {
+          await expect(
+            remove(context, { objectName, recordIds: [recordId] }),
+          ).rejects.toThrow(/can no longer be changed/);
+          await expect(
+            getById(workspaceId, objectName, recordId),
+          ).resolves.toMatchObject({ id: recordId });
+        }
+      },
+    );
+
+    it('rejects a whole bulk delete when any invoice or line is posted', async () => {
+      const draft = await makeInvoice(context, { customerId });
+      const posted = await makeInvoice(context, { customerId });
+      const draftLine = await makeLine(context, 'invoice-lines', {
+        documentId: draft.id,
+        productId,
+        quantity: 1,
+      });
+      const postedLine = await makeLine(context, 'invoice-lines', {
+        documentId: posted.id,
+        productId,
+        quantity: 1,
+      });
+      await postInvoice(context, String(posted.id));
+
+      const batches: Array<{ objectName: string; recordIds: string[] }> = [
+        {
+          objectName: 'invoices',
+          recordIds: [String(draft.id), String(posted.id)],
+        },
+        {
+          objectName: 'invoice-lines',
+          recordIds: [String(draftLine.id), String(postedLine.id)],
+        },
+      ];
+
+      for (const { objectName, recordIds } of batches) {
+        await expect(
+          remove(context, { objectName, recordIds }),
+        ).rejects.toThrow(/can no longer be changed/);
+
+        for (const recordId of recordIds) {
+          await expect(
+            getById(workspaceId, objectName, recordId),
+          ).resolves.toMatchObject({ id: recordId });
+        }
+      }
+    });
+
+    it('deletes a draft invoice and its lines', async () => {
+      const invoice = await makeInvoice(context, { customerId });
+      const line = await makeLine(context, 'invoice-lines', {
+        documentId: invoice.id,
+        productId,
+        quantity: 1,
+      });
+
+      await expect(
+        remove(context, {
+          objectName: 'invoice-lines',
+          recordIds: [String(line.id)],
+        }),
+      ).resolves.toEqual({ deletedCount: 1 });
+      await expect(
+        remove(context, {
+          objectName: 'invoices',
+          recordIds: [String(invoice.id)],
+        }),
+      ).resolves.toEqual({ deletedCount: 1 });
+    });
+
     it('cancels a draft but not a posted invoice', async () => {
       const draft = await invoiceWithLine();
 

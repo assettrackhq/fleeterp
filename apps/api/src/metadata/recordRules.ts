@@ -45,6 +45,11 @@ export type RecordRules = {
    */
   beforeUpdate?: (args: RecordRuleArgs) => AnyRow | Promise<AnyRow>;
   /**
+   * Runs with the live row before it is soft-deleted. A bulk delete calls this
+   * once per row, inside the transaction, so one refusal rejects the whole write.
+   */
+  beforeDelete?: (args: Omit<RecordRuleArgs, 'values'>) => void | Promise<void>;
+  /**
    * Runs inside the same transaction as the write, after it, with the rows it
    * touched. For what the row cannot compute about itself: a document's totals
    * are a fact about its lines, so writing a line is what has to recompute

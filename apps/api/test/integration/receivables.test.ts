@@ -233,6 +233,64 @@ describe('what an invoice is owed and paid', () => {
     });
   });
 
+  it('refuses single and bulk deletion of posted credit notes and their lines', async () => {
+    const invoiceId = await postedInvoice(1, 2);
+    const posted = await raiseCreditNote(context, invoiceId);
+    const postedLines = await linesOf(posted.creditNoteId);
+    const [kept, dropped] = postedLines;
+
+    await dropLine(String(dropped?.id));
+    await postCreditNote(context, posted.creditNoteId);
+
+    const keptId = String(kept?.id);
+
+    const targets: [string, string][] = [
+      ['credit-notes', posted.creditNoteId],
+      ['credit-note-lines', keptId],
+    ];
+
+    for (const [objectName, recordId] of targets) {
+      await expect(
+        remove(context, { objectName, recordIds: [recordId] }),
+      ).rejects.toThrow(/can no longer be changed/);
+    }
+
+    const draft = await raiseCreditNote(context, invoiceId);
+    const draftLines = await linesOf(draft.creditNoteId);
+    const draftLineId = String(draftLines[0]?.id);
+
+    const batches: Array<{ objectName: string; recordIds: string[] }> = [
+      {
+        objectName: 'credit-notes',
+        recordIds: [draft.creditNoteId, posted.creditNoteId],
+      },
+      {
+        objectName: 'credit-note-lines',
+        recordIds: [draftLineId, keptId],
+      },
+    ];
+
+    for (const { objectName, recordIds } of batches) {
+      await expect(remove(context, { objectName, recordIds })).rejects.toThrow(
+        /can no longer be changed/,
+      );
+
+      for (const recordId of recordIds) {
+        await expect(
+          getById(workspaceId, objectName, recordId),
+        ).resolves.toMatchObject({ id: recordId });
+      }
+    }
+
+    // The same path still removes a draft once no posted row is in the batch.
+    await expect(
+      remove(context, {
+        objectName: 'credit-notes',
+        recordIds: [draft.creditNoteId],
+      }),
+    ).resolves.toEqual({ deletedCount: 1 });
+  });
+
   it('will not take back more than is owed, or from a draft', async () => {
     const invoiceId = await postedInvoice(1);
 

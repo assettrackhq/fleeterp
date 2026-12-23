@@ -78,6 +78,7 @@ const documentRules = (documentName: SalesDocumentName): RecordRules => ({
 
     return checkBillingPeriod(values, current);
   },
+  beforeDelete: ({ current }) => requireOpen(documentName, current.status),
 });
 
 /**
@@ -155,6 +156,7 @@ const invoiceRules: RecordRules = {
       ...(await stampDueDate(context.workspaceId, values, current)),
     };
   },
+  beforeDelete: ({ current }) => requireOpen('invoices', current.status),
 };
 
 export const salesRules: Record<string, RecordRules> = {

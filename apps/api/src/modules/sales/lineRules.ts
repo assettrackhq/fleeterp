@@ -194,6 +194,16 @@ export const documentLineRules = (
     return amountOf(documentName, unitPrice, quantity);
   },
 
+  beforeDelete: async ({ current, context }) => {
+    const parent = await loadParent(
+      documentName,
+      context.workspaceId,
+      String(current.documentId),
+    );
+
+    requireOpen(documentName, parent.status);
+  },
+
   afterWrite: async ({ tx, rows, context }) => {
     // Every row in one write belongs to one document in the ordinary case, but
     // a multi-row delete does not have to, so each parent is retotalled once.

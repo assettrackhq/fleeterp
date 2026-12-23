@@ -26,6 +26,16 @@ const TRANSITIONS: Record<string, readonly string[]> = {
 const permissionFor = (status: string): string =>
   status === 'completed' ? 'jobForm.complete' : 'jobForm.changeStatus';
 
+const requireOpen = (status: unknown): void => {
+  if (status === 'completed') {
+    throw new ORPCError('CONFLICT', {
+      message:
+        'A completed job form is a closed record. Reopen it by raising a new form.',
+      data: { field: 'status' },
+    });
+  }
+};
+
 export const jobFormRules: RecordRules = {
   // Completion is a transition, and what it does to the asset happens on the
   // way there — a form written straight into `completed` would skip both.
@@ -44,13 +54,7 @@ export const jobFormRules: RecordRules = {
   beforeUpdate: async ({ current, values, context }) => {
     const from = String(current.status ?? 'prepared');
 
-    if (from === 'completed') {
-      throw new ORPCError('CONFLICT', {
-        message:
-          'A completed job form is a closed record. Reopen it by raising a new form.',
-        data: { field: 'status' },
-      });
-    }
+    requireOpen(current.status);
 
     const next = values.status;
 
@@ -77,9 +81,10 @@ export const jobFormRules: RecordRules = {
     return { completedAt: new Date() } satisfies AnyRow;
   },
 
-  // A completed form can be neither edited nor created, so a live row that
-  // leaves a write `completed` is one this write just completed; a deleted
-  // one is being removed and changes no asset.
+  beforeDelete: ({ current }) => requireOpen(current.status),
+
+  // A completed form is closed to creates, edits and deletes, so a live row
+  // that leaves a write `completed` is one this write just completed.
   afterWrite: async ({ tx, rows, context }) => {
     for (const row of rows) {
       if (row.status === 'completed' && row.deletedAt === null) {

@@ -92,6 +92,8 @@ export const creditNoteRules: RecordRules = {
 
     return {};
   },
+
+  beforeDelete: ({ current }) => requireOpen('credit-notes', current.status),
 };
 
 export type RaisedCreditNote = {
