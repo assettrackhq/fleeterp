@@ -3,6 +3,9 @@
 pnpm 12 workspaces · Turborepo 2.10 · Biome 2.5 · knip 6 · sherif 1 ·
 lefthook 2 · Vitest 5 · Playwright · GitHub Actions.
 
+The binding development rules live in [AGENTS.md](../AGENTS.md). This document
+explains the tooling and how CI applies them.
+
 ## Monorepo
 
 ```
@@ -191,6 +194,13 @@ migrations ─┘
 
 E2E (Playwright against the built app and a migrated database) joins after
 `build` once there is a suite to run; there is none yet.
+
+### Release notes
+
+The [changelog rule](../AGENTS.md#commits-and-pull-requests) keeps parallel pull
+requests from competing to edit the same **Unreleased** section. Commit messages
+and pull request descriptions give the release author the context needed to
+write those notes.
 
 ### Migrations in CI
 

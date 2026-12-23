@@ -1,43 +1,34 @@
 # 6. Conventions
 
-Rules that exist so review can be about the problem instead of about style.
-Everything mechanical is enforced by Biome or TypeScript; what is listed here is
-the part a tool cannot check.
+The binding conventions are in [AGENTS.md](../AGENTS.md). This file explains
+why they exist and what goes wrong without them; it deliberately does not keep
+a second copy of the rules.
 
 ## Naming
 
-| Thing | Convention | Example |
-| --- | --- | --- |
-| Component file | PascalCase, matches the export | `RecordTableCell.tsx` |
-| Hook file | camelCase, `use` prefix | `useRecordFilters.ts` |
-| Everything else | camelCase | `buildRecordSchema.ts` |
-| Folder | kebab-case | `record-picker/`, `command-menu/` |
-| Type / interface | PascalCase, no `I` prefix | `FieldMetadata` |
-| Props type | component name + `Props` | `RecordTableCellProps` |
-| Constant | SCREAMING_SNAKE | `FIELD_TYPE_REGISTRY` |
-| Boolean | `is` / `has` / `can` / `should` | `isActive`, `canEdit` |
-| Zod schema | subject + `Schema` | `customerListSchema` |
-| DB table | snake_case plural | `job_form_checklists` |
-| DB column | snake_case, camelCase in TS | `created_at` → `createdAt` |
-| oRPC procedure | `<object>.<verb>` | `customer.list`, `jobForm.changeStatus` |
-| Permission | `<resource>.<action>` | `jobForm.complete` |
-| URL segment | kebab-case plural, matches `namePlural` | `/sim-cards` |
+Predictable names let a reviewer find a symbol without learning each module's
+private vocabulary. The names in metadata matter beyond style:
+`nameSingular` and `namePlural` prevent the URL, router key and table name from
+drifting into three independent decisions.
 
-`nameSingular` / `namePlural` on `ObjectMetadata` are the single source for the
-URL segment, the router key and the table name. They are not three decisions.
+See [Naming](../AGENTS.md#naming).
 
 ## Files
 
-**One export per file, named, matching the filename.** No default exports —
-`noDefaultExport: 'error'` in `biome.json`. Default exports make a symbol
-un-greppable, because every importer can rename it.
+Default exports make a symbol un-greppable because every importer can rename it.
+Named exports, filenames and Biome's `noDefaultExport` check avoid that problem.
+The few configuration and generated-file exceptions exist because their tools
+require a particular export shape.
 
-The exceptions Biome is configured to allow: `vite.config.ts`,
-`drizzle.config.ts`, and TanStack Router's generated route tree.
+The line limit keeps a unit small enough to review and forces a responsibility
+boundary to become visible. Splitting by responsibility is the point; moving an
+arbitrary block into a helper only to satisfy a count is not. Waiting for two
+files before creating a subfolder similarly avoids navigation without a real
+boundary.
 
-Module folder shape, on both sides of the wire:
+Module folders reflect the responsibilities found on both sides of the wire:
 
-```
+```text
 <module>/
 ├── components/
 ├── hooks/
@@ -47,149 +38,122 @@ Module folder shape, on both sides of the wire:
 └── utils/
 ```
 
-Do not create a subfolder before it has two files in it.
+See [Files and exports](../AGENTS.md#files-and-exports).
 
 ## Imports
 
-Order (Biome sorts automatically): node builtins → external → `@fleeterp/*`
-workspace → `@/` absolute → relative.
+A stable import order removes noisy diffs, and Biome applies it mechanically.
+The more important boundary is semantic: importing a public export lets a
+module change its internals without surprising consumers, while reaching into
+those internals makes every refactor a cross-module change.
 
-- `@/` inside `apps/web`; no `../../..` reaching out of a module.
-- A module imports another module's **public exports**, never its internals. If
-  `modules/job-form` needs something from `modules/asset`, it imports what
-  `modules/asset` exports and nothing deeper.
-- `import type` for types (`verbatimModuleSyntax` makes this mandatory).
-- Contracts are imported by both sides. Nothing else is.
-
-### The dependency rule
-
-```
-packages/contracts   ← imported by everyone, imports nobody
-packages/shared      ← imports contracts
-apps/api             ← imports contracts, shared
-apps/web             ← imports contracts, shared, and apps/api as a TYPE only
-ui/                  ← imports nothing from modules/ or contracts
-```
-
-The last line is the one that decays first. Grep test:
+The dependency direction keeps contracts isomorphic and prevents the generic
+UI foundations from acquiring knowledge of business screens. The `ui/`
+boundary decays first because a convenient import is rarely visible in a
+checksum. This grep is a quick review check:
 
 ```bash
 rg "@/modules|@fleeterp/contracts" apps/web/src/ui
 ```
 
-Empty output, or a component is in the wrong folder.
+Empty output means that boundary remains intact. `moduleGraph.test.ts` checks
+for cycles in the wider web module graph.
+
+See [Imports and module boundaries](../AGENTS.md#imports-and-module-boundaries).
 
 ## TypeScript
 
-- **No `any`.** `unknown` at the boundary, then a zod parse. `as` only for
-  narrowing a literal that TypeScript cannot infer — never to silence an error.
-- **`strict` plus `noUncheckedIndexedAccess`.** `array[0]` is
-  `T | undefined` and must be handled. This is deliberate: the legacy system's
-  `props.data[0].name` pattern is exactly how a blank list becomes a white screen.
-- **`erasableSyntaxOnly`.** No enums, no parameter properties, no namespaces.
-  Use `as const` objects with a derived union:
+`unknown` plus a zod parse moves uncertain input to a deliberate boundary;
+`any` instead disables the checks that would expose a wrong assumption.
+`noUncheckedIndexedAccess` makes an empty list visible to the type system. The
+legacy pattern `props.data[0].name` is exactly how an empty response became a
+white screen.
 
-  ```ts
-  export const VIEW_TYPES = ['TABLE', 'BOARD', 'CALENDAR'] as const;
-  export type ViewType = (typeof VIEW_TYPES)[number];
-  ```
+`erasableSyntaxOnly` lets Vite, `tsx` and Node strip types without a transform.
+It costs enums and parameter properties, but a const object retains both the
+runtime values and a derived type:
 
-- **Exhaustiveness over defaults.** A `switch` on a closed union gets a
-  `default: assertNever(value)` so adding a `FieldType` breaks the build in every
-  place that must change.
-- **Types derive from schemas**, not the other way round:
-  `type Customer = z.infer<typeof customerDetailSchema>`.
-- `isDefined(x)` instead of `!!x` or `if (x)`. `0`, `''` and `false` are valid
-  field values, and a truthiness check silently drops all three.
+```ts
+export const VIEW_TYPES = ['TABLE', 'BOARD', 'CALENDAR'] as const;
+export type ViewType = (typeof VIEW_TYPES)[number];
+```
+
+Exhaustiveness turns a new union variant into a compile error at every
+unhandled use. Truthiness is not an absence check here because `0`, `''` and
+`false` are all valid field values.
+
+See [TypeScript](../AGENTS.md#typescript).
 
 ## React
 
-- Function components, named export, no `React.FC`.
-- **Props destructured in the signature**, with the props type declared above.
-- **Prefer event handlers to `useEffect`.** An effect that reacts to a user
-  action is a double render and a race. Legitimate effects: subscriptions,
-  imperative focus, and cleanup.
-- **Never mirror server data into `useState`.** TanStack Query owns it. A
-  `useState(props.record.name)` is stale the moment the query refetches.
-- **State location, in priority order:**
-  1. URL search params — anything a user might bookmark, share or return to:
-     filters, sorts, page cursor, selected tab, open record id.
-  2. TanStack Query — anything the server owns.
-  3. `useState` — local widget state (an open dropdown, a draft input).
-  4. Zustand — only genuinely cross-cutting UI flags (command menu, side panel,
-     overlay stack). Three stores today. If a fourth appears, justify it.
-- **`useMemo` when the value feeds a dependency array or a virtualised list**,
-  not as reflexive decoration.
-- Keys are stable record ids. Never the array index in a list that can reorder —
-  and every list here can reorder.
+An effect that responds to a user action adds a render and creates a race that
+an event handler does not have. Server data copied into local state goes stale
+as soon as TanStack Query refetches it.
+
+URL state survives reloads and makes a filtered list shareable. Query state
+belongs with the server cache; local widget state belongs beside the widget;
+only genuinely cross-cutting UI flags justify a global store. These boundaries
+also keep the generic record engine reusable across objects.
+
+See [React and state](../AGENTS.md#react-and-state).
 
 ## Field types — the protected boundary
 
-> Never branch on `field.type` outside `modules/field/`.
+A `field.type` branch outside `modules/field/` moves a field-type capability
+into one consumer. Repeating that pattern turns adding a type from four
+registry files into forty scattered edits. The registry boundary is therefore
+what keeps the metadata engine generic.
 
-A `if (field.type === 'SELECT')` anywhere else means the registry is missing a
-capability. Add the capability to `FieldTypeDefinition`; do not add the branch.
-This single rule is what keeps adding a field type at four files instead of
-forty. See [02-frontend.md](02-frontend.md#field-type-registry).
+See [The five rules](../AGENTS.md#the-five-rules) and
+[02-frontend.md](02-frontend.md#field-type-registry).
 
 ## API and data
 
-- **Input validated, output declared.** Every procedure has `.input()` and
-  `.output()` with schemas from `packages/contracts`.
-- **`workspaceId` from the session.** It is never an input field. See
-  [05-auth-rbac-tenancy.md](05-auth-rbac-tenancy.md#tenancy--one-rule).
-- **`requirePermission()` on every procedure** except `session.get` and `health`.
-- **Three read schemas per object** (list / picker / detail). A field does not
-  get into the list schema by being in the detail schema.
-- **Cursor pagination.** No `offset`, no `?page=N`.
-- **Money as `amountMicros: integer` + `currencyCode`.** Never a float.
-- **Soft delete.** `deletedAt` in every scope, via `scopedFrom()`.
-- **Dates over the wire are ISO 8601 UTC strings.** Formatting is a display
-  concern and happens in the `Display` component, once per field type.
+Input and output schemas make the two sides of an oRPC call agree, while
+separate list, picker and detail read models prevent private detail fields
+from leaking into a list response. Cursor pagination remains stable while rows
+are inserted, which is important for continuously changing operational data.
+
+Session-derived tenancy, permission checks, soft-delete scoping and integer
+money protect data rather than merely its presentation. UTC ISO strings leave
+formatting to the field's display component, once, instead of making the API
+guess a user's locale.
+
+See [The five rules](../AGENTS.md#the-five-rules),
+[API and data](../AGENTS.md#api-and-data) and
+[05-auth-rbac-tenancy.md](05-auth-rbac-tenancy.md#tenancy--one-rule).
 
 ## Styling
 
-- Tailwind utilities in the markup. No CSS modules, no styled-components.
-- **Semantic tokens for anything with meaning.** `text-status-danger`, not
-  `text-red-600`. Raw palette colours only inside `@theme` in
-  `src/styles/index.css`.
-- The API sends a `tone`; the client maps it to a token. Colour never travels
-  over the wire.
-- `cn()` for conditional classes, always.
-- Spacing on the Tailwind scale. No arbitrary values (`p-[13px]`) without a
-  comment saying what it is aligning to.
+Semantic tokens allow a theme to change without editing every component. A
+palette class in an API payload goes further and turns restyling into a data
+migration; the registry's tone mapping keeps colour on the client. Consistent
+spacing utilities similarly make alignment decisions visible in review.
+
+See [The five rules](../AGENTS.md#the-five-rules) and
+[Styling](../AGENTS.md#styling).
 
 ## Comments
 
-Comment the **why**, never the what. A comment that restates the code is noise
-that will go stale.
+Comments that narrate code tend to survive after the code changes and then
+become misleading. A business rule, a deliberate ceiling or the cause of a
+workaround cannot be inferred from an identifier, so recording it saves the
+next reader from rediscovering it.
 
-Worth a comment: a non-obvious business rule (`// completed writes the form's
-asset edits back to the asset master`), a deliberate simplification with its
-ceiling and upgrade path, a workaround with a link.
-
-Not worth a comment: anything a reader gets from the identifier.
+See [Comments](../AGENTS.md#comments).
 
 ## Commits
 
-Conventional commits, scoped by workspace:
+A plain sentence leaves useful space in a short subject and makes the history
+readable as release-note input. The body preserves motivation that disappears
+once the diff is accepted, while the `Checked:` trailer distinguishes executed
+checks from intended ones. Keeping one logical change together also lets a
+migration and its consumer be understood and reverted as one unit.
 
-```
-feat(web): inline edit for select fields
-fix(api): scope the picker query to the active workspace
-chore(repo): bump tanstack router
-```
+See [Commits and pull requests](../AGENTS.md#commits-and-pull-requests).
 
-One logical change per commit. A migration ships in the same commit as the code
-that needs it.
+## Review focus
 
-## Review checklist
-
-Six questions, in order:
-
-1. Is `workspaceId` taken from the session?
-2. Does the procedure declare a permission?
-3. Is there a `field.type` branch outside the registry?
-4. Does anything in `ui/` import from `modules/` or `contracts`?
-5. Is server data copied into `useState`?
-6. Is list state in the URL rather than in a store?
+Start with the five damaging invariants, then check module boundaries, server
+state and list state using the canonical sections linked above. This file
+provides the reasoning behind a finding; it is not a second checklist.
