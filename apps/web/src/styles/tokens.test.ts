@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const readSource = (path: string) =>
@@ -52,12 +54,76 @@ describe('Routly design tokens', () => {
     );
   });
 
-  it('uses the system UI font with an optional serif for headings', () => {
-    expect(theme).toMatch(/--font-sans:\s*ui-sans-serif, system-ui/);
+  it('uses bundled fonts with system fallbacks and local font files', () => {
+    expect(theme).toMatch(/--font-sans:\s*Inter, ui-sans-serif, system-ui/);
+    expect(theme).toMatch(
+      /--font-mono:\s*'JetBrains Mono', ui-monospace, SFMono-Regular/,
+    );
     expect(theme).toContain(
       "--font-serif: 'Lora', ui-serif, Georgia, 'Times New Roman', Times, serif",
     );
-    expect(index).not.toContain('@font-face');
+
+    const fontFaces = index.match(/@font-face\s*\{[^}]+\}/g) ?? [];
+    expect(fontFaces).toHaveLength(3);
+    for (const fontFace of fontFaces) {
+      expect(fontFace).toContain('font-display: swap;');
+      const source = fontFace.match(
+        /src:\s*url\('(\/fonts\/[^']+\.woff2)'\) format\('woff2'\);/,
+      )?.[1];
+      expect(source, fontFace).toBeDefined();
+      if (source !== undefined) {
+        expect(
+          existsSync(new URL(`../../public${source}`, import.meta.url)),
+        ).toBe(true);
+      }
+    }
+    expect(index).toMatch(
+      /font-family: 'Inter';\s+font-style: normal;\s+font-weight: 400;/,
+    );
+    expect(index).toMatch(
+      /font-family: 'Inter';\s+font-style: normal;\s+font-weight: 600;/,
+    );
+    expect(index).toMatch(
+      /font-family: 'JetBrains Mono';\s+font-style: normal;\s+font-weight: 400;/,
+    );
+  });
+
+  it('ships the font licences', () => {
+    for (const licence of ['OFL-Inter.txt', 'OFL-JetBrainsMono.txt']) {
+      expect(readSource(`../../public/fonts/${licence}`)).toContain(
+        'SIL OPEN FONT LICENSE',
+      );
+    }
+  });
+
+  it('does not reference external font hosts anywhere in the web app', () => {
+    const webRoot = fileURLToPath(new URL('../../', import.meta.url));
+    const excludedDirectories = new Set([
+      'node_modules',
+      'dist',
+      'playwright-report',
+      'test-results',
+    ]);
+    const collectFiles = (directory: string): string[] =>
+      readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(directory, entry.name);
+        if (entry.isDirectory()) {
+          return excludedDirectories.has(entry.name) ? [] : collectFiles(path);
+        }
+        return entry.isFile() ? [path] : [];
+      });
+    const files = collectFiles(webRoot);
+    const externalHosts = [
+      'fonts.google' + 'apis.com',
+      'fonts.g' + 'static.com',
+    ];
+
+    for (const path of files) {
+      const contents = readFileSync(path, 'utf8');
+      for (const host of externalHosts) {
+        expect(contents, `${path} references ${host}`).not.toContain(host);
+      }
+    }
   });
 
   it.each([

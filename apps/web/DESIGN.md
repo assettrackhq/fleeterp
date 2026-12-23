@@ -93,11 +93,13 @@ hover and focus surfaces use `--muted` or `--sidebar-accent`.
 ## 3. Typography, spacing and shape
 
 - **Checked — type:** use the fluid `text-micro` through `text-hero` tokens in
-  `src/styles/theme.css` for new specialised sizes. Body copy uses the system
-  sans stack; Lora is the optional heading font, followed by system serif
-  fallbacks so no font download is required. **Example:** `RecordIndexPage`
-  uses `text-title font-serif font-semibold`. Retain `text-base` on phone
-  inputs to prevent iOS focus zoom, and `font-mono` for identifiers and codes.
+  `src/styles/theme.css` for new specialised sizes. Body copy uses bundled Inter
+  with system sans fallbacks; `font-mono` uses bundled JetBrains Mono for
+  identifiers and codes. Both are served from `/fonts/` under the SIL Open Font
+  License, with source details in `public/fonts/README.md`. Lora is the optional
+  heading font, followed by system serif fallbacks; no Lora file is downloaded.
+  **Example:** `RecordIndexPage` uses `text-title font-serif font-semibold`.
+  Retain `text-base` on phone inputs to prevent iOS focus zoom.
 - **Checked — numeric alignment:** retain tabular figures from `body` in
   `src/styles/index.css` and the alignment helpers in
   `src/modules/record/record-table/alignment.ts`. **Example:** invoice amounts
