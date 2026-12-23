@@ -1,10 +1,29 @@
 import { XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, useContext, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
-import { OverlayLayer } from './layer';
+import { DialogFocus, OverlayLayer } from './layer';
 
-export const Dialog = DialogPrimitive.Root;
+export const Dialog = (props: ComponentProps<typeof DialogPrimitive.Root>) => {
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const open = props.open ?? props.defaultOpen;
+  if (
+    open &&
+    previousFocus.current === null &&
+    typeof document !== 'undefined'
+  ) {
+    previousFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+  }
+  if (!open) previousFocus.current = null;
+  return (
+    <DialogFocus.Provider value={previousFocus}>
+      <DialogPrimitive.Root {...props} />
+    </DialogFocus.Provider>
+  );
+};
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
@@ -17,17 +36,35 @@ export const DialogContent = ({
   className,
   children,
   hasClose = true,
+  onCloseAutoFocus,
+  ref,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & {
   hasClose?: boolean;
 }) => {
   const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const previousFocus = useContext(DialogFocus);
 
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/20 backdrop-blur-[1px]" />
       <DialogPrimitive.Content
-        ref={setNode}
+        ref={(element) => {
+          setNode(element);
+          if (typeof ref === 'function') ref(element);
+          else if (ref) ref.current = element;
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (
+            event.defaultPrevented ||
+            previousFocus.current?.isConnected !== true
+          )
+            return;
+          // Controlled dialogs often have no Radix trigger to restore.
+          event.preventDefault();
+          previousFocus.current.focus();
+        }}
         className={cn(
           // Never wider than the screen and never taller than it: a create form
           // with twenty fields has to end somewhere on a phone.

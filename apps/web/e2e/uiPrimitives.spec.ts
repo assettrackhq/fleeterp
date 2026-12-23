@@ -19,7 +19,8 @@ test('supports keyboard and outside-click dismissal in shared overlays', async (
   await expect(create).toBeFocused();
 
   await create.click();
-  await page.mouse.click(5, 5);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('heading', { name: 'Customers', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const filter = page.getByRole('button', { name: 'Filter', exact: true });
