@@ -17,6 +17,8 @@
     "lint:deps": "knip",
     "lint:workspace": "sherif",
     "check": "pnpm lint && pnpm lint:workspace && pnpm typecheck",
+    "doc-paths": "node scripts/doc-paths.mjs",
+    "max-lines": "sh scripts/max-lines.sh",
     "hooks": "lefthook install",
     "db:generate": "pnpm --filter @fleeterp/api db:generate",
     "db:migrate": "pnpm --filter @fleeterp/api db:prepare && pnpm --filter @fleeterp/api db:migrate",

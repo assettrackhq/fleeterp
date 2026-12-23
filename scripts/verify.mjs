@@ -18,6 +18,8 @@ const run = (command, args) => {
 
 try {
   run(pnpm, ['--filter', '@fleeterp/web', 'build']);
+  run(pnpm, ['doc-paths']);
+  run(pnpm, ['max-lines']);
   run(pnpm, ['check']);
   run(pnpm, ['lint:deps']);
   run(pnpm, ['test']);

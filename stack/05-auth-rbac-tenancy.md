@@ -35,8 +35,8 @@ export const auth = betterAuth({
 });
 ```
 
-`disableSignUp` matches the legacy system's reality: `Auth/Register.tsx` is
-compiled into their bundle but has no route. Being explicit is better than
+`disableSignUp` matches the legacy system's reality: it compiled a register
+screen into its bundle but gave it no route. Being explicit is better than
 being accidentally correct.
 
 `teams` maps onto the depot/branch structure a multi-site operation will want
@@ -179,9 +179,9 @@ Workspace SMTP accounts (seven per workspace, one per message type) are:
 So a stored password cannot reach a page, a payload or a form by accident.
 
 Implemented in `router/workspace.ts` (the gate), `lib/crypto.ts` (AES-256-GCM)
-and `contracts/domains/workspace.ts` (the read schema that has no field for a
-password). The list screen shows `hasPassword: true` and nothing else — the
-strongest statement the API can make about a credential.
+and `packages/contracts/src/domains/workspace.ts` (the read schema that has no
+field for a password). The list screen shows `hasPassword: true` and nothing
+else — the strongest statement the API can make about a credential.
 
 ## Sessions and 2FA
 

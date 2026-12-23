@@ -253,7 +253,7 @@ That is the point.
 
 ## Database
 
-Drizzle with `postgres.js`, snake_case in the database and camelCase in
+Drizzle with `postgres`, snake_case in the database and camelCase in
 TypeScript (`casing: 'snake_case'` handles the translation).
 
 Shared column sets are declared once so a table cannot omit them:
@@ -463,7 +463,7 @@ Three things carry that, and the order matters:
 
 | Where | What it does |
 | --- | --- |
-| `contracts/domains/workspace.ts` | `emailAccountSchema` has no password field. There is no shape the value could be returned in, so no handler can leak it by accident. |
+| `packages/contracts/src/domains/workspace.ts` | `emailAccountSchema` has no password field. There is no shape the value could be returned in, so no handler can leak it by accident. |
 | `lib/crypto.ts` | AES-256-GCM, key derived from `CREDENTIALS_ENCRYPTION_KEY`. Output is `iv.tag.ciphertext`, self-contained, so key rotation is a re-encrypt pass and not a schema change. |
 | `router/workspace.ts` | The credential procedures require `workspace.manageCredentials`, not `workspace.read` — reading the company profile and reading who the mail goes out as are different questions. |
 

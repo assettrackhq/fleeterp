@@ -39,8 +39,8 @@ in [stack/](stack/README.md) before a non-trivial change.
 | Thing | Convention | Example |
 | --- | --- | --- |
 | Component file | PascalCase, matches the export | `RecordTableCell.tsx` |
-| Hook file | camelCase, `use` prefix | `useRecordFilters.ts` |
-| Everything else | camelCase | `buildRecordSchema.ts` |
+| Hook file | camelCase, `use` prefix | `useRecordSearch.ts` |
+| Everything else | camelCase | `headlineTotal.ts` |
 | Folder | kebab-case | `record-picker/`, `command-menu/` |
 | Type / interface | PascalCase, no `I` prefix | `FieldMetadata` |
 | Props type | component name + `Props` | `RecordTableCellProps` |

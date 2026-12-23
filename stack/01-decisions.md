@@ -90,10 +90,9 @@ the client imports the router *type* and gets a typed client plus TanStack Query
 options. OpenAPI is generated from the same definitions for third-party use.
 
 **Why.** Twenty uses GraphQL and pays for it: a codegen step, generated
-directories checked into the repo (`generated/`, `generated-metadata/`,
-`generated-admin/`), Apollo's cache normalisation, and a schema that must be
-regenerated on every metadata change. For a single first-party client that is
-overhead with no payoff. oRPC gives end-to-end type safety with *zero* codegen —
+directories checked into the repo, Apollo's cache normalisation, and a schema
+that must be regenerated on every metadata change. For a single first-party
+client that is overhead with no payoff. oRPC gives end-to-end type safety with *zero* codegen —
 the type flows through the monorepo — and still emits an OpenAPI document for
 the Wialon-side integrations and any future mobile client.
 
@@ -194,7 +193,7 @@ Restyling becomes a data migration; a Tailwind upgrade invalidates the database.
 
 ## D9 — Drizzle, not Prisma or TypeORM
 
-**Decision.** Drizzle ORM with `postgres.js`, migrations via drizzle-kit.
+**Decision.** Drizzle ORM with `postgres`, migrations via drizzle-kit.
 
 **Why.** The generic record service has to *build queries dynamically* — an
 arbitrary set of filters and sorts over an arbitrary object. Drizzle is SQL with

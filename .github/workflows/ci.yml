@@ -29,6 +29,8 @@ jobs:
       # routeTree.gen.ts is written by the router plugin, not committed, and
       # the web typecheck reads it: a build generates it.
       - run: pnpm --filter @fleeterp/web build
+      - run: pnpm doc-paths
+      - run: pnpm max-lines
       - run: pnpm check
       - run: pnpm lint:deps
 
