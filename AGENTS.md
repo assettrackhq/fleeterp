@@ -3,7 +3,8 @@
 This file is the single source of truth for development rules. Other documents
 link to the relevant section instead of restating a rule.
 [CONTRIBUTING.md](CONTRIBUTING.md) covers setup and contribution;
-[stack/](stack/README.md) explains the architecture and its rationale.
+[stack/](stack/README.md) explains the architecture and its rationale; and
+[docs/agents/factory.md](docs/agents/factory.md) defines the issue-to-merge workflow.
 
 ## Layout
 
