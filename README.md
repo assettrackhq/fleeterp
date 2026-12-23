@@ -199,7 +199,7 @@ result of every run arrives as a notification.
 <details>
 <summary><strong>How do I manage SIM cards for thousands of trackers?</strong></summary>
 
-Each SIM card is a record with its serial number, IMEI, MSISDN, provider,
+Each SIM card is a record with its serial number, ICCID, MSISDN, provider,
 status (Blank, Active or Deactivate) and the asset it sits in. Activations,
 deactivations and deliveries from the network are registers of their own, so
 you can tell who switched a card on and when. The "SIM cards on assets"

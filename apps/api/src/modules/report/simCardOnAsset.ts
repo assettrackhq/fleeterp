@@ -16,11 +16,11 @@ import type { ReportDefinition } from './registry';
  * SIM cards on assets — which SIM is fitted to which device, and which stock is
  * not accounted for.
  *
- * The legacy version of this screen matches `sim_card.imei` against a free-text
- * `asset_properties.sim_card_imei`, so one typo silently orphans a SIM. Here the
- * join is `sim_card.asset_id`, a real foreign key, so an unmatched row means the
- * SIM is genuinely unfitted rather than mistyped. That distinction is the report's
- * whole value.
+ * The legacy version of this screen matches ICCID strings in IMEI-labelled
+ * storage against a free-text asset property, so one typo silently orphans a SIM.
+ * Here the join is `sim_card.asset_id`, a real foreign key, so an unmatched row
+ * means the SIM is genuinely unfitted rather than mistyped. That distinction is
+ * the report's whole value.
  */
 export const simCardOnAssetReport: ReportDefinition = {
   name: 'sim-cards-on-assets',
@@ -31,7 +31,7 @@ export const simCardOnAssetReport: ReportDefinition = {
   statusColumn: 'status',
   columns: [
     { object: 'sim-cards', field: 'status' },
-    { object: 'sim-cards', field: 'imei' },
+    { object: 'sim-cards', field: 'iccid' },
     { object: 'sim-cards', field: 'msisdn' },
     {
       object: 'sim-card-providers',
@@ -82,7 +82,7 @@ export const simCardOnAssetReport: ReportDefinition = {
     if (query.search !== undefined && query.search !== '') {
       const pattern = `%${query.search}%`;
       const match = or(
-        sql`${simCard.imei} ilike ${pattern}`,
+        sql`${simCard.iccid} ilike ${pattern}`,
         sql`${simCard.msisdn} ilike ${pattern}`,
         sql`${simCard.serialNumber} ilike ${pattern}`,
         sql`${asset.vehicleRefName} ilike ${pattern}`,
@@ -100,7 +100,7 @@ export const simCardOnAssetReport: ReportDefinition = {
     const rows = await db
       .select({
         status: simCard.status,
-        imei: simCard.imei,
+        iccid: simCard.iccid,
         msisdn: simCard.msisdn,
         providerName: simCardProvider.name,
         simTypeName: simCardType.name,

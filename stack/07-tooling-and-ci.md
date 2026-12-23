@@ -235,7 +235,7 @@ The seed generates `SEED_CUSTOMERS` customers (250 by default) with three assets
 each, from a fixed-seed PRNG: the same names and numbers every time, which makes
 a screenshot in an issue reproducible on another machine. It also seeds contacts,
 `SEED_JOB_FORMS` job forms and `SEED_SIM_CARDS` SIM cards, and it links a SIM
-that is fitted to a device to that device's `simCardImei`, so the SIM-on-asset
+that is fitted to a device to that device's `simCardIccid`, so the SIM-on-asset
 report has something to match on.
 
 Re-running it leaves an existing workspace alone, object by object. Changing the

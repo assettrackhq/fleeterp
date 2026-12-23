@@ -13,10 +13,11 @@ import {
  * The individual SIM in stock, from carrier delivery to deactivation.
  *
  * The one structural change worth naming: `assetId` is a real foreign key. The
- * legacy "SIM Card On Assets" screen joins SIM to asset by comparing IMEI
+ * legacy "SIM Card On Assets" screen joins SIM to asset by comparing ICCID
  * strings, so one typo in a free-text property silently orphans a SIM — risk
- * D1 in the audit. The IMEI stays, as an identifier to read and search; it is
- * no longer what the join depends on.
+ * D1 in the audit. The ICCID stays, as an identifier to read and search; it is
+ * no longer what the join depends on. The tracker IMEI remains a separate
+ * field on the asset.
  *
  * The three batch documents (receive, activation, deactivation) each leave a
  * foreign key here, so a SIM's provenance reads from the row alone — and the
@@ -32,7 +33,7 @@ export const simCard = pgTable(
     recordNumber: text().notNull(),
     externalRef: text(),
     serialNumber: text().notNull(),
-    imei: text(),
+    iccid: text(),
     msisdn: text(),
     providerId: uuid().references(() => simCardProvider.id, {
       onDelete: 'set null',
@@ -76,7 +77,7 @@ export const simCard = pgTable(
     unique().on(table.workspaceId, table.serialNumber),
     index().on(table.workspaceId, table.createdAt, table.id).where(liveRows),
     index().on(table.workspaceId, table.status).where(liveRows),
-    index().on(table.workspaceId, table.imei).where(liveRows),
+    index().on(table.workspaceId, table.iccid).where(liveRows),
     index().on(table.workspaceId, table.assetId).where(liveRows),
     // One index per batch a SIM can belong to: a posted batch's detail screen
     // lists its own stock, which is a filter on exactly these columns.
@@ -93,6 +94,6 @@ export const simCard = pgTable(
       'gin',
       sql`${table.serialNumber} gin_trgm_ops`,
     ),
-    index('sim_card_imei_trgm').using('gin', sql`${table.imei} gin_trgm_ops`),
+    index('sim_card_iccid_trgm').using('gin', sql`${table.iccid} gin_trgm_ops`),
   ],
 );
