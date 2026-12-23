@@ -18,13 +18,16 @@ export const ActivityFeedCard = ({
 }) => (
   <DashboardCard icon="History" title="Latest activity">
     {recentActivity.length === 0 ? (
-      <p className="py-6 text-center text-sm text-muted-foreground">
+      <p className="py-6 text-center text-body text-muted-foreground">
         Nothing has been changed yet
       </p>
     ) : (
-      <ul className="space-y-2.5">
+      <ul className="divide-y divide-border">
         {recentActivity.map((entry) => (
-          <li className="flex items-baseline gap-2 text-sm" key={entry.id}>
+          <li
+            className="flex flex-wrap items-baseline gap-x-2 gap-y-1 py-2.5 text-body first:pt-0 last:pb-0"
+            key={entry.id}
+          >
             <span className="min-w-0 flex-1 truncate">
               <span className="text-muted-foreground">
                 {entry.actorName ?? 'Someone'} {ACTION_LABEL[entry.action]}{' '}
@@ -50,7 +53,7 @@ export const ActivityFeedCard = ({
               )}
             </span>
 
-            <span className="shrink-0 text-xs text-muted-foreground">
+            <span className="text-caption text-muted-foreground max-sm:w-full sm:shrink-0">
               {formatDateTime(entry.at)}
             </span>
           </li>

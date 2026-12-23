@@ -23,33 +23,36 @@ export const DashboardPage = () => {
 
   if (isPending || data === undefined) {
     return (
-      <div className="space-y-3">
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-40 w-full" />
+      <div className="space-y-4 overflow-y-auto pb-2">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((index) => (
+            <Skeleton className="h-24 w-full" key={index} />
+          ))}
+        </div>
+        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-48 w-full" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-3 overflow-y-auto pb-2">
-      <header>
-        <h1 className="text-title font-serif font-semibold tracking-tight">
-          Dashboard
-        </h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="space-y-4 overflow-y-auto pb-2">
+      <header className="border-b border-border px-1 py-3">
+        <h1 className="text-title font-semibold tracking-tight">Dashboard</h1>
+        <p className="text-body text-muted-foreground">
           Where the fleet stands this morning.
         </p>
       </header>
 
       <HeadlineStats breakdowns={data.breakdowns} />
 
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <InstallTrendChart installsByMonth={data.installsByMonth} />
         <TopCustomersCard topCustomers={data.topCustomers} />
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {data.breakdowns.map((breakdown) => (
           <StatusBreakdownCard
             breakdown={breakdown}

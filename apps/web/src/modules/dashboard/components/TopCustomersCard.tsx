@@ -16,7 +16,7 @@ export const TopCustomersCard = ({
   return (
     <DashboardCard icon="Building2" title="Largest fleets">
       {topCustomers.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">
+        <p className="py-6 text-center text-body text-muted-foreground">
           No assets are assigned to a customer yet
         </p>
       ) : (
@@ -32,10 +32,10 @@ export const TopCustomersCard = ({
                 to="/$objectSlug/$recordId"
               >
                 <div className="flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm group-hover:text-accent">
+                  <span className="min-w-0 flex-1 truncate text-body group-hover:text-accent">
                     {customer.name}
                   </span>
-                  <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-body tabular-nums text-muted-foreground">
                     {customer.assetCount}
                   </span>
                 </div>

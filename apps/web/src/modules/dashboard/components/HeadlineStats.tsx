@@ -28,7 +28,7 @@ export const HeadlineStats = ({
 }: {
   breakdowns: ObjectBreakdown[];
 }) => (
-  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
     {HEADLINES.map((headline) => {
       const breakdown = breakdowns.find(
         (candidate) => candidate.objectName === headline.objectName,
@@ -40,7 +40,7 @@ export const HeadlineStats = ({
 
       return (
         <Link
-          className="rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:border-accent/40"
+          className="rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted"
           key={headline.label}
           params={{ objectSlug: headline.objectName }}
           search={{
@@ -55,9 +55,9 @@ export const HeadlineStats = ({
           }}
           to="/$objectSlug"
         >
-          <p className="text-xs text-muted-foreground">{headline.label}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">{total}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="text-label text-muted-foreground">{headline.label}</p>
+          <p className="mt-1 text-stat font-semibold tabular-nums">{total}</p>
+          <p className="mt-1 text-caption text-muted-foreground">
             of {breakdown.total} {inSentence(breakdown.label)}
           </p>
         </Link>
