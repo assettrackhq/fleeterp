@@ -12,7 +12,7 @@ describe('Routly design tokens', () => {
     for (const token of [
       '--foreground: oklch(0.176 0 0)',
       '--card: oklch(1 0 0)',
-      '--muted-foreground: oklch(0.556 0 0)',
+      '--muted-foreground: oklch(0.53 0 0)',
       '--border: oklch(0.922 0 0)',
       '--radius: 0.5rem',
     ]) {
@@ -42,6 +42,14 @@ describe('Routly design tokens', () => {
     expect(theme).not.toContain('--primary-accent:');
     expect(theme).toContain('--ring: hsl(var(--accent))');
     expect(theme).toContain('--sidebar-accent: var(--muted)');
+    const button = readSource('../ui/input/button.tsx');
+    expect(button).toContain(
+      "default: 'bg-primary text-primary-foreground hover:bg-primary/90'",
+    );
+    const toaster = readSource('../ui/feedback/toaster.tsx');
+    expect(toaster).toContain(
+      "actionButton: 'bg-primary text-primary-foreground'",
+    );
   });
 
   it('uses the system UI font with an optional serif for headings', () => {

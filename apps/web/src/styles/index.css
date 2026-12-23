@@ -102,18 +102,6 @@
   }
 }
 
-/* Routly separates ordinary form rows from composer cards so a third-party
-   two-field card can add the composer rule without inheriting this gap. */
-@layer components {
-  [data-slot='field']:not(:has(+ [data-slot='composer'])) {
-    min-width: 0;
-  }
-  *:not(:has(+ [data-slot='legend'] + [data-slot='description']))
-    + [data-slot='field-group']:not(.flex) {
-    gap: calc(8 * var(--spacing));
-  }
-}
-
 /* The row height the virtualiser measures against. Declared once because the
    virtualiser and the CSS must not disagree — a mismatch shows as drift when
    scrolling about 20,000 assets. */

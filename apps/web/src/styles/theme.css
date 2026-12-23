@@ -63,19 +63,23 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.239 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.53 0 0);
 
+  /* Deep enough for --destructive-foreground to clear AA (4.56:1). */
   --destructive: oklch(0.58 0.21 25.9588);
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  /* Darker than --border: the visible edge of an interactive control, which
+     WCAG 1.4.11 holds to 3:1 against --background (3.11:1). A divider does not
+     carry that requirement; an input outline does. */
+  --input: oklch(0.66 0.0058 264.5313);
   --ring: hsl(var(--accent));
 
   --chart-1: oklch(0.865 0.127 181.071); /* prism teal */
   --chart-2: hsl(var(--accent));
-  --chart-3: hsl(263 70% 50%, 0.18); /* violet */
-  --chart-4: hsl(199 89% 48%, 0.15); /* blue */
-  --chart-5: oklch(0.712 0.194 13.428); /* yellow */
+  --chart-3: hsl(263 70% 50% / 0.18); /* violet */
+  --chart-4: hsl(199 89% 48% / 0.15); /* blue */
+  --chart-5: oklch(0.712 0.194 13.428); /* red */
 
   --sidebar: oklch(0.97 0 0);
   --sidebar-foreground: oklch(0.239 0 0);
@@ -117,9 +121,10 @@
   --muted: oklch(0.239 0 0);
   --muted-foreground: oklch(0.716 0 0);
   --destructive: oklch(0.7046 0.1867 25.9588);
-  --destructive-foreground: oklch(0.985 0 0);
+  --destructive-foreground: oklch(0.2126 0.0066 314.6771);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  /* Translucent white clears WCAG 1.4.11 on both the canvas and cards. */
+  --input: oklch(1 0 0 / 40%);
   --chart-1: oklch(0.85 0.13 195);
   --chart-2: oklch(0.769 0.188 70.08); /* orange */
   --chart-3: oklch(0.702 0.183 293.541); /* violet */
