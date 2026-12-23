@@ -53,6 +53,11 @@ parses it with zod at startup, so a missing variable is a startup error. Mail
 and the nightly billing run are a separate process:
 `pnpm --filter @fleeterp/api worker`.
 
+The web app sends API, upload, file and print requests to its own origin. During
+`pnpm dev`, Vite forwards `/api`, `/rpc`, `/files` and `/print` to
+`VITE_API_URL`; in the Docker stack, nginx forwards the same paths to the API.
+No deployment API hostname is compiled into the production web bundle.
+
 The repository's root `docker-compose.yml` is the development database only.
 To run the whole product in containers, see [docker/README.md](docker/README.md).
 

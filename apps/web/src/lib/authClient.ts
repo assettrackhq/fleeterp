@@ -4,8 +4,11 @@ import {
 } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 
+import { apiUrl } from './apiUrl';
+
 export const authClient = createAuthClient({
-  baseURL: import.meta.env.VITE_API_URL,
+  // An empty URL lets Better Auth resolve the current browser origin.
+  baseURL: apiUrl('') || undefined,
   plugins: [organizationClient(), twoFactorClient()],
 });
 

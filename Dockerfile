@@ -4,9 +4,9 @@
 #
 #   docker build --target api .   the API, the worker and the migration runner:
 #                                 one image, three scripts
-#   docker build --target web \   the SPA as static files behind nginx; where
-#     --build-arg VITE_API_URL=…  the API lives is compiled in
-#     --build-arg WEB_ORIGIN=… .
+#   docker build --target web \   the SPA as static files behind nginx; API and
+#     --build-arg WEB_ORIGIN=… .  file requests use the web origin. This argument
+#                                 only sets absolute social-image metadata.
 
 ARG NODE_VERSION=26
 # Node, CA certificates and a user that is not root — no shell, no package
@@ -43,9 +43,7 @@ RUN mkdir -p /data/storage
 
 FROM deps AS build-web
 COPY . .
-ARG VITE_API_URL=http://localhost:3000
 ARG WEB_ORIGIN=http://localhost:8080
-ENV VITE_API_URL=$VITE_API_URL
 ENV WEB_ORIGIN=$WEB_ORIGIN
 RUN pnpm --filter @fleeterp/web build
 
