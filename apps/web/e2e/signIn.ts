@@ -11,26 +11,19 @@ export const signIn = async (page: Page): Promise<void> => {
     .getByLabel('Password', { exact: true })
     .fill(browserTest.adminPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  // Do not spend an authenticator step navigating through both login stages.
+  const now = Date.now();
+  await page.waitForTimeout(oneTimeCodeSafeDelay(now));
   await page
     .getByLabel('Authentication code')
-    .fill(currentOneTimeCode(browserFixtures.authenticatorSecret));
+    .fill(currentOneTimeCode(browserFixtures.authenticatorSecret, Date.now()));
   await page.getByRole('button', { name: 'Verify and sign in' }).click();
-  try {
-    await page
-      .getByRole('link', { name: 'Customers', exact: true })
-      .waitFor({ state: 'visible' });
-  } catch (error) {
-    if (!page.isClosed()) {
-      const snapshot = (
-        await page
-          .locator('body')
-          .ariaSnapshot({ timeout: 2000 })
-          .catch(() => 'Page snapshot unavailable')
-      ).slice(0, 8000);
-      process.stdout.write(
-        `Sign-in failed at ${page.url()}. Accessible page:\n${snapshot}\n`,
-      );
-    }
-    throw error;
-  }
+  await page
+    .getByRole('link', { name: 'Customers', exact: true })
+    .waitFor({ state: 'visible' });
+};
+
+const oneTimeCodeSafeDelay = (now: number): number => {
+  const elapsedInStep = now % 30_000;
+  return elapsedInStep > 25_000 ? 30_000 - elapsedInStep + 250 : 0;
 };
