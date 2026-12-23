@@ -1,5 +1,7 @@
 import type { FileValue } from '@fleeterp/contracts';
 
+import { apiUrl } from '@/lib/apiUrl';
+
 /**
  * Uploads one file and returns the value a `FILES` or `SIGNATURE` field stores.
  *
@@ -13,7 +15,7 @@ export const uploadFile = async (file: File): Promise<FileValue> => {
 
   body.append('file', file);
 
-  const response = await fetch(`${import.meta.env.VITE_API_URL}/files`, {
+  const response = await fetch(apiUrl('/files'), {
     method: 'POST',
     body,
     credentials: 'include',
@@ -41,4 +43,4 @@ export const uploadFile = async (file: File): Promise<FileValue> => {
  * an absolute URL, so the same record renders against any deployment.
  */
 export const fileUrl = (path: string): string =>
-  path.startsWith('/') ? `${import.meta.env.VITE_API_URL}${path}` : path;
+  path.startsWith('/') ? apiUrl(path) : path;

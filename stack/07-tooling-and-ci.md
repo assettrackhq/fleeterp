@@ -227,9 +227,8 @@ because the catalogue is workspace-scoped: there must be a workspace before
 there is metadata to put in it.
 
 The web port is pinned with `strictPort`. A port shift would leave the browser
-on an origin that is not `WEB_ORIGIN`, and the failure — CORS passing but the
-session cookie never being sent — reads as "logged out again" rather than as a
-misconfiguration, so it is better to fail at startup.
+on an origin that is not `WEB_ORIGIN`, so auth rejects the mismatch. Failing at
+startup surfaces the misconfiguration instead of a session error.
 
 The seed generates `SEED_CUSTOMERS` customers (250 by default) with three assets
 each, from a fixed-seed PRNG: the same names and numbers every time, which makes
@@ -268,7 +267,6 @@ One `Dockerfile` at the root, two images:
 ```bash
 docker build --target api -t fleeterp-api .
 docker build --target web -t fleeterp-web \
-  --build-arg VITE_API_URL=https://api.example.com \
   --build-arg WEB_ORIGIN=https://app.example.com .
 ```
 
@@ -290,10 +288,11 @@ docker build --target web -t fleeterp-web \
   `ADMIN_PASSWORD`, once; it is idempotent.
 - **web** — `vite build` served by nginx (`docker/nginx.conf`): every route
   falls back to `index.html`, hashed assets are cached for a year, `index.html`
-  and `sw.js` never. It talks to the API cross-origin with credentialed fetch,
-  so `WEB_ORIGIN` must be exact — a wildcard CORS origin will not work with
-  cookies, which is the intended constraint. The two URLs are compiled into the
-  bundle: one image per environment.
+  and `sw.js` never. The browser calls the API, files and print routes on its
+  own origin; nginx forwards them to `api` (`docker/api-proxy.conf`). Vite does
+  the same for local development. The production bundle has no API origin, so
+  one web image can serve multiple domains. `WEB_ORIGIN` only supplies the
+  absolute social-image URL in `index.html`.
 - **files** — `STORAGE_DRIVER=s3` for anything with more than one api
   instance; `local` writes to `/data/storage` in the container, which is a
   volume or it is lost on redeploy.

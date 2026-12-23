@@ -31,6 +31,14 @@ checkout, and there are no external services to sign up for.
 Only `web` publishes a port, and by default only on `127.0.0.1:8080`. The
 database and Redis are reachable only from the other containers.
 
+The browser calls `/api`, `/rpc`, `/files` and `/print` on its own origin, and
+the web container's mounted `api-proxy.conf` forwards them to `api`. No API
+hostname is compiled into the web application, so the same web image can serve
+multiple domains without a rebuild. `APP_URL` still configures API sessions and
+the web page's absolute social-image URL; rebuild after changing that metadata.
+A standalone `docker run` or another orchestrator must mount `api-proxy.conf` at
+`/etc/nginx/fleeterp.d/api-proxy.conf` and provide the `api:3000` upstream.
+
 The api image is distroless: it holds Node and the bundled code, with no shell
 and no package manager, and it runs as a non-root user.
 

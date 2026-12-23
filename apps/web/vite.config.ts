@@ -7,7 +7,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { demoBuild } from './demoBuild';
 
 // One .env at the repo root serves both apps; without this Vite would look in
-// apps/web and VITE_API_URL would silently be undefined.
+// apps/web and the development API target would silently be undefined.
 const envDir = fileURLToPath(new URL('../../', import.meta.url));
 
 export default defineConfig(({ mode }) => {
@@ -40,6 +40,14 @@ export default defineConfig(({ mode }) => {
       // port. Falling back to the next free one would break sign-in in a way
       // that looks intermittent, so fail loudly instead.
       strictPort: true,
+      // Match nginx's same-origin API routes. Only the dev server uses this
+      // target; production browser requests never contain VITE_API_URL.
+      proxy: {
+        '^/(api|rpc|files|print)(/|$)': {
+          target: env.VITE_API_URL ?? 'http://localhost:3000',
+          changeOrigin: true,
+        },
+      },
     },
   };
 });

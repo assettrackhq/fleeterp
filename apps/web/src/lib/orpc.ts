@@ -4,8 +4,12 @@ import { RPCLink } from '@orpc/client/fetch';
 import type { RouterClient } from '@orpc/server';
 import { createTanstackQueryUtils } from '@orpc/tanstack-query';
 
+import { apiUrl } from './apiUrl';
+
 const link = new RPCLink({
-  url: `${import.meta.env.VITE_API_URL}/rpc`,
+  // RPCLink requires an absolute URL; resolve the relative path in the browser
+  // instead of baking a deployment origin into the bundle.
+  url: () => new URL(apiUrl('/rpc'), globalThis.location.origin),
   fetch: (request, init) =>
     globalThis.fetch(request, { ...init, credentials: 'include' }),
 });

@@ -131,9 +131,9 @@ services:
     build:
       context: ..
       target: web
-      # Compiled into the bundle: changing APP_URL means rebuilding this image.
+      # Absolute social-image metadata only. API and file requests use the
+      # browser's origin, so changing domains does not change the web bundle.
       args:
-        VITE_API_URL: ${APP_URL}
         WEB_ORIGIN: ${APP_URL}
     restart: unless-stopped
     volumes:

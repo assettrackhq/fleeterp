@@ -5,6 +5,8 @@ import {
   recordPermission,
 } from '@fleeterp/contracts';
 import { MailIcon, PrinterIcon } from 'lucide-react';
+
+import { apiUrl } from '@/lib/apiUrl';
 import { EmailDocumentDialog } from './components/EmailDocumentDialog';
 import type { ObjectAction } from './objectActions';
 
@@ -20,8 +22,7 @@ const printActionsFor = (objectName: PrintableObjectName): ObjectAction[] => {
       permission: printPermission ?? recordPermission(objectName, 'read'),
       variant: 'outline',
       isAvailable: () => true,
-      href: (recordId) =>
-        `${import.meta.env.VITE_API_URL}${printPath(objectName, recordId)}`,
+      href: (recordId) => apiUrl(printPath(objectName, recordId)),
     },
     {
       key: 'email',

@@ -108,9 +108,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // The API is a different origin, and nothing it answers belongs in a cache
-  // the user cannot see the age of.
-  if (url.origin !== self.location.origin) return;
+  // API responses and downloaded documents never belong in the app-shell
+  // cache. Use the same path boundaries as the Vite and nginx proxies.
+  if (
+    url.origin !== self.location.origin ||
+    /^\/(api|rpc|files|print)(\/|$)/.test(url.pathname)
+  ) {
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request));
