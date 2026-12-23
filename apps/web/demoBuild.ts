@@ -14,6 +14,10 @@ const path = (relative: string) =>
 const SHIMS = new Map(
   Object.entries({
     '../api/src/db/client.ts': '../api/src/demo/shims/dbClient.ts',
+    '../api/src/auth/rateLimitStorage.ts':
+      '../api/src/demo/shims/rateLimitStorage.ts',
+    '../api/src/auth/twoFactorPolicy.ts':
+      '../api/src/demo/shims/twoFactorPolicy.ts',
     '../api/src/lib/env.ts': '../api/src/demo/shims/env.ts',
     '../api/src/lib/logger.ts': '../api/src/demo/shims/logger.ts',
     '../api/src/lib/requestCache.ts': '../api/src/demo/shims/requestCache.ts',

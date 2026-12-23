@@ -24,6 +24,7 @@ export const authed = pub.middleware(async ({ context, next }) => {
       user: resolved.session.user,
       workspaceId: resolved.workspaceId,
       permissions: resolved.permissions,
+      requiresTwoFactor: resolved.requiresTwoFactor,
     } satisfies AuthedContext,
   });
 });

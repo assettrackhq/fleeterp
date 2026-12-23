@@ -9,6 +9,9 @@ import { db } from '#/db/client';
 import { member } from '#/db/schema/auth';
 import { env } from '#/lib/env';
 
+import { createAuthStorage } from './rateLimitStorage';
+import { preventAdministratorDisable } from './twoFactor';
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: 'pg' }),
   secret: env.BETTER_AUTH_SECRET,
@@ -22,6 +25,8 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     cookieCache: { enabled: true, maxAge: 60 * 5 },
+    // Keep PostgreSQL authoritative while Better Auth maintains its own cache.
+    storeSessionInDatabase: true,
   },
   databaseHooks: {
     session: {
@@ -56,7 +61,20 @@ export const auth = betterAuth({
       },
     },
   },
+  secondaryStorage: createAuthStorage(),
+  rateLimit: {
+    enabled: true,
+    storage: 'secondary-storage',
+    customRules: { '/sign-in/email': { window: 60, max: 10 } },
+  },
   advanced: {
+    ipAddress: {
+      // The bundled nginx always replaces X-Real-IP with the connected peer,
+      // whether it fronts the API directly or sits behind Caddy. Trying this
+      // before the forwarded chain means a client's spoofed X-Forwarded-For
+      // cannot merge every user into one limit or evade their own.
+      ipAddressHeaders: ['x-real-ip', 'x-forwarded-for'],
+    },
     database: {
       // Better Auth's own ids are text, but `organization.id` becomes the
       // `workspaceId` on every domain row and `user.id` becomes `createdBy` —
@@ -65,6 +83,9 @@ export const auth = betterAuth({
       // database default, which our text primary keys do not have.
       generateId: () => randomUUID(),
     },
+  },
+  hooks: {
+    before: preventAdministratorDisable,
   },
   // Membership, roles and workspaces are written by the members and workspace
   // services, which check this app's own permissions and keep its invariants

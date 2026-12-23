@@ -23,22 +23,79 @@ export const SignInForm = ({ redirect }: { redirect: string | undefined }) => {
   const [email, setEmail] = useState(signInDefaults.email);
   const [password, setPassword] = useState(signInDefaults.password);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [code, setCode] = useState('');
+  const [needsCode, setNeedsCode] = useState(false);
 
-  const signIn = async () => {
+  const verifyCode = async () => {
     setIsSubmitting(true);
-
-    const { error } = await authClient.signIn.email({ email, password });
-
+    const { error } = await authClient.twoFactor.verifyTotp({ code });
     setIsSubmitting(false);
 
     if (error !== null) {
-      // Never distinguish "no such user" from "wrong password" in the message.
-      toast.error('Those credentials did not work');
+      toast.error(error.message ?? 'That authentication code did not work');
       return;
     }
 
     void navigate({ to: redirect ?? '/' });
   };
+
+  const signIn = async () => {
+    setIsSubmitting(true);
+
+    const { data, error } = await authClient.signIn.email({ email, password });
+
+    setIsSubmitting(false);
+
+    if (error !== null) {
+      if (error.status !== 429) {
+        // Never distinguish "no such user" from "wrong password" in the message.
+        toast.error('Those credentials did not work');
+      } else {
+        toast.error('Too many sign-in attempts. Try again later.');
+      }
+      return;
+    }
+
+    if ('twoFactorRedirect' in data && data.twoFactorRedirect === true) {
+      setNeedsCode(true);
+      return;
+    }
+
+    void navigate({ to: redirect ?? '/' });
+  };
+
+  if (needsCode) {
+    return (
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void verifyCode();
+        }}
+      >
+        <div className="space-y-1.5">
+          <Label htmlFor="sign-in-code">Authentication code</Label>
+          <Input
+            autoComplete="one-time-code"
+            id="sign-in-code"
+            inputMode="numeric"
+            onChange={(event) => setCode(event.target.value)}
+            pattern="[0-9]{6}"
+            required
+            value={code}
+          />
+        </div>
+        <Button
+          className="w-full rounded-lg font-semibold"
+          disabled={isSubmitting}
+          size="lg"
+          type="submit"
+        >
+          {isSubmitting ? 'Verifying…' : 'Verify and sign in'}
+        </Button>
+      </form>
+    );
+  }
 
   return (
     <form
