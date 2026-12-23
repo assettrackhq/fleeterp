@@ -147,6 +147,18 @@ Comment on why, not what. Useful comments capture a non-obvious business rule,
 a deliberate simplification with its ceiling and upgrade path, or a workaround
 and its cause. Do not narrate what an identifier already makes clear.
 
+## Reusing code from Routly
+
+Code and design from the public `assettrackhq/routly` repository may be reused
+under [D16](stack/01-decisions.md#d16--routly-code-and-design-may-be-reused).
+
+- Copy only what the change needs and adapt it to FleetERP. Do not add a shared
+  package or depend on a local checkout.
+- Name each source file and commit in the commit message.
+- Preserve licence notices for third-party code and fonts.
+- Never bring code, names or details from a private repository into this public
+  one, including in issues, commits and pull requests.
+
 ## Where a change goes
 
 The engine is generic: check whether metadata can express the change before
