@@ -84,7 +84,8 @@ If a change needs a new route file, stop and check: `$objectSlug` already
 covers every list and every record page.
 
 The [stack/](stack/README.md) folder explains each layer and why it was
-chosen. Read the relevant file before a non-trivial change:
+chosen. Read the relevant file before a non-trivial change. Before changing a
+screen, also read [apps/web/DESIGN.md](apps/web/DESIGN.md).
 
 | You are about to             | Read                                                             |
 | ---------------------------- | ---------------------------------------------------------------- |
