@@ -141,6 +141,8 @@ pnpm --filter @fleeterp/web test:e2e
 Setup recreates `fleeterp_e2e_test` on each run; `E2E_DATABASE_URL` can select a
 different database, whose name must end in `_test`. The API and web preview use
 ports 3100 and 5274, overridable with `E2E_API_PORT` and `E2E_WEB_PORT`.
+The administrator's test authenticator is enrolled through Better Auth before
+the real sign-in screen verifies its TOTP code.
 
 ## Opening the pull request
 

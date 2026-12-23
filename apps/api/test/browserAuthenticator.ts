@@ -6,7 +6,7 @@ import { auth } from '#/auth/auth';
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-const currentOneTimeCode = (secret: string): string => {
+const currentCode = (secret: string): string => {
   const bytes: number[] = [];
   let bits = 0;
   let value = 0;
@@ -23,21 +23,17 @@ const currentOneTimeCode = (secret: string): string => {
   const digest = createHmac('sha1', Buffer.from(bytes))
     .update(counter)
     .digest();
-  const lastByte = digest.at(-1);
-  if (lastByte === undefined) throw new Error('Missing TOTP digest');
-  const offset = lastByte & 0xf;
-  return ((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000)
+  const last = digest.at(-1);
+  if (last === undefined) throw new Error('Missing TOTP digest');
+  return ((digest.readUInt32BE(last & 0xf) & 0x7fffffff) % 1_000_000)
     .toString()
     .padStart(6, '0');
 };
 
-/** Provision and verify a test authenticator through the existing auth API. */
-export const provisionBrowserAuthenticator = async (): Promise<void> => {
-  const email = process.env.ADMIN_EMAIL;
-  const password = process.env.ADMIN_PASSWORD;
-  if (email === undefined || password === undefined)
-    throw new Error('Browser-test admin credentials are missing');
-
+/** Enroll through Better Auth, which keeps the test browser's login real. */
+const provide = async (): Promise<void> => {
+  const email = process.env.ADMIN_EMAIL ?? '';
+  const password = process.env.ADMIN_PASSWORD ?? '';
   const signedIn = await auth.api.signInEmail({
     body: { email, password },
     asResponse: true,
@@ -47,32 +43,31 @@ export const provisionBrowserAuthenticator = async (): Promise<void> => {
     .parse(await signedIn.json());
   const cookie = signedIn.headers
     .getSetCookie()
-    .map((header) => header.split(';')[0])
+    .map((v) => v.split(';')[0])
     .join('; ');
   const enrollment = await auth.api.enableTwoFactor({
     body: { password, issuer: 'FleetERP' },
     headers: new Headers({ cookie }),
   });
-  if (enrollment.method !== 'totp')
-    throw new Error('Authenticator enrollment did not use TOTP');
+  if (enrollment.method !== 'totp') throw new Error('Expected TOTP enrollment');
   const secret = new URL(enrollment.totpURI).searchParams.get('secret');
   if (secret === null) throw new Error('Missing authenticator secret');
   await auth.api.verifyTOTP({
-    body: { code: currentOneTimeCode(secret) },
+    body: { code: currentCode(secret) },
     headers: new Headers({ cookie }),
   });
 
-  const outputDirectory = fileURLToPath(
+  const directory = fileURLToPath(
     new URL('../../web/test-results', import.meta.url),
   );
-  mkdirSync(outputDirectory, { recursive: true });
+  mkdirSync(directory, { recursive: true });
   writeFileSync(
-    `${outputDirectory}/authenticator.json`,
+    `${directory}/authenticator.json`,
     JSON.stringify({ secret: enrollment.totpURI }),
   );
   const { internalAdapter } = await auth.$context;
   await internalAdapter.deleteUserSessions(user.id);
 };
 
-await provisionBrowserAuthenticator();
+await provide();
 process.exit(0);

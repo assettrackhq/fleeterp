@@ -215,7 +215,8 @@ permissions and no secrets.
   builds fails the change that broke it rather than the next deploy.
 - `e2e` — Playwright workflows against the built web app, the real API and a
   seeded Postgres service. Its setup recreates only `fleeterp_e2e_test` and
-  refuses a database whose name does not end in `_test`.
+  refuses a database whose name does not end in `_test`. Browser sessions
+  exercise the real sign-in screen and its mandatory TOTP verification.
 
 ### Release notes
 
