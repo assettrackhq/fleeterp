@@ -153,8 +153,8 @@ stores.
 
 **Why.** Twenty needs Jotai because Apollo's cache doesn't own the record
 lifecycle for them — they have `record-store`, `context-store`, and 72 files of
-state utilities under `ui/utilities/state`. Query + URL covers that surface for
-us without an atom layer.
+state utilities under their own state folder. Query + URL covers that surface
+for us without an atom layer.
 
 **Rejected.** Jotai/Recoil-style atoms everywhere. Powerful, and the main source
 of "where does this value come from" in a large React codebase.
