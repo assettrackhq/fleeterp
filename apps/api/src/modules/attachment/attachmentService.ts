@@ -1,11 +1,18 @@
 import { randomUUID } from 'node:crypto';
 
-import type { FileValue } from '@fleeterp/contracts';
-import { and, eq } from 'drizzle-orm';
+import { type FileValue, recordPermission } from '@fleeterp/contracts';
+import { and, eq, or, sql } from 'drizzle-orm';
 
 import { db } from '#/db/client';
 import { attachment } from '#/db/schema/attachment';
 import { env } from '#/lib/env';
+import { listObjects } from '#/metadata/metadataService';
+import { getTable } from '#/metadata/objectRegistry';
+import {
+  getColumn,
+  requireColumn,
+  scopeConditions,
+} from '#/metadata/objectTable';
 import { fileStorage, storageKeyFor } from '#/modules/file-storage/fileStorage';
 
 /**
@@ -73,6 +80,47 @@ export const uploadAttachment = async (
   if (row === undefined) throw new UploadError('The upload could not be saved');
 
   return toFileValue(row);
+};
+
+export const canReadAttachment = async (
+  context: { workspaceId: string; permissions: ReadonlySet<string> },
+  attachmentId: string,
+): Promise<boolean> => {
+  const objects = await listObjects(context.workspaceId);
+
+  for (const object of objects) {
+    if (!context.permissions.has(recordPermission(object.namePlural, 'read'))) {
+      continue;
+    }
+
+    const fileFields = object.fields.filter(
+      (field) => field.type === 'FILES' || field.type === 'SIGNATURE',
+    );
+
+    if (fileFields.length === 0) continue;
+
+    const containsFile = fileFields.map((field) => {
+      const column = getColumn(object, field.name);
+      const value =
+        field.type === 'FILES' ? [{ id: attachmentId }] : { id: attachmentId };
+
+      return sql`${column} @> ${JSON.stringify(value)}::jsonb`;
+    });
+    const [owner] = await db
+      .select({ id: requireColumn(object, 'id') })
+      .from(getTable(object.tableName))
+      .where(
+        and(
+          ...scopeConditions(object, context.workspaceId),
+          or(...containsFile),
+        ),
+      )
+      .limit(1);
+
+    if (owner !== undefined) return true;
+  }
+
+  return false;
 };
 
 /**

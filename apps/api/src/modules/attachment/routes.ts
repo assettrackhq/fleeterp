@@ -7,6 +7,7 @@ import { resolveAuthContext } from '#/auth/session';
 import { env } from '#/lib/env';
 import { logger } from '#/lib/logger';
 import {
+  canReadAttachment,
   readAttachment,
   UploadError,
   uploadAttachment,
@@ -89,6 +90,13 @@ attachmentRoutes.get('/files/:id', async (c) => {
   const auth = await resolveAuthContext(c.req.raw.headers);
 
   if (auth === null) return c.json({ error: 'Unauthorized' }, 401);
+
+  // Files carry no owner id of their own. The JSONB file fields locate the
+  // record, whose object supplies the same read permission as records.get.
+  // An unlinked upload has no record permission to inherit, so it stays private.
+  if (!(await canReadAttachment(auth, c.req.param('id')))) {
+    return c.json({ error: 'Not found' }, 404);
+  }
 
   const found = await readAttachment(auth.workspaceId, c.req.param('id'));
 

@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { rm } from 'node:fs/promises';
 
 import { eq } from 'drizzle-orm';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { type AuthContext, resolveAuthContext } from '#/auth/session';
 import { db } from '#/db/client';
 import { attachment } from '#/db/schema/attachment';
 import { env } from '#/lib/env';
@@ -13,11 +14,26 @@ import {
   UploadError,
   uploadAttachment,
 } from '#/modules/attachment/attachmentService';
+import { attachmentRoutes } from '#/modules/attachment/routes';
+import { makeContract, makeCustomer } from '../helpers/fixtures';
+import {
+  createTestWorkspace,
+  dropTestWorkspace,
+  writeContextFor,
+} from '../helpers/workspace';
+
+vi.mock('#/auth/session', () => ({ resolveAuthContext: vi.fn() }));
+
+const mockedResolveAuthContext = vi.mocked(resolveAuthContext);
 
 describe('attachments', () => {
-  const workspaceId = randomUUID();
+  let workspaceId: string;
   const otherWorkspaceId = randomUUID();
   const userId = randomUUID();
+
+  beforeAll(async () => {
+    workspaceId = await createTestWorkspace();
+  });
 
   afterAll(async () => {
     for (const id of [workspaceId, otherWorkspaceId]) {
@@ -29,6 +45,7 @@ describe('attachments', () => {
         });
       }
     }
+    await dropTestWorkspace(workspaceId);
   });
 
   const upload = (
@@ -70,6 +87,46 @@ describe('attachments', () => {
 
   it('answers a missing id the same way as another tenant id', async () => {
     expect(await readAttachment(workspaceId, randomUUID())).toBeNull();
+  });
+
+  const requestFile = (path: string, permissions: string[]) => {
+    mockedResolveAuthContext.mockResolvedValue({
+      userId,
+      workspaceId,
+      permissions: new Set(permissions),
+      session: null,
+    } satisfies AuthContext);
+
+    return attachmentRoutes.request(path);
+  };
+
+  const uploadContractAttachment = async () => {
+    const context = writeContextFor(workspaceId);
+    const customer = await makeCustomer(context);
+    const value = await upload('contract.txt', Buffer.from('contract file'));
+    await makeContract(context, {
+      customerId: customer.id,
+      attachments: [value],
+    });
+
+    return value;
+  };
+
+  it('does not serve an attachment without read access to its record', async () => {
+    const value = await uploadContractAttachment();
+
+    const response = await requestFile(value.path, ['job-forms:read']);
+
+    expect(response.status).toBe(404);
+  });
+
+  it('serves an attachment with read access to its record', async () => {
+    const value = await uploadContractAttachment();
+
+    const response = await requestFile(value.path, ['contracts:read']);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('contract file');
   });
 
   it('refuses an empty file', async () => {
