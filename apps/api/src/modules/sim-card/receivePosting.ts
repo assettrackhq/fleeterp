@@ -84,7 +84,7 @@ export const postReceive = async (
           workspaceId,
           recordNumber: numbers[index] ?? `${prefix}${sim.serialNumber}`,
           serialNumber: sim.serialNumber,
-          imei: sim.iccid,
+          iccid: sim.iccid,
           providerId: row.providerId as string | null,
           simTypeId: row.simTypeId as string | null,
           price: row.price,

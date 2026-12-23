@@ -209,7 +209,7 @@ The deliberate divergence from Twenty
 | --- | --- | --- | --- |
 | Domain field | real Postgres column | a migration | `customer.businessName`, `jobForm.jobDate` |
 | Select options | metadata rows | an admin at runtime | job form statuses, tint levels |
-| Asset custom property | JSONB + metadata rows | an admin at runtime | `vehicleRefName`, `assetImei`, `simCardImei` per asset type |
+| Asset custom property | JSONB + metadata rows | an admin at runtime | `vehicleRefName`, `assetImei`, `simCardIccid` per asset type |
 | Lookup catalogue | its own table + a catalogue object | a user at runtime | asset names, asset locations, customer divisions, SIM providers, SIM types, price levels, asset types, task types |
 
 The metadata catalogue **describes** the tables; it does not create them.

@@ -73,7 +73,7 @@ const DETAIL_COLUMNS: ReportColumn[] = [
     as: 'locationName',
     label: 'Asset location',
   },
-  { object: 'assets', field: 'simCardImei' },
+  { object: 'assets', field: 'simCardIccid' },
   { object: 'assets', field: 'mobileNo' },
   {
     object: 'sim-card-providers',
@@ -102,7 +102,7 @@ const DETAIL_SELECTION = {
   ...IDENTITY_SELECTION,
   assetTypeName: assetType.name,
   locationName: assetLocation.name,
-  simCardImei: asset.simCardImei,
+  simCardIccid: asset.simCardIccid,
   mobileNo: asset.mobileNo,
   providerName: simCardProvider.name,
   lastServiceAt: asset.lastServiceAt,
@@ -148,7 +148,7 @@ const runAssetAudit = async (
         sql`${asset.vehicleRefName} ilike ${pattern}`,
         sql`${asset.serialNumber} ilike ${pattern}`,
         sql`${asset.imei} ilike ${pattern}`,
-        sql`${asset.simCardImei} ilike ${pattern}`,
+        sql`${asset.simCardIccid} ilike ${pattern}`,
         sql`${customer.businessName} ilike ${pattern}`,
       ),
     );

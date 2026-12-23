@@ -643,7 +643,7 @@ const buildAssetRow = (
     imei: `35${pad(Math.floor(random() * 1000000000000) + 1, 13)}`,
     serialNumber: `SN${pad(sequence, 8)}`,
     // The ICCID as the carrier issues it — 19 digits behind 8967503.
-    simCardImei: hasSim
+    simCardIccid: hasSim
       ? `8967503${pad(1000000000 + sequence, 10)}${sequence % 10}`
       : null,
     mobileNo: hasSim ? `675${pad(70000000 + sequence, 8)}` : null,
@@ -760,10 +760,10 @@ const seedSimCards = async (master: MasterData) => {
   // report has something to match on — that string match is how the legacy
   // system joins the two.
   const assets = await db
-    .select({ id: asset.id, simCardImei: asset.simCardImei })
+    .select({ id: asset.id, simCardIccid: asset.simCardIccid })
     .from(asset)
     .where(eq(asset.workspaceId, workspaceId));
-  const fittable = assets.filter((row) => row.simCardImei !== null);
+  const fittable = assets.filter((row) => row.simCardIccid !== null);
 
   const rows = Array.from({ length: simCardCount }, (_, index) => {
     const status = pick(SIM_STATUSES, random);
@@ -787,7 +787,7 @@ const seedSimCards = async (master: MasterData) => {
       serialNumber: `P${serialSequence}`,
       // The carrier's own scheme: issuer prefix, then the serial, then a check
       // digit — 19 digits, which is an ICCID rather than an IMEI.
-      imei: fittedTo?.simCardImei ?? `8967503${serialSequence}${index % 10}`,
+      iccid: fittedTo?.simCardIccid ?? `8967503${serialSequence}${index % 10}`,
       msisdn: `675${pad(70000000 + index, 8)}`,
       providerId: simType.providerId,
       simTypeId: simType.id,

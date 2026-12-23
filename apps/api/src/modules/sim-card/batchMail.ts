@@ -68,13 +68,13 @@ const recipientsFor = (
  */
 const carrierMessage = (
   row: AnyRow,
-  sims: { serialNumber: string; imei: string | null }[],
+  sims: { serialNumber: string; iccid: string | null }[],
 ): string =>
   [
     `${String(row.name)} (${String(row.recordNumber)})`,
     `${sims.length} SIM ${sims.length === 1 ? 'card' : 'cards'}, also attached as a CSV:`,
     '',
-    ...sims.map((sim) => `${sim.serialNumber}\t${sim.imei ?? ''}`),
+    ...sims.map((sim) => `${sim.serialNumber}\t${sim.iccid ?? ''}`),
   ].join('\n');
 
 // The SIM list as the export button would give it, built by the worker when
@@ -87,7 +87,7 @@ const simListAttachment = (
   query: {
     objectName: 'sim-cards',
     format: 'csv',
-    fieldNames: ['serialNumber', 'imei', 'msisdn', 'simTypeId'],
+    fieldNames: ['serialNumber', 'iccid', 'msisdn', 'simTypeId'],
     filters: [
       {
         id: 'batch',
@@ -152,7 +152,7 @@ export const sendBatchRequest = async (
       ? 'simCardActivationId'
       : 'simCardDeactivationId';
     const sims = await tx
-      .select({ serialNumber: simCard.serialNumber, imei: simCard.imei })
+      .select({ serialNumber: simCard.serialNumber, iccid: simCard.iccid })
       .from(simCard)
       .where(
         and(

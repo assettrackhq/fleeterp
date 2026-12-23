@@ -49,7 +49,7 @@ export const asset = pgTable(
     }),
     imei: text(),
     serialNumber: text(),
-    simCardImei: text(),
+    simCardIccid: text(),
     mobileNo: text(),
     simProviderId: uuid().references(() => simCardProvider.id, {
       onDelete: 'set null',
@@ -74,7 +74,7 @@ export const asset = pgTable(
     index().on(table.workspaceId, table.customerId).where(liveRows),
     index().on(table.workspaceId, table.status).where(liveRows),
     index().on(table.workspaceId, table.imei).where(liveRows),
-    index().on(table.workspaceId, table.simCardImei).where(liveRows),
+    index().on(table.workspaceId, table.simCardIccid).where(liveRows),
     index().on(table.workspaceId, table.assetNameId).where(liveRows),
     index().on(table.workspaceId, table.assetTypeId).where(liveRows),
     index().on(table.workspaceId, table.assetLocationId).where(liveRows),
@@ -101,9 +101,9 @@ export const asset = pgTable(
       sql`${table.serialNumber} gin_trgm_ops`,
     ),
     index('asset_imei_trgm').using('gin', sql`${table.imei} gin_trgm_ops`),
-    index('asset_sim_card_imei_trgm').using(
+    index('asset_sim_card_iccid_trgm').using(
       'gin',
-      sql`${table.simCardImei} gin_trgm_ops`,
+      sql`${table.simCardIccid} gin_trgm_ops`,
     ),
   ],
 );

@@ -88,8 +88,11 @@ describe('reports', () => {
   it('describes its columns with real field metadata', async () => {
     const page = await run();
     const status = page.fields.find((field) => field.name === 'status');
+    const iccid = page.fields.find((field) => field.name === 'iccid');
 
     expect(status?.type).toBe('SELECT');
+    expect(iccid).toMatchObject({ label: 'ICCID', type: 'TEXT' });
+    expect(page.fields.map((field) => field.name)).not.toContain('imei');
     // Borrowed from the SIM card object, so the report cannot drift from it.
     expect(status?.options?.map((option) => option.value)).toEqual([
       'blank',
@@ -109,6 +112,7 @@ describe('reports', () => {
       assetNameName: 'Atrack AL300',
       providerName: 'Digicel',
       simTypeName: '50MB Tracking',
+      iccid: expect.stringMatching(/^89675031\d{11}$/),
       assetStatus: 'active',
     });
   });

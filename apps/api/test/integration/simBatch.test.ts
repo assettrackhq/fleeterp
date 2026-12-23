@@ -90,7 +90,7 @@ describe('SIM batches', () => {
     ]);
     expect(records.every((row) => row.status === 'blank')).toBe(true);
     // The ICCID is 19 digits and carries the batch's carrier prefix.
-    expect(String(records[0]?.imei)).toMatch(/^89675031\d{11}$/);
+    expect(String(records[0]?.iccid)).toMatch(/^89675031\d{11}$/);
     expect(new Set(records.map((row) => row.recordNumber)).size).toBe(4);
   });
 

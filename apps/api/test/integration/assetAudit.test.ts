@@ -50,6 +50,7 @@ describe('asset audit report', () => {
         vehicleRefName: vehicle,
         serialNumber: `002B00087${String(index)}`,
         imei: `35674108134500${String(index)}`,
+        simCardIccid: `896750310007152215${String(index)}`,
         status: index === 2 ? 'disposed' : 'active',
         installedAt: '2026-06-22',
       });
@@ -174,11 +175,25 @@ describe('asset audit report', () => {
       expect.arrayContaining([
         'providerName',
         'locationName',
-        'simCardImei',
+        'simCardIccid',
         'mobileNo',
         'lastServiceAt',
       ]),
     );
+    expect(detail.fields.find((field) => field.name === 'imei')).toMatchObject({
+      label: 'Asset IMEI',
+    });
+    expect(
+      detail.fields.find((field) => field.name === 'simCardIccid'),
+    ).toMatchObject({ label: 'SIM card ICCID' });
+
+    const scoped = await run('asset-audit-detail', {
+      scopeId: auditedCustomerId,
+    });
+    for (const row of scoped.rows) {
+      expect(row.imei).toHaveLength(15);
+      expect(row.simCardIccid).toHaveLength(19);
+    }
   });
 
   // Ordered by customer, so every page but the last ends inside a run of rows

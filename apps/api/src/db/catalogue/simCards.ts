@@ -28,10 +28,10 @@ export const simCardObjects: SeedObject[] = [
         isNullable: false,
         isSearchable: true,
       },
-      // note: TEXT rather than IMEI. What the carrier — and the legacy system —
-      // call the SIM's IMEI is a 19-digit ICCID, which the 15-digit IMEI check
-      // would reject. The device IMEI on an asset is the real thing.
-      { name: 'imei', label: 'IMEI', type: 'TEXT', isSearchable: true },
+      // TEXT rather than IMEI: an ICCID is 19 or 20 digits, which the
+      // 15-digit IMEI check would reject. The device IMEI on an asset is a
+      // separate field.
+      { name: 'iccid', label: 'ICCID', type: 'TEXT', isSearchable: true },
       { name: 'msisdn', label: 'Mobile no.', type: 'MSISDN' },
       lookupRelation('providerId', 'Provider', 'sim-card-providers'),
       lookupRelation('simTypeId', 'SIM type', 'sim-card-types', 'SET_NULL', [
@@ -94,7 +94,7 @@ export const simCardObjects: SeedObject[] = [
     defaultColumns: [
       'status',
       'serialNumber',
-      'imei',
+      'iccid',
       'msisdn',
       'providerId',
       'simTypeId',

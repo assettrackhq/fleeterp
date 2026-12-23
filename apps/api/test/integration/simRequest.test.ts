@@ -155,8 +155,8 @@ describe('carrier requests', () => {
 
     expect(file?.contentType).toMatch(/^text\/csv/);
     expect(file?.content.toString('utf8').split('\r\n')).toEqual([
-      '\uFEFFSerial no.,IMEI,Mobile no.,SIM type',
-      `${String(onBatch?.serialNumber)},${String(onBatch?.imei)},,${simTypeName}`,
+      '\uFEFFSerial no.,ICCID,Mobile no.,SIM type',
+      `${String(onBatch?.serialNumber)},${String(onBatch?.iccid)},,${simTypeName}`,
     ]);
   });
 
