@@ -1,7 +1,7 @@
 import { CheckIcon, XIcon } from 'lucide-react';
 import type { FieldDisplayProps } from '../types';
 import { humanizeKey } from '../utils/humanizeKey';
-import { asFlatRecord } from '../utils/valueGuards';
+import { asFlatRecord, asRecord } from '../utils/valueGuards';
 import { EmptyFieldDisplay } from './EmptyFieldDisplay';
 
 /**
@@ -9,10 +9,19 @@ import { EmptyFieldDisplay } from './EmptyFieldDisplay';
  * reads as labelled items, a yes/no one as a tick or a cross. Anything nested
  * falls back to the raw JSON, which is at least exact.
  */
-export const JsonFieldDisplay = ({ value }: FieldDisplayProps) => {
+export const JsonFieldDisplay = ({ field, value }: FieldDisplayProps) => {
   if (value === null || value === undefined) return <EmptyFieldDisplay />;
 
-  const flat = asFlatRecord(value);
+  const record = asRecord(value);
+  // Job assignments belong to the dedicated control, not the legacy checklist.
+  const displayValue =
+    record === null || asRecord(record.checklist) === null
+      ? value
+      : record.checklist;
+  if (displayValue !== value)
+    return <JsonFieldDisplay field={field} value={displayValue} />;
+
+  const flat = asFlatRecord(displayValue);
 
   if (flat === null) {
     return (

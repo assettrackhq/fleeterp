@@ -4,8 +4,21 @@ import { Textarea } from '@/ui/input/textarea';
 import { useFieldInputKeys } from '../hooks/useFieldInputKeys';
 import type { FieldInputProps } from '../types';
 import { parseJsonFieldDraft } from '../utils/parseJsonFieldDraft';
+import { asRecord } from '../utils/valueGuards';
+import { JsonChecklistInput } from './JsonChecklistInput';
 
-export const JsonFieldInput = ({
+export const JsonFieldInput = (props: FieldInputProps) => {
+  const value = asRecord(props.value);
+  if (value !== null) {
+    const checklist = asRecord(value.checklist) ?? value;
+    if (Object.values(checklist).some((step) => typeof step === 'boolean')) {
+      return <JsonChecklistInput {...props} />;
+    }
+  }
+  return <JsonTextarea {...props} />;
+};
+
+const JsonTextarea = ({
   value,
   onChange,
   onCommit,
@@ -13,10 +26,8 @@ export const JsonFieldInput = ({
   isReadOnly,
   autoFocus,
 }: FieldInputProps) => {
-  // The draft is text, not the parsed value: half-typed JSON is not valid JSON,
-  // and re-serialising on every keystroke would fight the cursor.
   const [draft, setDraft] = useState(() =>
-    value === null || value === undefined ? '' : JSON.stringify(value, null, 2),
+    value == null ? '' : JSON.stringify(value, null, 2),
   );
   const [isValid, setIsValid] = useState(true);
   const errorId = useId();
@@ -28,12 +39,10 @@ export const JsonFieldInput = ({
       setIsValid(false);
       return;
     }
-
     onChange(result.value);
     setIsValid(true);
     onCommit(result.value);
   };
-
   return (
     <div className="space-y-1.5">
       <Textarea

@@ -37,8 +37,11 @@ export const asBoolean = (value: unknown): boolean | null =>
 export const asStringArray = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+export const asRecord = (value: unknown): Record<string, unknown> | null =>
+  isRecord(value) ? value : null;
 
 export const asCurrency = (value: unknown): CurrencyValue | null =>
   isRecord(value) &&

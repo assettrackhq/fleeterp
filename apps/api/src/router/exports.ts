@@ -19,7 +19,13 @@ export const exportsRouter = {
     .input(recordExportSchema)
     .use(requireRecordPermission('read'), (input) => input.objectName)
     .output(z.file())
-    .handler(({ input, context }) => exportRecords(context.workspaceId, input)),
+    .handler(({ input, context }) =>
+      exportRecords(context.workspaceId, input, {
+        workspaceId: context.workspaceId,
+        userId: context.user.id,
+        permissions: context.permissions,
+      }),
+    ),
 
   report: protectedProcedure
     .use(requirePermission('record.export'))

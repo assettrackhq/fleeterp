@@ -100,7 +100,7 @@ describe('members and roles', () => {
     expect(granted.has('assets:read')).toBe(true);
     expect(granted.has('jobForm.print')).toBe(true);
     expect(granted.has('invoices:read')).toBe(false);
-    expect(granted.has('jobForm.complete')).toBe(false);
+    expect(granted.has('jobForm.complete')).toBe(true);
   });
 
   it('lets an override take one object away from a role that reads all', async () => {

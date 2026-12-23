@@ -8,6 +8,7 @@ import {
 } from '@fleeterp/contracts';
 import { ORPCError } from '@orpc/server';
 
+import { requireReadableRecord } from '#/metadata/readScope';
 import { requirePermission } from '#/metadata/recordGuards';
 import type { WriteContext } from '#/metadata/recordRules';
 import { requireEmailAccount } from '#/modules/workspace/profileService';
@@ -48,11 +49,13 @@ export const printRecord = async (
   context: WriteContext,
   objectName: string,
   recordId: string,
-): Promise<RenderedDocument> =>
-  PRINT_LAYOUTS[printableFor(context, objectName)].render(
-    context.workspaceId,
-    recordId,
-  );
+): Promise<RenderedDocument> => {
+  const printable = printableFor(context, objectName);
+  if (objectName === 'job-forms') {
+    await requireReadableRecord(context, objectName, recordId);
+  }
+  return PRINT_LAYOUTS[printable].render(context.workspaceId, recordId);
+};
 
 /**
  * The same render with no caller to check — for the mail worker, which runs
@@ -85,6 +88,9 @@ export const emailDocument = async (
   input: EmailDocument,
 ): Promise<EmailDocumentResult> => {
   const objectName = printableFor(context, input.objectName);
+  if (objectName === 'job-forms') {
+    await requireReadableRecord(context, objectName, input.recordId);
+  }
   const { emailAccount, emailPermission } = PRINTABLE_OBJECTS[objectName];
 
   requirePermission(context, emailPermission, 'e-mail this document');

@@ -28,7 +28,8 @@ export const SignatureFieldInput = ({
         {!isReadOnly && (
           <UploadButton
             accept="image/*"
-            label="Attach signature"
+            capture="user"
+            label="Capture signature"
             onUploaded={(uploaded) => {
               onChange(uploaded);
               onCommit(uploaded);

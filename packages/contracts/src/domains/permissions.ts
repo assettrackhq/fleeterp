@@ -41,6 +41,9 @@ export const CAPABILITIES = {
     label: 'Job forms',
     actions: {
       changeStatus: 'Move a job form between statuses',
+      readAll: 'Read every job form, not only their assignments',
+      myJobs: 'Open the My jobs calendar',
+      assign: 'Assign workspace members to a job form',
       complete: 'Complete a job form, writing its changes back to the asset',
       print: 'Print a job form',
       sendEmail: 'E-mail a job form to the customer',

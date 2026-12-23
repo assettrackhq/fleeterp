@@ -63,7 +63,9 @@ export const FilesFieldInput = ({
 
       {!isReadOnly && (
         <UploadButton
-          label="Attach file"
+          accept="image/*"
+          capture="environment"
+          label="Attach photo"
           onUploaded={(uploaded) => {
             const next = [...files, uploaded];
 

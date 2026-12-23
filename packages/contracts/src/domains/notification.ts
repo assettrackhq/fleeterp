@@ -7,6 +7,7 @@ import { z } from 'zod';
  */
 export const NOTIFICATION_KINDS = [
   // A job form was completed and its work can be invoiced.
+  'jobFormAssigned',
   'jobFormCompleted',
   // The nightly run raised invoices that are waiting to be posted.
   'invoicesRaised',

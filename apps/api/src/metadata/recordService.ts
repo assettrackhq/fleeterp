@@ -11,7 +11,9 @@ import {
 } from './filterBuilder';
 import { getField, getObject } from './metadataService';
 import { getTable } from './objectRegistry';
-import { getColumn, scopeConditions, selectionFor } from './objectTable';
+import { getColumn, selectionFor } from './objectTable';
+import { readScopeConditions } from './readScope';
+import type { ActorContext } from './recordRules';
 import { resolveRelations } from './relationLabels';
 import type { AnyRow } from './row';
 import { toWireRows } from './wireRow';
@@ -19,6 +21,7 @@ import { toWireRows } from './wireRow';
 export const list = async (
   workspaceId: string,
   query: RecordQuery,
+  actor?: ActorContext,
 ): Promise<RecordPage> => {
   const object = await getObject(workspaceId, query.objectName);
   const table = getTable(object.tableName);
@@ -36,7 +39,7 @@ export const list = async (
     .map((field) => getColumn(object, field.name));
 
   const conditions: (SQL | undefined)[] = [
-    ...scopeConditions(object, workspaceId),
+    ...readScopeConditions(object, workspaceId, actor),
     ...query.filters.map((filter) =>
       buildFilterCondition(
         getColumn(object, filter.fieldName),
@@ -97,6 +100,7 @@ export const getById = async (
   workspaceId: string,
   objectName: string,
   recordId: string,
+  actor?: ActorContext,
 ): Promise<AnyRow> => {
   const object = await getObject(workspaceId, objectName);
 
@@ -105,7 +109,7 @@ export const getById = async (
     .from(getTable(object.tableName))
     .where(
       combine([
-        ...scopeConditions(object, workspaceId),
+        ...readScopeConditions(object, workspaceId, actor),
         eq(getColumn(object, 'id'), recordId),
       ]),
     )

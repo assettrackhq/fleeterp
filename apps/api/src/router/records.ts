@@ -43,21 +43,30 @@ export const recordsRouter = {
     .input(recordQuerySchema)
     .use(requireRecordPermission('read'), (input) => input.objectName)
     .output(recordPageSchema)
-    .handler(({ input, context }) => list(context.workspaceId, input)),
+    .handler(({ input, context }) =>
+      list(context.workspaceId, input, toWriteContext(context)),
+    ),
 
   get: recordProcedure
     .input(z.object({ objectName: z.string(), recordId: z.uuid() }))
     .use(requireRecordPermission('read'), (input) => input.objectName)
     .output(z.record(z.string(), z.unknown()))
     .handler(({ input, context }) =>
-      getById(context.workspaceId, input.objectName, input.recordId),
+      getById(
+        context.workspaceId,
+        input.objectName,
+        input.recordId,
+        toWriteContext(context),
+      ),
     ),
 
   picker: recordProcedure
     .input(recordPickerQuerySchema)
     .use(requireRecordPermission('read'), (input) => input.objectName)
     .output(pickerPageSchema)
-    .handler(({ input, context }) => picker(context.workspaceId, input)),
+    .handler(({ input, context }) =>
+      picker(context.workspaceId, input, toWriteContext(context)),
+    ),
 
   // Who changed this record, and to what. Gated like a read: anyone who may
   // see a record may see how it got that way.
@@ -65,7 +74,9 @@ export const recordsRouter = {
     .input(activityQuerySchema)
     .use(requireRecordPermission('read'), (input) => input.objectName)
     .output(activityPageSchema)
-    .handler(({ input, context }) => listActivity(context.workspaceId, input)),
+    .handler(({ input, context }) =>
+      listActivity(context.workspaceId, input, toWriteContext(context)),
+    ),
 
   create: recordProcedure
     .input(recordCreateSchema)
