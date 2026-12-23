@@ -9,7 +9,7 @@ export const EmailFieldDisplay = ({ value }: FieldDisplayProps) => {
 
   return (
     <a
-      className="truncate text-primary hover:underline"
+      className="truncate text-accent hover:underline"
       href={`mailto:${email}`}
       onClick={(event) => event.stopPropagation()}
     >

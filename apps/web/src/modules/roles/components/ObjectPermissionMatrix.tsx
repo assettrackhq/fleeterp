@@ -93,7 +93,7 @@ export const ObjectPermissionMatrix = ({
 
           return (
             <tr
-              className={cn(isOverridden && 'bg-primary/5')}
+              className={cn(isOverridden && 'bg-accent/5')}
               key={object.namePlural}
             >
               <td className="px-5 py-2">
@@ -101,7 +101,7 @@ export const ObjectPermissionMatrix = ({
                   <Icon className="size-4 shrink-0 text-muted-foreground" />
                   <span className="truncate">{object.labelPlural}</span>
                   {isOverridden && (
-                    <span className="text-xs text-primary">Custom</span>
+                    <span className="text-xs text-accent">Custom</span>
                   )}
                 </span>
               </td>
@@ -119,7 +119,7 @@ export const ObjectPermissionMatrix = ({
                 {isOverridden && !isReadOnly && (
                   <button
                     aria-label={`Reset ${object.labelPlural} to the default`}
-                    className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     onClick={() =>
                       onChange(resetObject(draft, object.namePlural))
                     }

@@ -1,97 +1,94 @@
 /*
- * Design tokens, carried over from FleetTAB's default theme so the two products
- * look like one family. Values are OKLCH; the light/dark pairs were picked for
- * WCAG contrast on their own surface, not by lightening the same hue.
- *
- * Never redefine a colour anywhere else. Components read the semantic name.
+ * FleetERP's semantic shell, with Routly's neutral surfaces, brand accents,
+ * fluid type and shared layout dimensions. Components only read these tokens;
+ * status colours stay in status-tokens.css and travel over the wire as tones.
  */
 
 :root {
-  /* Tells the browser which way round this page is. Without it Chrome's auto
-     dark mode repaints the light theme for anyone whose OS is dark, and native
-     controls and scrollbars come out the wrong colour. */
   color-scheme: light;
 
-  /* The accent. Every brand token below is a fixed lightness and chroma at
-     this hue, so a different accent is one number rather than a palette — see
-     the accent table at the foot of this file. */
-  --brand-hue: 44.6222;
-  --brand-chroma: 1;
-
   --background: oklch(1 0 0);
-  --foreground: oklch(0.2099 0.0341 263.436);
+  --foreground: oklch(0.176 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2099 0.0341 263.436);
+  --card-foreground: oklch(0.176 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2099 0.0341 263.436);
+  --popover-foreground: oklch(0.239 0 0);
 
-  /* Darker than the accent kept in --ring so that white --primary-foreground
-     clears WCAG AA (4.59:1) on primary buttons. The lightness is what carries
-     that ratio, and the accent does not move it. */
-  --primary: oklch(0.58 calc(0.165 * var(--brand-chroma)) var(--brand-hue));
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.5212 0.0845 178.8725);
-  --secondary-foreground: oklch(1 0 0);
+  /* The accent owns links, selection and focus. Primary actions stay neutral. */
+  --accent: 24 95% 53%; /* orange */
+  --accent-foreground: 0 0% 98%;
+  --primary: hsl(var(--accent));
+  --primary-foreground: hsl(var(--accent-foreground));
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.239 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
 
-  --muted: oklch(0.967 0.0029 264.5419);
-  --muted-foreground: oklch(0.5506 0.0253 263.0989);
-  --accent: oklch(0.9491 0 0);
-  --accent-foreground: oklch(0.2099 0.0341 263.436);
-
-  /* Deep enough for --destructive-foreground to clear AA (4.56:1). */
   --destructive: oklch(0.58 0.21 25.9588);
-  --destructive-foreground: oklch(0.9851 0 0);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: hsl(var(--accent));
 
-  --border: oklch(0.9276 0.0058 264.5313);
-  /* Darker than --border: the visible edge of an interactive control, which
-     WCAG 1.4.11 holds to 3:1 against --background (3.11:1). A divider does not
-     carry that requirement; an input outline does. */
-  --input: oklch(0.66 0.0058 264.5313);
-  --ring: oklch(0.6265 calc(0.1803 * var(--brand-chroma)) var(--brand-hue));
+  --chart-1: oklch(0.865 0.127 181.071); /* prism teal */
+  --chart-2: hsl(var(--accent));
+  --chart-3: hsl(263 70% 50%, 0.18); /* violet */
+  --chart-4: hsl(199 89% 48%, 0.15); /* blue */
+  --chart-5: oklch(0.712 0.194 13.428); /* yellow */
 
-  --chart-1: oklch(0.6112 0.0567 201.8874);
-  --chart-2: oklch(0.6265 calc(0.1803 * var(--brand-chroma)) var(--brand-hue));
-  --chart-3: oklch(0.8109 calc(0.1137 * var(--brand-chroma)) var(--brand-hue));
-  --chart-4: oklch(
-    0.8845 calc(0.08 * var(--brand-chroma)) calc(var(--brand-hue) + 21)
-  );
-  --chart-5: oklch(0.7442 0.0463 189.1271);
+  --sidebar: oklch(0.97 0 0);
+  --sidebar-foreground: oklch(0.239 0 0);
+  --sidebar-primary: hsl(var(--accent));
+  --sidebar-primary-foreground: hsl(var(--accent-foreground));
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: oklch(0.176 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: var(--ring);
 
-  --sidebar: oklch(0.967 0.0029 264.5419);
-  --sidebar-foreground: oklch(0.2099 0.0341 263.436);
-  --sidebar-primary: oklch(
-    0.7254 calc(0.1417 * var(--brand-chroma)) var(--brand-hue)
-  );
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(
-    0.91 calc(0.05 * var(--brand-chroma)) var(--brand-hue)
-  );
-  --sidebar-accent-foreground: oklch(
-    0.35 calc(0.08 * var(--brand-chroma)) var(--brand-hue)
-  );
-  --sidebar-border: oklch(0.9276 0.0058 264.5313);
-  --sidebar-ring: oklch(
-    0.7254 calc(0.1417 * var(--brand-chroma)) var(--brand-hue)
-  );
-
-  /* Interface text is set in a UI sans: a monospace body is legible but costs
-     roughly 15% more width per line, which a record table cannot spare, and it
-     reads as a terminal rather than as an application. Identifiers, IMEIs and
-     amounts still get --font-mono, where fixed advance width is the point. */
   --font-sans:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-serif: Lora, ui-serif, Georgia, serif;
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'Lora', ui-serif, Georgia, 'Times New Roman', Times, serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
 
-  /* Tailwind derives its whole spacing scale from this, so it is the density
-     signature of the application: p-2 is 8px, a table row is 40px, and a form
-     row is comfortable rather than cramped. */
   --spacing: 0.25rem;
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --tracking-normal: 0rem;
 
-  /* FleetTAB ships a flat surface — no elevation, borders carry the hierarchy. */
+  /* Routly's fluid type scale: minimum, viewport interpolation, maximum. */
+  --text-micro: 0.625rem; /* 10px at both ends, tabular monospaced stats */
+  --text-micro--line-height: 1.4;
+  --text-tick: max(0.625rem, min(0.688rem, 0.631rem + 0.458vi)); /* 10–11px */
+  --text-tick--line-height: 1.1;
+  --text-caption: max(0.688rem, min(0.75rem, 0.66rem + 0.229vi)); /* 11–12px */
+  --text-caption--line-height: 1;
+  --text-label: max(0.75rem, min(0.813rem, 0.735rem + 0.311vi)); /* 12–13px */
+  --text-label--line-height: 1.2;
+  --text-body: max(0.75rem, min(0.875rem, 0.706rem + 0.681vi)); /* 12–14px */
+  --text-body--line-height: 1.5;
+  --text-field: max(0.813rem, min(0.875rem, 0.806rem + 0.229vi)); /* 13–14px */
+  --text-field--line-height: 1;
+  --text-title: max(1.125rem, min(1.375rem, 1.057rem + 1.374vi)); /* 18–22px */
+  --text-title--line-height: 1.2;
+  --text-heading: max(1.5rem, min(2.25rem, 1.29rem + 4.169vi)); /* 24–36px */
+  --text-heading--line-height: 1.1;
+  --text-figure: max(0.875rem, min(1.25rem, 0.809rem + 1.328vi)); /* 14–20px */
+  --text-figure--line-height: 1;
+  --text-stat: max(1.25rem, min(1.875rem, 1.102rem + 2.969vi)); /* 20–30px */
+  --text-stat--line-height: 1.1;
+  --text-hero: max(1.375rem, min(2.25rem, 1.154rem + 4.444vi)); /* 22–36px */
+  --text-hero--line-height: 1.1;
+
+  /* Routly dimensions shared by fields, virtualised tables and sticky lists. */
+  --spacing-header: calc(2rem + 2 * var(--spacing)); /* 36 px */
+  --spacing-row: calc(1rem + 5 * var(--spacing)); /* 36 px */
+  --spacing-head: calc(4 * var(--spacing) + 1.25em); /* text-xs header */
+  --spacing-control: calc(0.3125rem + 5 * var(--spacing)); /* 31.25 px */
+  --spacing-menu: calc(0.875rem + 6 * var(--spacing)); /* 32 px */
+
+  /* FleetERP's flat surfaces use borders rather than decoration or elevation. */
   --shadow-2xs: 0 1px 0 0 oklch(0 0 0 / 0);
   --shadow-xs: 0 1px 0 0 oklch(0 0 0 / 0);
   --shadow-sm: 0 1px 2px -1px oklch(0 0 0 / 0.05);
@@ -104,139 +101,104 @@
 
 .dark {
   color-scheme: dark;
-
-  --background: oklch(0.2126 0.0066 314.6771);
-  --foreground: oklch(0.8109 0 0);
-  --card: oklch(0.1822 0 0);
-  --card-foreground: oklch(0.8109 0 0);
-  --popover: oklch(0.2126 0.0066 314.6771);
-  --popover-foreground: oklch(0.8109 0 0);
-
-  --primary: oklch(0.7254 calc(0.1417 * var(--brand-chroma)) var(--brand-hue));
-  --primary-foreground: oklch(0.2126 0.0066 314.6771);
-  --secondary: oklch(0.5961 0.0462 195.9809);
-  --secondary-foreground: oklch(0.2126 0.0066 314.6771);
-
-  --muted: oklch(0.252 0 0);
-  --muted-foreground: oklch(0.6268 0 0);
-  --accent: oklch(0.3211 0 0);
-  --accent-foreground: oklch(0.8109 0 0);
-
-  /* Same hue as the light red, lifted for the near-black card. It must not
-     collide with --secondary: a destructive that reads as ordinary secondary UI
-     leaves delete actions with no visual warning at all. */
+  --background: oklch(0.129 0 0);
+  --foreground: oklch(0.95 0 0);
+  --card: oklch(0.186 0 0);
+  --card-foreground: oklch(0.95 0 0);
+  --popover: oklch(0.186 0 0);
+  --popover-foreground: oklch(0.95 0 0);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.15 0 0);
+  --secondary: oklch(0.274 0 0);
+  --secondary-foreground: oklch(0.95 0 0);
+  --muted: oklch(0.239 0 0);
+  --muted-foreground: oklch(0.716 0 0);
   --destructive: oklch(0.7046 0.1867 25.9588);
-  --destructive-foreground: oklch(0.2126 0.0066 314.6771);
-
-  --border: oklch(0.252 0 0);
-  /* Lighter than --border, for the same WCAG 1.4.11 reason (3.07:1). */
-  --input: oklch(0.51 0 0);
-  --ring: oklch(0.7254 calc(0.1417 * var(--brand-chroma)) var(--brand-hue));
-
-  --chart-1: oklch(0.5961 0.0462 195.9809);
-  --chart-2: oklch(0.7254 calc(0.1417 * var(--brand-chroma)) var(--brand-hue));
-  --chart-3: oklch(0.8753 calc(0.0929 * var(--brand-chroma)) var(--brand-hue));
-  --chart-4: oklch(
-    0.9374 calc(0.0552 * var(--brand-chroma)) calc(var(--brand-hue) + 21)
-  );
-  --chart-5: oklch(0.7442 0.0463 189.1271);
-
-  --sidebar: oklch(0.1822 0 0);
-  --sidebar-foreground: oklch(0.8109 0 0);
-  --sidebar-primary: oklch(
-    0.7254 calc(0.1417 * var(--brand-chroma)) var(--brand-hue)
-  );
-  --sidebar-primary-foreground: oklch(0.2126 0.0066 314.6771);
-  --sidebar-accent: oklch(
-    0.3 calc(0.04 * var(--brand-chroma)) var(--brand-hue)
-  );
-  --sidebar-accent-foreground: oklch(
-    0.9 calc(0.06 * var(--brand-chroma)) var(--brand-hue)
-  );
-  --sidebar-border: oklch(0.252 0 0);
-  --sidebar-ring: oklch(
-    0.7254 calc(0.1417 * var(--brand-chroma)) var(--brand-hue)
-  );
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --chart-1: oklch(0.85 0.13 195);
+  --chart-2: oklch(0.769 0.188 70.08); /* orange */
+  --chart-3: oklch(0.702 0.183 293.541); /* violet */
+  --chart-4: oklch(0.6231 0.188 259.815); /* blue */
+  --chart-5: oklch(0.922 0.166 100);
+  --sidebar: oklch(0.186 0 0);
+  --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary: hsl(var(--accent));
+  --sidebar-primary-foreground: hsl(var(--accent-foreground));
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
 }
 
-/*
- * Soft: the light palette with the canvas and the panels the other way round.
- *
- * Light paints the page white and the sidebar grey, so a card is an outline on
- * the same surface it sits on. Here the page is the grey one and every panel —
- * cards, popovers, the sidebar — is white, which is what makes a dense screen
- * of tables read as sheets on a desk. Only the surfaces move: every foreground,
- * every brand token and every ratio they were chosen for is the light theme's.
- *
- * The surface stays flat, as in light and dark. On a grey canvas the edge of a
- * white card is already visible, so nothing here needs a shadow to be found.
- */
+/* FleetERP's soft mode only swaps the neutral canvas and panel surfaces. */
 [data-theme='soft'] {
-  --background: oklch(0.9455 0.0034 264.5419);
+  --background: oklch(0.97 0 0);
   --card: oklch(1 0 0);
   --popover: oklch(1 0 0);
-
-  /* Inside a card, so it is measured against white rather than against the
-     canvas — and it has to stay distinguishable from both. */
-  --muted: oklch(0.9702 0.0029 264.5419);
-
+  --muted: oklch(0.97 0 0);
   --sidebar: oklch(1 0 0);
-  --sidebar-border: oklch(0.9276 0.0058 264.5313);
+  --sidebar-border: oklch(0.922 0 0);
 }
 
-/*
- * The accents the application can be painted in.
- *
- * Switching one moves the hue and nothing else: every brand token above keeps
- * its lightness, so the contrast ratios those tokens were chosen for hold
- * whichever accent is picked, and no accent needs a palette of its own.
- *
- * --brand-chroma is how much of the orange's chroma a hue can carry in sRGB.
- * Green at the orange's chroma is outside the gamut, and a browser clipping it
- * back drags the lightness with it — the one thing the ratios depend on.
- * Graphite is the same lever pulled on purpose: a hue at a fifth of the chroma
- * is a near-neutral steel.
- *
- * (--accent further up is a different thing entirely: the grey a row goes on
- * hover. It is shadcn's name and stays.)
- *
- * The selector is the bare attribute rather than :root[data-accent], so that a
- * swatch carrying its own data-accent paints the colour it would switch to.
- */
-[data-accent='orange'] {
-  --brand-hue: 44.6222;
-  --brand-chroma: 1;
-}
-
-[data-accent='green'] {
-  --brand-hue: 152;
-  --brand-chroma: 0.85;
-}
-
-[data-accent='blue'] {
-  --brand-hue: 258;
-  --brand-chroma: 1;
-}
-
-[data-accent='violet'] {
-  --brand-hue: 295;
-  --brand-chroma: 0.95;
-}
-
-[data-accent='magenta'] {
-  --brand-hue: 345;
-  --brand-chroma: 0.95;
-}
-
+/* Graphite primary actions retain AA contrast with their foreground. */
 [data-accent='graphite'] {
-  --brand-hue: 264;
-  --brand-chroma: 0.2;
+  --accent: 240 5.9% 10%;
+}
+[data-accent='green'] {
+  --accent: 142 72% 29%;
+}
+[data-accent='blue'] {
+  --accent: 199 89% 48%;
+}
+[data-accent='teal'] {
+  --accent: 172 66% 50%;
+}
+[data-accent='cyan'] {
+  --accent: 188 86% 53%;
+}
+[data-accent='orange'] {
+  --accent: 24 95% 53%;
+}
+[data-accent='rose'] {
+  --accent: 346 77% 50%;
+}
+[data-accent='violet'] {
+  --accent: 263 70% 50%;
+}
+[data-accent='magenta'] {
+  --accent: 347 77% 50%;
 }
 
-/* The picker's swatches. --ring is the accent at its most saturated, which is
-   the honest thing to show on a button that switches to it. */
+.dark[data-accent='graphite'] {
+  --accent: 240 4.9% 64.9%;
+}
+.dark[data-accent='green'] {
+  --accent: 142 69% 58%;
+}
+.dark[data-accent='blue'] {
+  --accent: 217 91% 60%;
+}
+.dark[data-accent='teal'] {
+  --accent: 162 72% 46%;
+}
+.dark[data-accent='cyan'] {
+  --accent: 188 95% 43%;
+}
+.dark[data-accent='orange'] {
+  --accent: 21 90% 48%;
+}
+.dark[data-accent='rose'] {
+  --accent: 350 89% 60%;
+}
+.dark[data-accent='violet'] {
+  --accent: 263 70% 58%;
+}
+.dark[data-accent='magenta'] {
+  --accent: 340 82% 52%;
+}
+
+/* The swatch's own data-accent shows the colour it will select. */
 .accent-swatch {
-  background-color: oklch(
-    0.6265 calc(0.1803 * var(--brand-chroma)) var(--brand-hue)
-  );
+  background-color: hsl(var(--accent));
 }

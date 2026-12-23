@@ -18,7 +18,7 @@ export const NotificationItem = ({
   const Icon = NOTIFICATION_ICON[notification.kind];
 
   return (
-    <li className="flex items-start gap-2 border-b border-border px-3 py-2 last:border-b-0 hover:bg-accent/50">
+    <li className="flex items-start gap-2 border-b border-border px-3 py-2 last:border-b-0 hover:bg-muted/50">
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 
       <button
@@ -40,14 +40,14 @@ export const NotificationItem = ({
       </button>
 
       {!notification.isRead && (
-        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary">
+        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent">
           <span className="sr-only">Unread</span>
         </span>
       )}
 
       <button
         aria-label="Clear"
-        className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         onClick={onDismiss}
         type="button"
       >

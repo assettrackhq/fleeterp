@@ -47,7 +47,7 @@ export const ReportPage = () => {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <header className="flex items-baseline gap-2">
-        <h1 className="text-xl font-semibold tracking-tight">
+        <h1 className="text-title font-serif font-semibold tracking-tight">
           {first?.label ?? 'Report'}
         </h1>
         <span className="text-sm text-muted-foreground">
@@ -66,7 +66,7 @@ export const ReportPage = () => {
                 className={cn(
                   'shrink-0 whitespace-nowrap border-b-2 px-2 py-1.5 text-sm',
                   status.value === search.status
-                    ? 'border-primary text-foreground'
+                    ? 'border-accent text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
                 key={status.label}

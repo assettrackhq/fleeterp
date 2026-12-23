@@ -68,7 +68,7 @@ export const AppShellError = ({ error }: ErrorComponentProps) => (
     <p className="max-w-md text-sm text-muted-foreground">
       {error instanceof Error ? error.message : 'Unexpected error'}
     </p>
-    <Link className="text-sm text-primary hover:underline" to="/">
+    <Link className="text-sm text-accent hover:underline" to="/">
       Back to the start
     </Link>
   </div>

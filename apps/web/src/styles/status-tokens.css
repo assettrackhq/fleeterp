@@ -26,7 +26,7 @@
   /* violet — kept for history only */
   --tone-archived: oklch(0.53 0.19 290);
   /* matches --muted-foreground */
-  --tone-neutral: oklch(0.5506 0.0253 263.0989);
+  --tone-neutral: oklch(0.556 0 0);
 }
 
 .dark {
@@ -45,5 +45,5 @@
   /* violet — kept for history only */
   --tone-archived: oklch(0.62 0.2 290);
   /* matches --muted-foreground */
-  --tone-neutral: oklch(0.6268 0 0);
+  --tone-neutral: oklch(0.716 0 0);
 }

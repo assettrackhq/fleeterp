@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/overlay/tooltip';
  * TypeScript checks the params against the route table.
  */
 export const NAV_LINK_ACTIVE = {
-  className: 'bg-sidebar-accent text-sidebar-accent-foreground',
+  className: 'bg-sidebar-primary text-sidebar-primary-foreground',
 };
 
 export const navLinkClass = (options: {

@@ -77,7 +77,7 @@ export const ReportTable = ({ fields, rows, onReachEnd }: ReportTableProps) => {
         <tbody>
           {rows.map((row, index) => (
             <tr
-              className="border-b border-border/60 last:border-b-0 hover:bg-accent/30"
+              className="border-b border-border/60 last:border-b-0 hover:bg-muted/30"
               key={String(row.id ?? index)}
             >
               {fields.map((field, column) => {

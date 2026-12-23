@@ -76,7 +76,7 @@ export const RecordBoard = ({
           <section
             className={cn(
               'flex h-full w-72 shrink-0 flex-col rounded-lg border border-border bg-muted/30',
-              dragOverValue === option.value && 'border-primary bg-primary/5',
+              dragOverValue === option.value && 'border-accent bg-accent/5',
             )}
             aria-label={option.label}
             key={option.value}
@@ -124,7 +124,7 @@ export const RecordBoard = ({
                 <div
                   // A card is not a <button>: it can contain links (an email,
                   // a phone number) and those may not nest inside one.
-                  className="cursor-pointer rounded-md border border-border bg-card p-2 text-left shadow-xs hover:border-primary/40"
+                  className="cursor-pointer rounded-md border border-border bg-card p-2 text-left shadow-xs hover:border-accent/40"
                   draggable={canEdit}
                   key={record.id}
                   onClick={() => onOpen(record.id)}

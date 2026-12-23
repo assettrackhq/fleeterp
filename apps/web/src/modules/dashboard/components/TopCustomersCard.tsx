@@ -32,7 +32,7 @@ export const TopCustomersCard = ({
                 to="/$objectSlug/$recordId"
               >
                 <div className="flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm group-hover:text-primary">
+                  <span className="min-w-0 flex-1 truncate text-sm group-hover:text-accent">
                     {customer.name}
                   </span>
                   <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
@@ -41,7 +41,7 @@ export const TopCustomersCard = ({
                 </div>
                 <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
                   <span
-                    className="block h-full rounded-full bg-primary/60"
+                    className="block h-full rounded-full bg-accent/60"
                     style={{
                       width: `${String((customer.assetCount / largest) * 100)}%`,
                     }}

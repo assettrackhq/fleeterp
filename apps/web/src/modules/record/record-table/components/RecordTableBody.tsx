@@ -34,7 +34,7 @@ export const RecordTableBody = ({
           <tr
             className={cn(
               'group/row absolute flex w-full cursor-pointer border-b border-border/60',
-              isSelected ? 'bg-primary/8' : 'hover:bg-accent/40',
+              isSelected ? 'bg-accent/8' : 'hover:bg-muted/40',
             )}
             data-index={virtualRow.index}
             key={row.id}

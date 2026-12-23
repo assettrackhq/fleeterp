@@ -57,7 +57,7 @@ export const MemberRow = ({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={`Actions for ${member.name}`}
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <EllipsisIcon className="size-4" />
         </DropdownMenuTrigger>

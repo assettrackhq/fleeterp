@@ -79,7 +79,7 @@ export const RecordDetailPage = () => {
           <div className="flex items-center gap-2">
             {/* A phone has room for one line of a customer's full legal name
                 and little else, so there it wraps rather than being cut. */}
-            <h1 className="truncate text-xl font-semibold tracking-tight max-sm:overflow-visible max-sm:whitespace-normal max-sm:break-words">
+            <h1 className="truncate text-title font-serif font-semibold tracking-tight max-sm:overflow-visible max-sm:whitespace-normal max-sm:break-words">
               {title}
             </h1>
             {/* Not twice, for an object whose name is its number. */}

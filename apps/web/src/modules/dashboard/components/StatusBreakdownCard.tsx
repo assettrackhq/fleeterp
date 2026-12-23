@@ -49,7 +49,7 @@ export const StatusBreakdownCard = ({
 
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
               <span
-                className="block h-full rounded-full bg-primary/60 transition-[width] duration-500 group-hover:bg-primary"
+                className="block h-full rounded-full bg-accent/60 transition-[width] duration-500 group-hover:bg-accent"
                 style={{
                   width: `${percentOf(status.count, breakdown.total)}%`,
                 }}

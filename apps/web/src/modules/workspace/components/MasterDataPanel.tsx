@@ -34,7 +34,7 @@ export const MasterDataPanel = () => {
           return (
             <li key={object.id}>
               <Link
-                className="group flex items-center gap-3 rounded-md border border-border px-3 py-2.5 transition-colors hover:border-primary/50 hover:bg-accent/40"
+                className="group flex items-center gap-3 rounded-md border border-border px-3 py-2.5 transition-colors hover:border-accent/50 hover:bg-muted/40"
                 params={{ objectSlug: object.namePlural }}
                 to="/$objectSlug"
               >

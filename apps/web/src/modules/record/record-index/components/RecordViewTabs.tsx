@@ -35,7 +35,7 @@ export const RecordViewTabs = ({ object }: { object: ObjectMetadata }) => {
             className={cn(
               'shrink-0 whitespace-nowrap border-b-2 px-2 py-1.5 text-sm',
               view.id === activeId
-                ? 'border-primary text-foreground'
+                ? 'border-accent text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
             key={view.id}

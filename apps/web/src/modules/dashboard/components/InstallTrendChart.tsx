@@ -45,7 +45,7 @@ export const InstallTrendChart = ({
             </span>
             <span
               aria-hidden
-              className="w-full rounded-t-sm bg-primary/50 transition-colors group-hover:bg-primary"
+              className="w-full rounded-t-sm bg-accent/50 transition-colors group-hover:bg-accent"
               style={{
                 height: `max(2px, ${String((entry.count / peak) * 100)}%)`,
               }}

@@ -60,8 +60,9 @@ Every rule has a label:
 
 The semantic colour values live only in `src/styles/theme.css` and
 `src/styles/status-tokens.css`; `src/styles/index.css` exposes them to
-Tailwind. The accent is the selected `--brand-hue`; `--accent` is the neutral
-hover surface, not a second brand colour.
+Tailwind. A solid `--primary` is the neutral primary action; `--accent` is the
+independent brand colour used for links, focus, selection and charts. Neutral
+hover and focus surfaces use `--muted` or `--sidebar-accent`.
 
 - **Checked — surfaces and text:** use `bg-background`, `text-foreground`,
   `bg-card`, `text-card-foreground`, `bg-muted`, `text-muted-foreground`,
@@ -81,22 +82,22 @@ hover surface, not a second brand colour.
 - **Checked — charts:** take chart series in order from `--chart-1` through
   `--chart-5` in `src/styles/theme.css`, exposed by `src/styles/index.css`.
   **Example:** the installation bars in `InstallTrendChart` use
-  `bg-primary`; adding multiple chart series uses `--chart-1`, then
+  `bg-accent`; adding multiple chart series uses `--chart-1`, then
   `--chart-2`, rather than local colour literals.
 - **Review — both themes:** pair every foreground with its semantic surface
-  and test the selected `ToneBadge` in light, soft and dark themes.
-  **Example:** the default `Button` uses `--primary-foreground`, whose value
-  changes from light near-white to dark near-black with `--primary`.
+  and test the selected `ToneBadge` in light, soft and dark themes with an
+  accent that has a light foreground.
+  **Example:** the default `Button` uses `--primary-foreground`; graphite
+  switches primary buttons to white-on-graphite in light mode.
 
 ## 3. Typography, spacing and shape
 
-- **Checked — type:** keep the scale documented beside `body` in
-  `src/styles/index.css`: `text-xs` for labels and headers, `text-sm` for body
-  copy, `text-base` for dialog and section titles, `text-xl` for page titles.
-  Use `font-sans`, `font-mono` and `font-serif` only as their token semantics
-  require. **Example:** `RecordIndexPage` uses `text-xl font-semibold
-  tracking-tight` for “Customers”; an IMEI uses `font-mono` in its field
-  display.
+- **Checked — type:** use the fluid `text-micro` through `text-hero` tokens in
+  `src/styles/theme.css` for new specialised sizes. Body copy uses the system
+  sans stack; Lora is the optional heading font, followed by system serif
+  fallbacks so no font download is required. **Example:** `RecordIndexPage`
+  uses `text-title font-serif font-semibold`. Retain `text-base` on phone
+  inputs to prevent iOS focus zoom, and `font-mono` for identifiers and codes.
 - **Checked — numeric alignment:** retain tabular figures from `body` in
   `src/styles/index.css` and the alignment helpers in
   `src/modules/record/record-table/alignment.ts`. **Example:** invoice amounts

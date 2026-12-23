@@ -20,8 +20,8 @@ export const CsvDropZone = ({
       className={cn(
         'flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border border-dashed px-4 py-8 text-center transition-colors',
         isDraggingOver
-          ? 'border-primary bg-primary/5'
-          : 'border-border hover:border-primary/50 hover:bg-muted/40',
+          ? 'border-accent bg-accent/5'
+          : 'border-border hover:border-accent/50 hover:bg-muted/40',
       )}
       htmlFor="csv-file"
       onDragLeave={() => setIsDraggingOver(false)}
@@ -38,7 +38,7 @@ export const CsvDropZone = ({
       {fileName === null ? (
         <UploadIcon className="size-5 text-muted-foreground" />
       ) : (
-        <FileSpreadsheetIcon className="size-5 text-primary" />
+        <FileSpreadsheetIcon className="size-5 text-accent" />
       )}
       <span className="text-sm font-medium">
         {fileName ?? 'Drop a CSV file here, or click to choose one'}

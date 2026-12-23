@@ -108,8 +108,8 @@ export const RecordCardList = ({
                 className={cn(
                   'cursor-pointer rounded-lg border bg-card p-3',
                   isSelected
-                    ? 'border-primary bg-primary/8'
-                    : 'border-border hover:border-primary/40',
+                    ? 'border-accent bg-accent/8'
+                    : 'border-border hover:border-accent/40',
                 )}
                 onClick={() => onOpen(record.id)}
                 onKeyDown={(event) => {

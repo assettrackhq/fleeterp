@@ -10,7 +10,7 @@ export const LinkFieldDisplay = ({ value }: FieldDisplayProps) => {
 
   return (
     <a
-      className="inline-flex items-center gap-1 truncate text-primary hover:underline"
+      className="inline-flex items-center gap-1 truncate text-accent hover:underline"
       href={url}
       onClick={(event) => event.stopPropagation()}
       rel="noreferrer noopener"

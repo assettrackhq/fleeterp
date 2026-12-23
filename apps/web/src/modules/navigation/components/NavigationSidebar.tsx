@@ -84,7 +84,7 @@ export const NavigationSidebar = () => {
             isCollapsed && 'flex-col px-0',
           )}
         >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-accent-foreground">
             {nameInitials(organization?.name ?? 'FleetERP')}
           </span>
 

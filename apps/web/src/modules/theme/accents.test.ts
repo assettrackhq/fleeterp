@@ -5,21 +5,22 @@ import { ACCENTS } from './accents';
 const css = readFileSync(
   new URL('../../styles/theme.css', import.meta.url),
   'utf8',
+).replaceAll(/\s+/g, ' ');
+const ids = [...css.matchAll(/(?:\.dark)?\[data-accent='([a-z]+)'\]/g)].map(
+  ([, id]) => id,
 );
-
-const rules = [...css.matchAll(/\[data-accent='([a-z]+)'\] \{([^}]*)\}/g)];
 
 describe('ACCENTS', () => {
   it('offers exactly the accents the stylesheet defines', () => {
-    expect(rules.map(([, id]) => id).sort()).toEqual(
+    expect([...new Set(ids)].sort()).toEqual(
       ACCENTS.map(({ id }) => id).sort(),
     );
   });
 
-  it('gives each one both variables the brand tokens read', () => {
-    for (const [, id, body] of rules) {
-      expect(`${id}: ${body}`).toContain('--brand-hue:');
-      expect(`${id}: ${body}`).toContain('--brand-chroma:');
+  it('provides a light and dark value for every accent', () => {
+    for (const { id } of ACCENTS) {
+      expect(css).toContain(`[data-accent='${id}'] { --accent:`);
+      expect(css).toContain(`.dark[data-accent='${id}'] { --accent:`);
     }
   });
 });

@@ -90,10 +90,6 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    /* 14px is the application's body size: text-sm everywhere is then the
-       default rather than an override, and the scale above it — 12px labels and
-       column headers, 16px section titles, 20px page titles — reads as steps
-       rather than as noise. */
     font-size: 0.875rem;
     line-height: 1.4286;
     /* A record table is read, not skimmed. Tabular figures on, so a column of
@@ -110,12 +106,24 @@
   }
 }
 
+/* Routly separates ordinary form rows from composer cards so a third-party
+   two-field card can add the composer rule without inheriting this gap. */
+@layer components {
+  [data-slot='field']:not(:has(+ [data-slot='composer'])) {
+    min-width: 0;
+  }
+  *:not(:has(+ [data-slot='legend'] + [data-slot='description']))
+    + [data-slot='field-group']:not(.flex) {
+    gap: calc(8 * var(--spacing));
+  }
+}
+
 /* The row height the virtualiser measures against. Declared once because the
    virtualiser and the CSS must not disagree — a mismatch shows as drift when
    scrolling about 20,000 assets. */
 @theme {
-  --record-table-row-height: 40px;
-  --record-table-header-height: 40px;
+  --record-table-row-height: var(--spacing-row);
+  --record-table-header-height: var(--spacing-head);
 }
 
 /* The sidebar's submenus open and close on a height, which CSS cannot animate

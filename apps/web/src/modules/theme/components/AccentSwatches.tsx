@@ -43,7 +43,7 @@ export const AccentSwatches = ({
           {accent === id && (
             <CheckIcon
               className={cn(
-                'text-primary-foreground',
+                'text-accent-foreground',
                 isCompact ? 'size-3' : 'size-4',
               )}
             />
