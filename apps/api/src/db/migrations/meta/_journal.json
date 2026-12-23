@@ -262,6 +262,13 @@
       "breakpoints": true
     },
     {
+      "idx": 38,
+      "version": "7",
+      "when": 1798065415435,
+      "tag": "0038_soft_titanium_man",
+      "breakpoints": true
+    },
+    {
       "idx": 39,
       "version": "7",
       "when": 1798065764884,

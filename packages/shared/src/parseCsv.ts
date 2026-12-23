@@ -1,14 +1,14 @@
-/**
- * A small RFC 4180 reader: quoted cells, doubled quotes inside them, and both
- * line endings. Enough for the spreadsheets an operations team actually sends,
- * and small enough not to be a dependency.
- */
+/** RFC 4180 rows with quoted cells, doubled quotes and either line ending. */
 export const parseCsv = (text: string): string[][] => {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
   let isQuoted = false;
 
+  const finishCell = () => {
+    row.push(cell);
+    cell = '';
+  };
   for (let index = 0; index < text.length; index += 1) {
     const character = text[index];
 
@@ -23,19 +23,18 @@ export const parseCsv = (text: string): string[][] => {
       } else {
         cell += character;
       }
-
       continue;
     }
 
     if (character === '"') {
       isQuoted = true;
     } else if (character === ',') {
-      row.push(cell);
-      cell = '';
+      finishCell();
     } else if (character === '\n') {
-      row.push(cell);
+      finishCell();
       rows.push(row);
       row = [];
+      cell = '';
       cell = '';
     } else if (character !== '\r') {
       cell += character;
