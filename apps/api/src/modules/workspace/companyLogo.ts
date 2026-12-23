@@ -1,4 +1,5 @@
 import { readAttachment } from '#/modules/attachment/attachmentService';
+import { renderPdf } from '#/modules/print/pdf';
 
 const FILE_PATH = /^\/files\/([0-9a-f-]{36})$/i;
 const PNG_SIGNATURE = Buffer.from([
@@ -31,5 +32,17 @@ export const loadCompanyLogo = async (
 
   if (!isPng && !isJpeg) return null;
 
-  return `data:${file.mimeType};base64,${file.bytes.toString('base64')}`;
+  const logo = `data:${file.mimeType};base64,${file.bytes.toString('base64')}`;
+
+  try {
+    // A header alone does not prove the decoder can render the image.
+    await renderPdf({
+      content: [{ image: logo, width: 1, height: 1 }],
+      pageMargins: 0,
+      pageSize: { height: 1, width: 1 },
+    });
+    return logo;
+  } catch {
+    return null;
+  }
 };

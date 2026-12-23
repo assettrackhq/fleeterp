@@ -202,6 +202,22 @@ describe('printed documents', () => {
     });
   });
 
+  it('refuses a corrupt image before it can break document printing', async () => {
+    const logo = await uploadAttachment(workspaceId, context.userId, {
+      name: 'corrupt.png',
+      type: 'image/png',
+      bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    });
+    const profile = await getProfile(workspaceId);
+
+    await expect(
+      updateProfile(workspaceId, context.userId, {
+        ...profile,
+        logoPath: logo.path,
+      }),
+    ).rejects.toThrow(/Upload a PNG or JPEG/);
+  });
+
   it('refuses a print to someone who may not read the record', async () => {
     const { invoiceId } = await partPaidInvoice();
     const reader = writeContextFor(workspaceId, ['quotations:read']);

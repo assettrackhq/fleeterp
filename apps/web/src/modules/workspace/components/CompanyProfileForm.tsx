@@ -146,13 +146,15 @@ export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
             span="full"
           >
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              {draft.logoPath?.startsWith('/files/') && (
-                <img
-                  alt="Company logo preview"
-                  className="h-16 max-w-48 object-contain object-left"
-                  src={fileUrl(draft.logoPath)}
-                />
-              )}
+              {draft.logoPath !== null &&
+                draft.logoPath === profile.logoPath &&
+                draft.logoPath.startsWith('/files/') && (
+                  <img
+                    alt="Company logo preview"
+                    className="h-16 max-w-48 object-contain object-left"
+                    src={fileUrl(draft.logoPath)}
+                  />
+                )}
               <UploadButton
                 accept="image/png,image/jpeg"
                 disabled={!canEdit}
