@@ -7,7 +7,7 @@ import { CloudIcon, MoonIcon, SunIcon } from 'lucide-react';
  * third: the same light palette with the canvas and the panels swapped round,
  * so cards read as sheets on a grey desk rather than as outlines on white. As
  * with the accents, nothing here knows a colour — `styles/theme.css` holds them
- * and is reached through `data-theme`.
+ * and is reached through `data-surface`.
  */
 export const THEMES = [
   { id: 'light', label: 'Light', icon: SunIcon },
