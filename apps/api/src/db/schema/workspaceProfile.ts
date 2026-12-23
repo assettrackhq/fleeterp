@@ -5,6 +5,7 @@ import {
   type PaymentReminderSettings,
 } from '@fleeterp/contracts';
 import {
+  boolean,
   integer,
   jsonb,
   pgTable,
@@ -36,10 +37,17 @@ export const workspaceProfile = pgTable(
     contactNo: text(),
     gstNo: text(),
     csEmail: text(),
-    currencyCode: text().notNull().default('PGK'),
-    locale: text().notNull().default('en-PG'),
+    // Chosen by the company when the workspace is set up; nothing defaults to
+    // a country. A workspace with these empty refuses to raise documents.
+    currencyCode: text().notNull(),
+    locale: text().notNull(),
     // An IANA zone: the clock a printed document's times are written on.
-    timeZone: text().notNull().default('Pacific/Port_Moresby'),
+    timeZone: text().notNull(),
+    // What the company calls its tax (VAT, GST, Sales tax) and the rate its
+    // documents charge by default, in basis points (1000 = 10%).
+    taxName: text().notNull(),
+    taxRateBps: integer().notNull().default(0),
+    isTaxInclusive: boolean().notNull().default(false),
     logoUrl: text(),
     // What a printed quotation, invoice or credit note adds to the document:
     // where to pay, the numbered disclaimer, how long a quote stands
@@ -49,6 +57,8 @@ export const workspaceProfile = pgTable(
     bankName: text(),
     bankBranch: text(),
     bankBsb: text(),
+    bankIban: text(),
+    bankSwift: text(),
     documentTerms: text(),
     quotationValidityDays: integer().notNull().default(14),
     paymentReminders: jsonb()

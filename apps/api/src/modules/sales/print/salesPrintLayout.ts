@@ -10,14 +10,14 @@ import {
   partyBlock,
   signatureLine,
 } from '#/modules/print/letterhead';
-import { type Money, sum } from '../money';
+import { type Money, money } from '../money';
 import type { PrintedLine } from './salesPrintData';
 
 /**
  * The page the legacy system prints for an invoice and a quotation, shared by
- * the credit note: header, Bill To, the lines with GST shown per unit, then the
- * disclaimer, the bank and the totals side by side, and a line for the
- * customer to sign.
+ * the credit note: header, Bill To, the lines with the document's tax shown
+ * per unit, then the disclaimer, the bank and the totals side by side, and a
+ * line for the customer to sign.
  */
 export type SalesPage = {
   title: string;
@@ -27,6 +27,9 @@ export type SalesPage = {
   heading: string[];
   lines: PrintedLine[];
   totals: TotalRow[];
+  taxName: string;
+  taxRateBps: number;
+  isTaxInclusive: boolean;
 };
 
 export type TotalRow = {
@@ -37,39 +40,81 @@ export type TotalRow = {
 
 const right = (text: string): TableCell => ({ text, alignment: 'right' });
 
-const withTax = (value: Money | null, tax: Money | null): Money | null =>
-  value === null ? null : sum(tax === null ? [value] : [value, tax]);
+const plus = (value: Money, tax: Money): Money =>
+  money(value.amountMicros + tax.amountMicros, value.currencyCode);
 
-const LINE_HEADINGS = [
+const minus = (value: Money, tax: Money): Money =>
+  money(value.amountMicros - tax.amountMicros, value.currencyCode);
+
+/** The line's price before tax: unchanged when tax is added on top. */
+const exclTax = (
+  value: Money | null,
+  tax: Money | null,
+  isInclusive: boolean,
+): Money | null =>
+  value === null
+    ? null
+    : isInclusive && tax !== null
+      ? minus(value, tax)
+      : value;
+
+/** The line's price with tax: unchanged when the price already includes it. */
+const inclTax = (
+  value: Money | null,
+  tax: Money | null,
+  isInclusive: boolean,
+): Money | null =>
+  value === null
+    ? null
+    : isInclusive || tax === null
+      ? value
+      : plus(value, tax);
+
+const lineHeadings = (taxName: string): string[] => [
   'Item',
   'Description',
   'Qty',
   'UOM',
-  'Unit price (excl GST)',
-  'GST',
-  'Unit price (incl GST)',
-  'Net amount (incl GST)',
+  `Unit price (excl ${taxName})`,
+  taxName,
+  `Unit price (incl ${taxName})`,
+  `Net amount (incl ${taxName})`,
 ];
 
-const lineTable = (lines: PrintedLine[], locale: string): Content => ({
+const lineTable = (page: SalesPage, locale: string): Content => ({
   table: {
     headerRows: 1,
     widths: [52, '*', 26, 28, 58, 46, 58, 64],
     body: [
-      LINE_HEADINGS.map((text, index) => ({
+      lineHeadings(page.taxName).map((text, index) => ({
         text,
         bold: true,
         alignment: index < 2 ? ('left' as const) : ('right' as const),
       })),
-      ...lines.map((line) => [
+      ...page.lines.map((line) => [
         line.item,
         line.description,
         right(String(line.quantity)),
         right(line.uom),
-        right(formatMoney(line.unitPrice, locale)),
+        right(
+          formatMoney(
+            exclTax(line.unitPrice, line.unitTax, page.isTaxInclusive),
+            locale,
+          ),
+        ),
         right(formatMoney(line.unitTax, locale)),
-        right(formatMoney(withTax(line.unitPrice, line.unitTax), locale)),
-        right(formatMoney(withTax(line.amount, line.amountTax), locale)),
+        right(
+          formatMoney(
+            inclTax(line.unitPrice, line.unitTax, page.isTaxInclusive),
+            locale,
+          ),
+        ),
+        right(
+          formatMoney(
+            inclTax(line.amount, line.amountTax, page.isTaxInclusive),
+            locale,
+          ),
+        ),
       ]),
     ],
   },
@@ -111,7 +156,7 @@ export const salesPage = (
       columnGap: 16,
       margin: [0, 0, 0, 12],
     },
-    lineTable(page.lines, locale),
+    lineTable(page, locale),
     {
       columns: [
         {
@@ -126,7 +171,9 @@ export const salesPage = (
           stack: [
             totalsTable(page.totals, locale),
             {
-              text: 'All prices are GST included',
+              text: page.isTaxInclusive
+                ? 'Prices include tax'
+                : 'Prices exclude tax',
               italics: true,
               color: '#666666',
               margin: [0, 4, 0, 0],

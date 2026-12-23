@@ -80,13 +80,15 @@ describe('invoice payment reminders', () => {
       slug: `reminders-${workspaceId}`,
       createdAt: new Date(),
     });
-    await db.insert(workspaceProfileTable).values({
-      workspaceId,
-      locale: 'en-US',
-      currencyCode: 'USD',
-      createdBy: context.userId,
-      updatedBy: context.userId,
-    });
+    await db
+      .update(workspaceProfileTable)
+      .set({
+        locale: 'en-US',
+        currencyCode: 'USD',
+        timeZone: 'UTC',
+        taxName: 'Sales tax',
+      })
+      .where(eq(workspaceProfileTable.workspaceId, workspaceId));
     const party = await makeCustomer(context, {
       businessName: 'Hansen Logistics',
       email: 'accounts@hansen.example',
@@ -125,6 +127,16 @@ describe('invoice payment reminders', () => {
       .set({ paymentRemindersEnabled: true })
       .where(eq(customer.workspaceId, workspaceId));
     await updatePaymentReminderSettings(workspaceId, context.userId, ENABLE);
+    await db
+      .update(workspaceProfileTable)
+      .set({
+        currencyCode: 'USD',
+        locale: 'en-US',
+        timeZone: 'UTC',
+        taxName: 'Sales tax',
+        taxRateBps: 1000,
+      })
+      .where(eq(workspaceProfileTable.workspaceId, workspaceId));
   });
 
   afterAll(async () => {
@@ -203,7 +215,7 @@ describe('invoice payment reminders', () => {
       'Hansen Logistics',
     );
     expect((job?.[1] as MailJob | undefined)?.body).toContain('14 Jun 2026');
-    expect((job?.[1] as MailJob | undefined)?.body).toContain('US$1,375.00');
+    expect((job?.[1] as MailJob | undefined)?.body).toContain('$1,375.00');
     expect(add).toHaveBeenCalledTimes(2);
 
     const [saved] = await db
@@ -228,7 +240,7 @@ describe('invoice payment reminders', () => {
   it('renders the remaining balance when payment arrives after queueing', async () => {
     const id = await postedInvoice('2026-06-14');
     expect(await queueWorkspacePaymentReminders(workspaceId, AT)).toBe(1);
-    expect(add.mock.calls[0]?.[1].body).toContain('US$1,375.00');
+    expect(add.mock.calls[0]?.[1].body).toContain('$1,375.00');
 
     await create(context, {
       objectName: 'payments',
@@ -241,8 +253,8 @@ describe('invoice payment reminders', () => {
     const delivery = await paymentReminderDelivery(workspaceId, id, 3);
 
     expect(delivery?.to).toBe('accounts@hansen.example');
-    expect(delivery?.body).toContain('US$875.00');
-    expect(delivery?.body).not.toContain('US$1,375.00');
+    expect(delivery?.body).toContain('$875.00');
+    expect(delivery?.body).not.toContain('$1,375.00');
   });
 
   it('isolates a failed invoice so a BullMQ retry can finish the sweep', async () => {

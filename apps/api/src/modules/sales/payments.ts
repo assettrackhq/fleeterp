@@ -18,6 +18,7 @@ const invoiceOf = async (
       status: invoice.status,
       customerId: invoice.customerId,
       balanceDue: invoice.balanceDue,
+      currencyCode: invoice.currencyCode,
     })
     .from(invoice)
     .where(
@@ -37,7 +38,10 @@ const invoiceOf = async (
     });
   }
 
-  return { ...row, balanceDue: asMoney(row.balanceDue) ?? money(0) };
+  return {
+    ...row,
+    balanceDue: asMoney(row.balanceDue) ?? money(0, row.currencyCode),
+  };
 };
 
 const refuse = (field: string, message: string): never => {
@@ -128,7 +132,8 @@ export const paymentRules: RecordRules = {
       context.workspaceId,
       String(current.invoiceId),
     );
-    const previous = asMoney(current.amount) ?? money(0);
+    const previous =
+      asMoney(current.amount) ?? money(0, target.balanceDue.currencyCode);
 
     checkedAmount(
       values.amount,

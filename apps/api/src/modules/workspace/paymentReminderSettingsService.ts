@@ -34,6 +34,12 @@ export const updatePaymentReminderSettings = async (
     .insert(workspaceProfile)
     .values({
       workspaceId,
+      // Saved before the company form: billing stays unset until the company
+      // chooses its currency and tax.
+      currencyCode: '',
+      locale: '',
+      timeZone: '',
+      taxName: '',
       paymentReminders: settings,
       createdBy: userId,
       updatedBy: userId,

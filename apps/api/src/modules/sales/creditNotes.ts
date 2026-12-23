@@ -7,6 +7,7 @@ import { invoice, invoiceLine } from '#/db/schema/invoice';
 import { requirePermission } from '#/metadata/recordGuards';
 import type { Queryable } from '#/metadata/recordNumbering';
 import type { RecordRules, WriteContext } from '#/metadata/recordRules';
+import { snapshotOf } from './billingSnapshot';
 import { requireOpen } from './lineRules';
 import { asMoney, money } from './money';
 import { numberLines, reserveOne } from './numbering';
@@ -30,6 +31,10 @@ export const creditableInvoice = async (
       customerId: invoice.customerId,
       divisionId: invoice.divisionId,
       balanceDue: invoice.balanceDue,
+      currencyCode: invoice.currencyCode,
+      taxName: invoice.taxName,
+      taxRateBps: invoice.taxRateBps,
+      isTaxInclusive: invoice.isTaxInclusive,
     })
     .from(invoice)
     .where(
@@ -55,7 +60,10 @@ export const creditableInvoice = async (
     });
   }
 
-  return { ...row, balanceDue: asMoney(row.balanceDue) ?? money(0) };
+  return {
+    ...row,
+    balanceDue: asMoney(row.balanceDue) ?? money(0, row.currencyCode),
+  };
 };
 
 /**
@@ -73,6 +81,7 @@ export const creditNoteRules: RecordRules = {
     return {
       customerId: target.customerId,
       divisionId: target.divisionId,
+      ...snapshotOf(target),
       creditDate: values.creditDate ?? new Date(),
     };
   },
@@ -138,6 +147,7 @@ export const raiseCreditNote = async (
         recordNumber,
         customerId: target.customerId,
         divisionId: target.divisionId,
+        ...snapshotOf(target),
         invoiceId,
         creditDate: new Date(),
         reason: `Credit against ${target.recordNumber}`,

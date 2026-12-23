@@ -24,6 +24,10 @@ export type InvoiceHeader = Pick<
   | 'subtotal'
   | 'taxTotal'
   | 'total'
+  | 'currencyCode'
+  | 'taxName'
+  | 'taxRateBps'
+  | 'isTaxInclusive'
 >;
 
 export type InvoiceLineValues = Pick<

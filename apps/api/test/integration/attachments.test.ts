@@ -152,10 +152,10 @@ describe('attachments', () => {
 
   it('serves a company logo only to workspace settings readers', async () => {
     const value = await upload();
-    await db.insert(workspaceProfile).values({
-      workspaceId,
-      logoUrl: value.path,
-    });
+    await db
+      .update(workspaceProfile)
+      .set({ logoUrl: value.path })
+      .where(eq(workspaceProfile.workspaceId, workspaceId));
 
     const allowed = await requestFile(value.path, ['workspace.read']);
     const denied = await requestFile(value.path, []);

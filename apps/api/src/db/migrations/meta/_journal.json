@@ -281,6 +281,13 @@
       "when": 1798069077952,
       "tag": "0040_device_stock_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798068770665,
+      "tag": "0041_slimy_the_professor",
+      "breakpoints": true
     }
   ]
 }

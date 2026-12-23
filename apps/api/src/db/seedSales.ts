@@ -6,6 +6,8 @@ import { customer } from '#/db/schema/customer';
 import { invoice, invoiceLine } from '#/db/schema/invoice';
 import { quotation, quotationLine } from '#/db/schema/quotation';
 import { subscription, subscriptionLine } from '#/db/schema/subscription';
+import { loadBillingSnapshot } from '#/modules/sales/billingSnapshot';
+import type { BillingTerms } from '#/modules/sales/money';
 import { multiply } from '#/modules/sales/money';
 import {
   type LevelPrices,
@@ -43,6 +45,7 @@ const buildLines = (
   levels: LevelPrices,
   buyer: SeedCustomer,
   random: () => number,
+  terms: BillingTerms,
 ) => {
   const count = 1 + Math.floor(random() * 3);
 
@@ -77,7 +80,7 @@ const buildLines = (
 
   return {
     lines: lines.map(({ taxable: _taxable, ...line }) => line),
-    totals: totalsOf(lines),
+    totals: totalsOf(lines, terms),
   };
 };
 
@@ -88,6 +91,9 @@ export const seedSales = async (
   customers: SeedCustomer[],
 ): Promise<void> => {
   const random = createRandom(97);
+  // The profile `seedProfile` wrote: the demo company prices every document
+  // under the terms stamped on it.
+  const terms = await loadBillingSnapshot(db, workspaceId);
   const products = await seedProducts(workspaceId);
   const levels = await levelPrices(
     db,
@@ -98,7 +104,9 @@ export const seedSales = async (
 
   // Each document gets its id up front so its lines can point at it in the
   // same insert pass — one round trip per table rather than one per document.
-  const documentsOf = <Row>(
+  type BuiltTotals = ReturnType<typeof buildLines>['totals'];
+
+  const documentsOf = <Row, Extra>(
     count: number,
     build: (args: {
       workspaceId: string;
@@ -108,7 +116,7 @@ export const seedSales = async (
       now: number;
     }) => Row,
     prefix: string,
-    options: { withTotals: boolean },
+    extra: (totals: BuiltTotals) => Extra,
   ) => {
     const sequence = { value: 0 };
     const lines: Line[] = [];
@@ -126,39 +134,45 @@ export const seedSales = async (
         levels,
         buyer,
         random,
+        terms,
       );
 
       lines.push(...built.lines);
 
-      return { id, ...row, ...(options.withTotals ? built.totals : {}) };
+      return { id, ...row, ...extra(built.totals) };
     });
 
     return { documents, lines };
   };
 
+  // Priced documents keep the snapshot and totals their lines were built
+  // under; a contract orders nothing, so it carries neither.
+  const stamped = (totals: BuiltTotals) => ({ ...terms, ...totals });
+  const unstamped = () => ({});
+
   const quotations = documentsOf(
     Number(process.env.SEED_QUOTATIONS ?? 120),
     quotationRow,
     'TP-QTL',
-    { withTotals: true },
+    stamped,
   );
   const invoices = documentsOf(
     Number(process.env.SEED_INVOICES ?? 140),
     invoiceRow,
     'TP-INVL',
-    { withTotals: true },
+    stamped,
   );
   const contracts = documentsOf(
     Number(process.env.SEED_CONTRACTS ?? 25),
     contractRow,
     'TP-CTL',
-    { withTotals: false },
+    unstamped,
   );
   const subscriptions = documentsOf(
     Number(process.env.SEED_SUBSCRIPTIONS ?? 90),
     subscriptionRow,
     'TP-SUBL',
-    { withTotals: true },
+    stamped,
   );
 
   await insertInChunks(quotations.documents, (chunk) =>

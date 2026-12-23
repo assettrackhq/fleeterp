@@ -1,6 +1,7 @@
 import { index, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 
 import {
+  documentBillingColumns,
   documentLineColumns,
   documentPartyColumns,
   documentPeriodColumns,
@@ -31,6 +32,7 @@ export const quotation = pgTable(
     salesPerson: text(),
     description: text(),
     ...documentPeriodColumns,
+    ...documentBillingColumns,
     ...documentTotalColumns,
     ...auditColumns,
   },

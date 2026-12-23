@@ -2,7 +2,7 @@ import { and, eq, isNull, type SQL, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { invoice } from '#/db/schema/invoice';
-import { DEFAULT_CURRENCY, type Money } from '../money';
+import type { Money } from '../money';
 
 /** A stored money value's micros, as a number SQL can add. */
 export const microsOf = (column: AnyPgColumn): SQL<number> =>
@@ -15,16 +15,17 @@ export const microsOf = (column: AnyPgColumn): SQL<number> =>
  * falls in is null rather than zero, so an aged-debtors row reads as the
  * buckets that owe something.
  *
- * note: one currency per workspace (`DEFAULT_CURRENCY`); a second currency
- * means grouping by `currencyCode` as well, not summing across it.
+ * The caller groups by the document's own `currency_code`, so a group never
+ * mixes currencies and the sum carries the currency it was added in.
  */
 export const moneySum = (
   micros: SQL,
+  currency: AnyPgColumn,
   where: SQL = sql`true`,
 ): SQL<Money | null> =>
   sql`case when count(*) filter (where ${where}) = 0 then null else jsonb_build_object(
     'amountMicros', sum(${micros}) filter (where ${where}),
-    'currencyCode', ${DEFAULT_CURRENCY}::text
+    'currencyCode', max(${currency})
   ) end`;
 
 /**

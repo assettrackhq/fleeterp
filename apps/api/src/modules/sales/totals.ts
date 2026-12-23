@@ -3,7 +3,14 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { product } from '#/db/schema/product';
 import type { Tx } from '#/metadata/recordNumbering';
 import { SALES_DOCUMENTS, type SalesDocumentName } from './documents';
-import { asMoney, GST_RATE, type Money, money, multiply, sum } from './money';
+import {
+  asMoney,
+  type BillingTerms,
+  type Money,
+  money,
+  sum,
+  taxOf,
+} from './money';
 
 export type DocumentTotals = {
   subtotal: Money;
@@ -11,39 +18,61 @@ export type DocumentTotals = {
   total: Money;
 };
 
+type TotalsTerms = Pick<
+  BillingTerms,
+  'currencyCode' | 'taxRateBps' | 'isTaxInclusive'
+>;
+
 /**
- * Subtotal, GST and total from a set of lines.
+ * Subtotal, tax and total from a set of lines, in the document's own terms.
  *
  * The tax is summed over the taxable lines only — a service or a levy can be
- * exempt, and a document that applied 10% to everything would be wrong by
+ * exempt, and a document that applied the rate to everything would be wrong by
  * exactly the exempt lines. It is computed here and stored rather than derived
  * on read for the same reason: what a customer was charged has to survive a
- * later change to a product's `taxable` flag.
+ * later change to a product's `taxable` flag or to the company's tax rate.
+ *
+ * `subtotal` is always before tax and `total` is always what is payable. When
+ * the company's prices include tax, the lines already hold the gross and the
+ * tax is the part inside it, so the stored subtotal is reduced by that tax.
  */
 export const totalsOf = (
   lines: { amount: Money | null; taxable: boolean }[],
+  terms: TotalsTerms,
 ): DocumentTotals => {
-  const amounts = lines.map((line) => line.amount).filter((a) => a !== null);
-  const subtotal = sum(amounts);
-  const taxable = lines
-    .filter((line) => line.taxable)
+  const amounts = lines
     .map((line) => line.amount)
-    .filter((a) => a !== null);
-  const taxTotal = multiply(sum(taxable, subtotal.currencyCode), GST_RATE);
+    .filter((amount): amount is Money => amount !== null);
+  const gross = sum(amounts, terms.currencyCode);
+  const taxable = sum(
+    lines
+      .filter((line) => line.taxable)
+      .map((line) => line.amount)
+      .filter((amount): amount is Money => amount !== null),
+    terms.currencyCode,
+  );
+  const taxTotal = taxOf(taxable, terms);
 
   return {
-    subtotal,
+    subtotal: money(
+      terms.isTaxInclusive
+        ? gross.amountMicros - taxTotal.amountMicros
+        : gross.amountMicros,
+      terms.currencyCode,
+    ),
     taxTotal,
     total: money(
-      subtotal.amountMicros + taxTotal.amountMicros,
-      subtotal.currencyCode,
+      terms.isTaxInclusive
+        ? gross.amountMicros
+        : gross.amountMicros + taxTotal.amountMicros,
+      terms.currencyCode,
     ),
   };
 };
 
 /**
  * Recomputes a document's totals from the lines as they now stand, and writes
- * them.
+ * them, under the currency and tax the document was stamped with.
  *
  * Called after every line write. A total that can drift from its own lines is
  * not a total, and the catalogue marks the three money fields read-only
@@ -58,6 +87,23 @@ export const retotal = async (
   const document = SALES_DOCUMENTS[documentName];
 
   if (!document.hasTotals) return null;
+
+  const [stamp] = await tx
+    .select({
+      currencyCode: document.table.currencyCode,
+      taxRateBps: document.table.taxRateBps,
+      isTaxInclusive: document.table.isTaxInclusive,
+    })
+    .from(document.table)
+    .where(
+      and(
+        eq(document.table.workspaceId, workspaceId),
+        eq(document.table.id, documentId),
+      ),
+    )
+    .limit(1);
+
+  if (stamp === undefined) return null;
 
   const rows = await tx
     .select({ amount: document.lines.amount, taxable: product.taxable })
@@ -76,6 +122,7 @@ export const retotal = async (
       amount: asMoney(row.amount),
       taxable: row.taxable === true,
     })),
+    stamp,
   );
 
   await tx

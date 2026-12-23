@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import {
+  documentBillingColumns,
   documentLineColumns,
   documentPartyColumns,
   documentPeriodColumns,
@@ -62,6 +63,7 @@ export const invoice = pgTable(
     }),
     description: text(),
     ...documentPeriodColumns,
+    ...documentBillingColumns,
     ...documentTotalColumns,
     // What the payments and posted credit notes add up to, and what is left.
     // Written by `settleInvoice` from the posting on; a draft owes nothing yet.

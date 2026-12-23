@@ -1,6 +1,7 @@
 import { index, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 
 import {
+  documentBillingColumns,
   documentLineColumns,
   documentPartyColumns,
   documentTotalColumns,
@@ -33,6 +34,7 @@ export const creditNote = pgTable(
       .notNull()
       .references(() => invoice.id, { onDelete: 'restrict' }),
     reason: text(),
+    ...documentBillingColumns,
     ...documentTotalColumns,
     postedAt: instant(),
     ...auditColumns,

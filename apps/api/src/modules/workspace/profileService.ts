@@ -24,7 +24,9 @@ type Row = typeof workspaceProfile.$inferSelect;
 
 // A workspace exists as soon as Better Auth creates the organization; its
 // profile row is written the first time someone saves the form. Reading one
-// that does not exist yet is the normal case, not an error.
+// that does not exist yet is the normal case, not an error — and nothing
+// defaults to a country, so the billing fields read empty until the company
+// chooses them.
 const DEFAULTS = {
   address: null,
   address2: null,
@@ -32,11 +34,18 @@ const DEFAULTS = {
   contactNo: null,
   gstNo: null,
   csEmail: null,
-  currencyCode: 'PGK',
-  locale: 'en-PG',
-  timeZone: 'Pacific/Port_Moresby',
+  currencyCode: '',
+  locale: '',
+  timeZone: '',
+  taxName: '',
+  taxRate: 0,
+  isTaxInclusive: false,
   logoPath: null,
 } as const;
+
+// Formatting locale for a workspace that has not chosen one yet. Formatting
+// needs a valid tag; this is never stored as the company's own choice.
+const FORMATTING_FALLBACK_LOCALE = 'en-US';
 
 const toProfile = (
   name: string,
@@ -54,6 +63,9 @@ const toProfile = (
   currencyCode: row?.currencyCode ?? DEFAULTS.currencyCode,
   locale: row?.locale ?? DEFAULTS.locale,
   timeZone: row?.timeZone ?? DEFAULTS.timeZone,
+  taxName: row?.taxName ?? DEFAULTS.taxName,
+  taxRate: (row?.taxRateBps ?? DEFAULTS.taxRate) / 100,
+  isTaxInclusive: row?.isTaxInclusive ?? DEFAULTS.isTaxInclusive,
   // URL values from earlier releases are inert: saving the form clears them.
   logoPath: workspaceProfileSchema.shape.logoPath
     .catch(null)
@@ -85,8 +97,11 @@ const selectProfile = async (workspaceId: string): Promise<Row | undefined> => {
 };
 
 /** The locale the workspace's documents and files are written in. */
-export const workspaceLocale = async (workspaceId: string): Promise<string> =>
-  (await selectProfile(workspaceId))?.locale ?? DEFAULTS.locale;
+export const workspaceLocale = async (workspaceId: string): Promise<string> => {
+  const locale = (await selectProfile(workspaceId))?.locale ?? '';
+
+  return locale === '' ? FORMATTING_FALLBACK_LOCALE : locale;
+};
 
 export const getProfile = async (
   workspaceId: string,
@@ -104,7 +119,8 @@ export const updateProfile = async (
   userId: string,
   input: WorkspaceProfileUpdate,
 ): Promise<WorkspaceProfile> => {
-  const { name, logoPath, ...profile } = input;
+  const { name, logoPath, taxRate, ...profile } = input;
+  const taxRateBps = Math.round(taxRate * 100);
 
   const current =
     logoPath === null || logoPath === undefined
@@ -124,6 +140,7 @@ export const updateProfile = async (
 
   const values = {
     ...profile,
+    taxRateBps,
     ...(logoPath === undefined ? {} : { logoUrl: logoPath }),
   };
 

@@ -27,6 +27,8 @@ export const getDocumentSettings = async (
       bankName: workspaceProfile.bankName,
       bankBranch: workspaceProfile.bankBranch,
       bankBsb: workspaceProfile.bankBsb,
+      bankIban: workspaceProfile.bankIban,
+      bankSwift: workspaceProfile.bankSwift,
       documentTerms: workspaceProfile.documentTerms,
       quotationValidityDays: workspaceProfile.quotationValidityDays,
     })
@@ -41,6 +43,8 @@ export const getDocumentSettings = async (
       bankName: null,
       bankBranch: null,
       bankBsb: null,
+      bankIban: null,
+      bankSwift: null,
       documentTerms: null,
       quotationValidityDays: DEFAULT_VALIDITY_DAYS,
     }
@@ -54,7 +58,18 @@ export const updateDocumentSettings = async (
 ): Promise<DocumentSettings> => {
   await db
     .insert(workspaceProfile)
-    .values({ ...input, workspaceId, createdBy: userId, updatedBy: userId })
+    .values({
+      ...input,
+      // Saved before the company form: the billing fields stay unset until
+      // the company chooses them, and printing refuses until then.
+      workspaceId,
+      currencyCode: '',
+      locale: '',
+      timeZone: '',
+      taxName: '',
+      createdBy: userId,
+      updatedBy: userId,
+    })
     .onConflictDoUpdate({
       target: workspaceProfile.workspaceId,
       set: { ...input, updatedBy: userId },
