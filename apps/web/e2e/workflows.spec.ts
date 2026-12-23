@@ -61,10 +61,10 @@ test('completes a job, posts its invoice and records payment', async ({
 
   await page.goto(`/assets/${browserFixtures.assetId}`);
   const serviceDate = page
-    .getByRole('term', { name: 'Last service', exact: true })
-    .locator('..')
-    .getByRole('definition');
-  await expect(serviceDate).not.toHaveText('—');
+    .getByText('Last service', { exact: true })
+    .first()
+    .locator('..');
+  await expect(serviceDate).not.toContainText('—');
 });
 
 test('filters the large customer list and keeps it in the URL', async ({
