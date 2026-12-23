@@ -67,7 +67,7 @@ export const ReportTable = ({ fields, rows, onReachEnd }: ReportTableProps) => {
             {fields.map((field, column) => (
               <th
                 className={cn(
-                  'h-record-row whitespace-nowrap border-b border-border px-3 text-caption font-medium text-muted-foreground',
+                  'h-row whitespace-nowrap border-b border-border px-3 text-caption font-medium text-muted-foreground',
                   textAlignClass(getFieldTypeDefinition(field.type).align),
                   column === 0 &&
                     'sticky left-0 z-10 border-r border-border bg-muted',
@@ -92,7 +92,7 @@ export const ReportTable = ({ fields, rows, onReachEnd }: ReportTableProps) => {
                 return (
                   <td
                     className={cn(
-                      'h-record-row max-w-56 truncate px-3',
+                      'h-row max-w-56 truncate px-3',
                       textAlignClass(align),
                       column === 0 &&
                         'sticky left-0 z-10 max-w-40 border-r border-border bg-card group-hover:bg-muted sm:max-w-56',

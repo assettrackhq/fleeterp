@@ -59,7 +59,7 @@ export const StatusBreakdownCard = ({
               />
             </span>
 
-            <span className="min-w-12 w-12 shrink-0 text-right text-body tabular-nums">
+            <span className="w-12 shrink-0 text-right text-body tabular-nums">
               {status.count}
             </span>
           </Link>
