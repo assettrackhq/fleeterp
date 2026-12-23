@@ -30,7 +30,8 @@ const requireCompletedForm = async (
         isNull(jobForm.deletedAt),
       ),
     )
-    .limit(1);
+    .limit(1)
+    .for('update');
 
   if (form === undefined) {
     throw new ORPCError('NOT_FOUND', {

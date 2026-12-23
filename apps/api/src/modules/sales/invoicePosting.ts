@@ -65,7 +65,8 @@ const moveInvoice = async (
           isNull(invoice.deletedAt),
         ),
       )
-      .limit(1);
+      .limit(1)
+      .for('update');
 
     if (row === undefined) {
       throw new ORPCError('NOT_FOUND', {

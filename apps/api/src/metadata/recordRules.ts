@@ -21,6 +21,7 @@ export type WriteContext = {
 };
 
 export type RecordRuleArgs = {
+  tx: Tx;
   object: ObjectDefinition;
   // The row as stored, before this write.
   current: AnyRow;

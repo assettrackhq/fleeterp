@@ -30,26 +30,29 @@ export const create = async (
   await assertRelationsInWorkspace(workspaceId, object, values);
 
   const rules = getRecordRules(object.namePlural);
-  const stamped =
-    rules?.beforeCreate === undefined
-      ? {}
-      : await rules.beforeCreate({ object, values, context });
 
-  // Checked after the rules, not before: a required column a rule derives is
-  // still required, but the client is not the one who has to know it. A
-  // document line does not carry a price until the contract has been read.
-  const missing = missingRequiredLabels(object, { ...values, ...stamped });
-
-  if (missing.length > 0) {
-    throw new ORPCError('BAD_REQUEST', {
-      message: `Missing required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}`,
-    });
-  }
-
-  // The number is read and written under one lock: two concurrent creates would
-  // otherwise both read the same highest number and the second would fail on
-  // the `(workspaceId, recordNumber)` unique constraint.
+  // Validation runs after the target row is locked inside the transaction, so
+  // a concurrent writer cannot validate the same old balance or lifecycle.
   const [created] = await db.transaction(async (tx) => {
+    const stamped =
+      rules?.beforeCreate === undefined
+        ? {}
+        : await rules.beforeCreate({ tx, object, values, context });
+
+    // Checked after the rules, not before: a required column a rule derives is
+    // still required, but the client is not the one who has to know it. A
+    // document line does not carry a price until the contract has been read.
+    const missing = missingRequiredLabels(object, { ...values, ...stamped });
+
+    if (missing.length > 0) {
+      throw new ORPCError('BAD_REQUEST', {
+        message: `Missing required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}`,
+      });
+    }
+
+    // The number is read and written under one lock: two concurrent creates would
+    // otherwise both read the same highest number and the second would fail on
+    // the `(workspaceId, recordNumber)` unique constraint.
     await lockNumbering(tx, workspaceId, object.tableName);
 
     const [recordNumber] =
@@ -104,22 +107,23 @@ export const update = async (
   const values = parseValues(object, input.values);
   await assertRelationsInWorkspace(workspaceId, object, values);
 
-  // The row before the write: a rule compares against it, and the history
-  // records what moved. One read, used by both.
-  const current = await requireCurrent(
-    object,
-    table,
-    workspaceId,
-    input.recordId,
-  );
+  const [current, updated] = await db.transaction(async (tx) => {
+    // Lock before validating: every writer then checks the state left by the
+    // previous one, rather than two writers both acting on the same old row.
+    const current = await requireCurrent(
+      tx,
+      object,
+      table,
+      workspaceId,
+      input.recordId,
+    );
 
-  const rules = getRecordRules(object.namePlural);
-  const stamped =
-    rules?.beforeUpdate === undefined
-      ? {}
-      : await rules.beforeUpdate({ object, current, values, context });
+    const rules = getRecordRules(object.namePlural);
+    const stamped =
+      rules?.beforeUpdate === undefined
+        ? {}
+        : await rules.beforeUpdate({ tx, object, current, values, context });
 
-  const [updated] = await db.transaction(async (tx) => {
     const rows = (await tx
       .update(table)
       .set({ ...values, ...stamped, updatedBy: userId } as never)
@@ -133,7 +137,7 @@ export const update = async (
 
     await rules?.afterWrite?.({ tx, object, rows, context });
 
-    return rows;
+    return [current, rows[0]] as const;
   });
 
   if (updated === undefined) {
@@ -189,7 +193,7 @@ export const remove = async (
 
     if (rules?.beforeDelete !== undefined) {
       for (const row of current) {
-        await rules.beforeDelete({ object, current: row, context });
+        await rules.beforeDelete({ tx, object, current: row, context });
       }
     }
 
