@@ -66,7 +66,7 @@ EXPOSE 3000
 # orchestrator probes the api there.
 CMD ["dist/index.mjs"]
 
-FROM nginx:1.29-alpine AS web
+FROM nginx:1.31-alpine AS web
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build-web /repo/apps/web/dist /usr/share/nginx/html
 EXPOSE 8080
