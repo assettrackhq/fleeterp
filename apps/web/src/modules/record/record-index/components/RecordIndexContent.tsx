@@ -65,7 +65,7 @@ export const RecordIndexContent = ({
 
   if (isPending) {
     return (
-      <div className="flex-1 space-y-1">
+      <div className="flex-1 space-y-2 rounded-lg border border-border bg-card p-3">
         <Skeleton className="h-9 w-full" />
         <Skeleton className="h-9 w-full" />
         <Skeleton className="h-9 w-full" />
@@ -78,6 +78,7 @@ export const RecordIndexContent = ({
       <EmptyState
         className="flex-1"
         description={`No ${inSentence(object.labelPlural)} match the current filters.`}
+        framed
         icon={InboxIcon}
         title="Nothing here"
       />

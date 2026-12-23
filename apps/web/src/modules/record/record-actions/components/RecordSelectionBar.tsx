@@ -26,8 +26,8 @@ export const RecordSelectionBar = ({
   if (selectedCount === 0) return null;
 
   return (
-    <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 shadow-lg">
-      <span className="whitespace-nowrap text-sm font-medium">
+    <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1.5 shadow-lg">
+      <span className="whitespace-nowrap px-1 text-label font-medium">
         {selectedCount} selected
       </span>
       <div className="h-4 w-px shrink-0 bg-border" />

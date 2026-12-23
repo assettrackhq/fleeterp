@@ -33,10 +33,10 @@ export const RecordDetailField = ({
   if (rendersInPlace) {
     return (
       <div className="min-w-0 space-y-1">
-        <dt className="text-xs font-medium text-muted-foreground">
+        <dt className="text-caption font-medium text-muted-foreground">
           {field.label}
         </dt>
-        <dd className="min-h-8 text-sm">
+        <dd className="min-h-8 text-body">
           <Input
             autoFocus={false}
             field={field}
@@ -55,10 +55,10 @@ export const RecordDetailField = ({
 
   return (
     <div className="min-w-0 space-y-1">
-      <dt className="text-xs font-medium text-muted-foreground">
+      <dt className="text-caption font-medium text-muted-foreground">
         {field.label}
       </dt>
-      <dd className="min-h-8 text-sm">
+      <dd className="min-h-8 text-body">
         {isEditing ? (
           <Input
             autoFocus
@@ -78,10 +78,8 @@ export const RecordDetailField = ({
         ) : (
           <button
             className={cn(
-              'flex min-h-8 w-full items-center rounded-md px-2 py-1 text-left',
-              isEditable
-                ? 'hover:bg-muted/60'
-                : 'cursor-default text-muted-foreground',
+              'flex min-h-control w-full items-center rounded-md px-2 py-1 text-left transition-colors',
+              isEditable ? 'hover:bg-muted' : 'cursor-default text-foreground',
             )}
             disabled={!isEditable}
             onClick={() => {

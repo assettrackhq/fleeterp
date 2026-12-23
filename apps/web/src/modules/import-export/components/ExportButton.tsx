@@ -54,7 +54,7 @@ export const ExportButton = ({ onExport }: ExportButtonProps) => {
           aria-label="Export"
           disabled={exporting.isPending}
           size="sm"
-          variant="ghost"
+          variant="outline"
         >
           <DownloadIcon className="size-4" />
           <span className="hidden sm:inline">

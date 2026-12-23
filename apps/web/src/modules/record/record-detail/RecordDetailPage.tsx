@@ -59,13 +59,17 @@ export const RecordDetailPage = () => {
   const recordNumber = record.recordNumber;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
+    <div className="flex h-full min-h-0 flex-col gap-3">
       {/* The verbs wrap onto their own line when the title and the two icon
           buttons have taken the width — an object with three actions would
           otherwise squeeze the record's name to nothing. */}
-      <header className="flex flex-wrap items-center gap-2 sm:gap-3">
+      <header className="flex min-h-control flex-wrap items-center gap-2 sm:gap-3">
         <Button asChild size="icon-sm" variant="ghost">
-          <Link params={{ objectSlug }} to="/$objectSlug">
+          <Link
+            aria-label={`Back to ${object.labelPlural}`}
+            params={{ objectSlug }}
+            to="/$objectSlug"
+          >
             <ChevronLeftIcon />
           </Link>
         </Button>
@@ -73,18 +77,18 @@ export const RecordDetailPage = () => {
         {/* A floor under the title, so the verbs are what moves to the next
             line on a phone, not the name that gets squeezed. */}
         <div className="min-w-48 flex-1">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             {object.labelSingular}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {/* A phone has room for one line of a customer's full legal name
                 and little else, so there it wraps rather than being cut. */}
-            <h1 className="truncate text-title font-serif font-semibold tracking-tight max-sm:overflow-visible max-sm:whitespace-normal max-sm:break-words">
+            <h1 className="truncate text-title font-semibold tracking-tight max-sm:overflow-visible max-sm:whitespace-normal max-sm:break-words">
               {title}
             </h1>
             {/* Not twice, for an object whose name is its number. */}
             {typeof recordNumber === 'string' && recordNumber !== title && (
-              <Badge variant="outline">{recordNumber}</Badge>
+              <Badge variant="muted">{recordNumber}</Badge>
             )}
           </div>
         </div>
@@ -126,7 +130,7 @@ export const RecordDetailPage = () => {
         </DropdownMenu>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-6">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-6">
         <RecordFieldList
           canEdit={canUpdate}
           object={object}

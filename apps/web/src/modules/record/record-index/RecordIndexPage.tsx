@@ -1,8 +1,13 @@
 import { getRouteApi } from '@tanstack/react-router';
+import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { client } from '@/lib/orpc';
 import { getFieldTypeDefinition } from '@/modules/field/registry';
+import { inSentence } from '@/modules/object-metadata/utils/inSentence';
 import { useUpdateRecord } from '@/modules/record-mutations/hooks/useUpdateRecord';
+import { Badge } from '@/ui/data-display/badge';
+import { resolveLucideIcon } from '@/ui/data-display/lucideIcon';
+import { Button } from '@/ui/input/button';
 import { useObjectMetadata } from '../../object-metadata/hooks/useObjectMetadata';
 import { useRecordPermissions } from '../../permissions/hooks/useRecordPermissions';
 import { RecordFilterBar } from '../record-filter/RecordFilterBar';
@@ -76,51 +81,62 @@ export const RecordIndexPage = () => {
     });
   };
 
+  const ObjectIcon = resolveLucideIcon(object.icon);
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <header className="space-y-3">
-        <div className="flex items-baseline gap-2">
-          <h1 className="text-title font-serif font-semibold tracking-tight">
+        <div className="flex min-h-control flex-wrap items-center gap-2">
+          <ObjectIcon className="size-5 shrink-0 text-muted-foreground" />
+          <h1 className="text-title font-semibold tracking-tight">
             {object.labelPlural}
           </h1>
-          <span className="text-sm text-muted-foreground">
+          <Badge variant="muted">
             {records.length}
             {hasNextPage ? '+' : ''}
-          </span>
+          </Badge>
+
+          <RecordViewTabs object={object} />
+
+          {canCreate && (
+            <Button className="ml-auto" onClick={() => setIsCreating(true)}>
+              <PlusIcon />
+              New {inSentence(object.labelSingular)}
+            </Button>
+          )}
         </div>
 
-        <RecordViewTabs object={object} />
+        <div className="space-y-2">
+          <RecordIndexToolbar
+            canCreate={canCreate}
+            canGroup={groupByField !== undefined}
+            hiddenFieldNames={hiddenFields}
+            layout={layout}
+            object={object}
+            onImport={() => setIsImporting(true)}
+            // The list as filtered, in the columns it shows.
+            onExport={(options) =>
+              client.exports.records({
+                ...listQuery,
+                fieldNames: visibleFields.map((field) => field.name),
+                ...options,
+              })
+            }
+            onSearchChange={listState.setSearchText}
+            onLayoutChange={listState.setLayout}
+            onSortsChange={listState.setSorts}
+            onToggleField={listState.toggleField}
+            search={search.search ?? ''}
+            sortableFields={object.fields.filter((field) => !field.isSystem)}
+            sorts={sorts}
+          />
 
-        <RecordIndexToolbar
-          canCreate={canCreate}
-          canGroup={groupByField !== undefined}
-          hiddenFieldNames={hiddenFields}
-          layout={layout}
-          object={object}
-          onCreate={() => setIsCreating(true)}
-          onImport={() => setIsImporting(true)}
-          // The list as filtered, in the columns it shows.
-          onExport={(options) =>
-            client.exports.records({
-              ...listQuery,
-              fieldNames: visibleFields.map((field) => field.name),
-              ...options,
-            })
-          }
-          onSearchChange={listState.setSearchText}
-          onLayoutChange={listState.setLayout}
-          onSortsChange={listState.setSorts}
-          onToggleField={listState.toggleField}
-          search={search.search ?? ''}
-          sortableFields={object.fields.filter((field) => !field.isSystem)}
-          sorts={sorts}
-        />
-
-        <RecordFilterBar
-          filters={filters}
-          object={object}
-          onChange={listState.setFilters}
-        />
+          <RecordFilterBar
+            filters={filters}
+            object={object}
+            onChange={listState.setFilters}
+          />
+        </div>
       </header>
 
       <RecordIndexContent

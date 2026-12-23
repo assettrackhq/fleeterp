@@ -25,35 +25,32 @@ export const RecordViewTabs = ({ object }: { object: ObjectMetadata }) => {
   const activeId = search.viewId ?? views.find((view) => view.isDefault)?.id;
 
   return (
-    // The rule is the parent's and the scroller is pulled onto it, so an object
-    // with more views than the screen is wide scrolls its tabs instead of
-    // wrapping them into a second row that pushes the table down.
-    <div className="border-b border-border">
-      <div className="-mb-px flex items-center gap-1 overflow-x-auto">
-        {views.map((view) => (
-          <button
-            className={cn(
-              'shrink-0 whitespace-nowrap border-b-2 px-2 py-1.5 text-sm',
-              view.id === activeId
-                ? 'border-accent text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
-            )}
-            key={view.id}
-            onClick={() =>
-              navigate({
-                search: () => ({
-                  viewId: view.id,
-                  filters: view.filters,
-                  sorts: view.sorts,
-                }),
-              })
-            }
-            type="button"
-          >
-            {view.name}
-          </button>
-        ))}
-      </div>
+    // Like Routly's page tabs, sibling views sit beside the title and keep
+    // their own scroller rather than pushing the records down as views wrap.
+    <div className="flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-md bg-muted p-0.5">
+      {views.map((view) => (
+        <button
+          className={cn(
+            'h-control shrink-0 whitespace-nowrap rounded px-2.5 text-label font-medium pointer-coarse:h-11',
+            view.id === activeId
+              ? 'bg-card text-foreground'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+          key={view.id}
+          onClick={() =>
+            navigate({
+              search: () => ({
+                viewId: view.id,
+                filters: view.filters,
+                sorts: view.sorts,
+              }),
+            })
+          }
+          type="button"
+        >
+          {view.name}
+        </button>
+      ))}
     </div>
   );
 };

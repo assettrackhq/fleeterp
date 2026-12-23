@@ -1,6 +1,7 @@
 import type { ViewFilter } from '@fleeterp/contracts';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { Badge } from '@/ui/data-display/badge';
 import { resolveLucideIcon } from '@/ui/data-display/lucideIcon';
 import { Button } from '@/ui/input/button';
 import type { InverseRelation } from '../hooks/useInverseRelations';
@@ -21,12 +22,10 @@ export const RelatedSectionHeader = ({
   const Icon = resolveLucideIcon(relation.object.icon);
 
   return (
-    <header className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+    <header className="flex min-h-head flex-wrap items-center gap-2 border-b border-border px-4 py-1.5">
       <Icon className="size-4 text-muted-foreground" />
-      <h2 className="text-base font-semibold">{relation.label}</h2>
-      {count !== undefined && (
-        <span className="text-xs text-muted-foreground">{count}</span>
-      )}
+      <h2 className="text-field font-semibold">{relation.label}</h2>
+      {count !== undefined && <Badge variant="muted">{count}</Badge>}
       <div className="ml-auto flex items-center gap-1">
         {children}
         <Button asChild size="sm" variant="ghost">

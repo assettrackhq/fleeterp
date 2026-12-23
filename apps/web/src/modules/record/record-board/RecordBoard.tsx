@@ -75,7 +75,7 @@ export const RecordBoard = ({
         return (
           <section
             className={cn(
-              'flex h-full w-72 shrink-0 flex-col rounded-lg border border-border bg-muted/30',
+              'flex h-full w-72 shrink-0 flex-col rounded-lg border border-border bg-muted/50',
               dragOverValue === option.value && 'border-accent bg-accent/5',
             )}
             aria-label={option.label}
@@ -99,9 +99,9 @@ export const RecordBoard = ({
             }}
             role="group"
           >
-            <header className="flex items-center gap-2 border-b border-border px-3 py-2">
+            <header className="flex h-head shrink-0 items-center gap-2 border-b border-border px-3">
               <ToneBadge tone={option.tone}>{option.label}</ToneBadge>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-caption text-muted-foreground">
                 {columnRecords.length}
                 {hasMore ? '+' : ''}
               </span>
@@ -124,7 +124,7 @@ export const RecordBoard = ({
                 <div
                   // A card is not a <button>: it can contain links (an email,
                   // a phone number) and those may not nest inside one.
-                  className="cursor-pointer rounded-md border border-border bg-card p-2 text-left shadow-xs hover:border-accent/40"
+                  className="cursor-pointer rounded-md border border-border bg-card p-3 text-left transition-colors hover:border-accent/40"
                   draggable={canEdit}
                   key={record.id}
                   onClick={() => onOpen(record.id)}
@@ -140,16 +140,16 @@ export const RecordBoard = ({
                   role="button"
                   tabIndex={0}
                 >
-                  <p className="truncate text-sm font-medium">
+                  <p className="truncate text-body font-medium">
                     {recordLabel(object, record, '—')}
                   </p>
-                  <dl className="mt-1 space-y-0.5">
+                  <dl className="mt-2 space-y-1">
                     {cardFields.map((field) => {
                       const { Display } = getFieldTypeDefinition(field.type);
 
                       return (
                         <div
-                          className="flex items-center gap-1 text-xs text-muted-foreground"
+                          className="flex items-center gap-1 text-caption text-muted-foreground"
                           key={field.id}
                         >
                           <dt className="shrink-0">{field.label}:</dt>
@@ -164,7 +164,7 @@ export const RecordBoard = ({
               ))}
 
               {columnRecords.length === 0 && !hasMore && (
-                <p className="px-2 py-6 text-center text-xs text-muted-foreground">
+                <p className="px-2 py-6 text-center text-label text-muted-foreground">
                   Empty
                 </p>
               )}
