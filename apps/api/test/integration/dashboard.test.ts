@@ -109,11 +109,12 @@ describe('dashboard', () => {
 
   it('names the records in the activity feed', async () => {
     const { recentActivity } = await getDashboard(workspaceId, everything);
-    const [latest] = recentActivity;
+    const jobFormActivity = recentActivity.find(
+      (entry) => entry.objectLabel === 'Job form',
+    );
 
     expect(recentActivity.length).toBeGreaterThan(0);
-    expect(latest?.action).toBe('created');
-    expect(latest?.objectLabel).toBe('Job form');
+    expect(jobFormActivity?.action).toBe('created');
     expect(
       recentActivity.some((entry) => entry.recordLabel === 'Fleet 0'),
     ).toBe(true);

@@ -112,7 +112,9 @@ describe('completing a job form', () => {
       limit: 10,
     });
 
-    expect(history.entries[0]?.changes).toHaveProperty('status');
+    expect(
+      history.entries.find((entry) => entry.action === 'updated')?.changes,
+    ).toHaveProperty('status');
   });
 
   it('stamps a service and changes nothing else', async () => {

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '#/db/client';
 import { organization, user } from '#/db/schema/auth';
+import { notification } from '#/db/schema/notification';
 import { taskType } from '#/db/schema/taskType';
 import { reportMailFailure } from '#/jobs/mailFailure';
 import { update } from '#/metadata/recordMutationService';
@@ -162,12 +163,16 @@ describe('notifications', () => {
   });
 
   it('pages its own feed newest first, and reads and clears only its own', async () => {
-    for (const title of ['first', 'second', 'third']) {
-      await notify(db, workspaceId, [accountant.userId], {
-        kind: 'invoicesRaised',
+    const now = Date.now();
+    await db.insert(notification).values(
+      ['first', 'second', 'third'].map((title, index) => ({
+        workspaceId,
+        recipientId: accountant.userId,
+        kind: 'invoicesRaised' as const,
         title,
-      });
-    }
+        createdAt: new Date(now - (2 - index) * 1000),
+      })),
+    );
     await notify(db, workspaceId, [technician.userId], {
       kind: 'invoicesRaised',
       title: 'not yours',

@@ -65,6 +65,7 @@ export const listNotifications = async (
               ),
         ),
       )
+      // Newest first; id asc breaks createdAt ties into one cursor-stable order.
       .orderBy(...cursorOrder(notification.createdAt, notification.id, true))
       .limit(query.limit + 1),
     db

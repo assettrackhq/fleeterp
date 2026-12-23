@@ -1,5 +1,9 @@
+import { randomUUID } from 'node:crypto';
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { db } from '#/db/client';
+import { activityLog } from '#/db/schema/activityLog';
 import { listActivity, recordActivity } from '#/metadata/activityService';
 import { remove, update } from '#/metadata/recordMutationService';
 import { makeAsset, makeAssetName, makeCustomer } from '../helpers/fixtures';
@@ -52,10 +56,10 @@ describe('activity log', () => {
     });
 
     const { entries } = await historyOf(String(created.id));
-    const [latest] = entries;
+    const updated = entries.find((entry) => entry.action === 'updated');
 
-    expect(latest?.action).toBe('updated');
-    expect(latest?.changes).toEqual({
+    expect(updated?.action).toBe('updated');
+    expect(updated?.changes).toEqual({
       city: { from: null, to: 'Lae' },
     });
   });
@@ -84,7 +88,9 @@ describe('activity log', () => {
       limit: 25,
     });
 
-    expect(entries[0]?.changes.customerId).toEqual({
+    expect(
+      entries.find((entry) => entry.action === 'updated')?.changes.customerId,
+    ).toEqual({
       from: { id: String(first.id), label: 'Owner One Ltd' },
       to: { id: String(second.id), label: 'Owner Two Ltd' },
     });
@@ -115,24 +121,43 @@ describe('activity log', () => {
 
     const { entries } = await historyOf(String(created.id));
 
-    expect(entries[0]?.action).toBe('deleted');
+    expect(entries.find((entry) => entry.action === 'deleted')).toBeDefined();
   });
 
   it('reads newest first', async () => {
-    const created = await makeCustomer(context, { businessName: 'Order Ltd' });
+    const recordId = randomUUID();
+    const now = Date.now();
 
-    await update(context, {
-      objectName: 'customers',
-      recordId: String(created.id),
-      values: { city: 'Madang' },
-    });
-    await update(context, {
-      objectName: 'customers',
-      recordId: String(created.id),
-      values: { city: 'Kokopo' },
-    });
+    await db.insert(activityLog).values([
+      {
+        workspaceId,
+        objectName: 'customers',
+        recordId,
+        action: 'created',
+        actorId: context.userId,
+        at: new Date(now - 2000),
+      },
+      {
+        workspaceId,
+        objectName: 'customers',
+        recordId,
+        action: 'updated',
+        changes: { city: { from: null, to: 'Madang' } },
+        actorId: context.userId,
+        at: new Date(now - 1000),
+      },
+      {
+        workspaceId,
+        objectName: 'customers',
+        recordId,
+        action: 'updated',
+        changes: { city: { from: 'Madang', to: 'Kokopo' } },
+        actorId: context.userId,
+        at: new Date(now),
+      },
+    ]);
 
-    const { entries } = await historyOf(String(created.id));
+    const { entries } = await historyOf(recordId);
 
     expect(entries.map((entry) => entry.action)).toEqual([
       'updated',
