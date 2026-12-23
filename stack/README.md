@@ -45,10 +45,10 @@ decision this whole document serves.
 | Concern | Choice | Version |
 | --- | --- | --- |
 | HTTP | Hono | 4.13.23 |
-| API layer | oRPC (`@orpc/server`, `/client`, `/tanstack-query`, `/openapi`) | 1.16.7 |
+| API layer | oRPC (`@orpc/server`, `/client`, `/tanstack-query`) | 1.16.7 |
 | ORM | Drizzle ORM / Kit | 0.45.4 / 0.31.11 |
 | Database | PostgreSQL | 17 |
-| Auth | Better Auth (+ organization, admin, twoFactor) | 1.7.28 |
+| Auth | Better Auth (+ organization, twoFactor) | 1.7.28 |
 | Jobs | BullMQ on Redis | 6.7.10 |
 | Logging | pino | 10.4.0 |
 | Runtime | Node | 24 LTS |

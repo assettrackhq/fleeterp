@@ -87,20 +87,19 @@ it belongs in `domains/`.
 
 **Decision.** oRPC: procedures defined once on the server with zod schemas;
 the client imports the router *type* and gets a typed client plus TanStack Query
-options. OpenAPI is generated from the same definitions for third-party use.
+options. The current API serves the first-party web client; it does not generate
+or serve an OpenAPI document.
 
 **Why.** Twenty uses GraphQL and pays for it: a codegen step, generated
 directories checked into the repo, Apollo's cache normalisation, and a schema
 that must be regenerated on every metadata change. For a single first-party
 client that is overhead with no payoff. oRPC gives end-to-end type safety with *zero* codegen —
-the type flows through the monorepo — and still emits an OpenAPI document for
-the Wialon-side integrations and any future mobile client.
+the type flows through the monorepo.
 
 **Rejected.**
 - **GraphQL.** The cost above, for an app with exactly one consumer today.
-- **tRPC 11.18.** Equivalent type safety, but no first-class OpenAPI output;
-  oRPC's contract-first mode and OpenAPI generation matter because this system
-  will have to talk to Wialon and to carrier systems.
+- **tRPC 11.18.** Equivalent type safety; oRPC was already integrated with
+  the Hono server and the TanStack Query client.
 - **Plain REST + hand-written fetchers.** Types drift the first busy week.
 
 **Watch out.** oRPC is younger than tRPC. The mitigation is that the contract
@@ -240,8 +239,8 @@ knowing it is the expensive half of Twenty.
 
 ## D11 — Better Auth for identity, workspaces and roles
 
-**Decision.** Better Auth 1.7.4 with the `organization`, `admin` and
-`twoFactor` plugins. A workspace *is* an organization.
+**Decision.** Better Auth 1.7 with the `organization` and `twoFactor` plugins.
+A workspace *is* an organization.
 
 **Why.** Users, roles, permissions, tenants, sessions and password reset are
 the part of a business system most often got subtly wrong when hand-rolled. Better Auth gives sessions, invitations, membership, org switching,
@@ -262,8 +261,8 @@ with them, the database types are derived from them or checked against them, and
 TanStack Form validates with the same objects.
 
 **Why.** This is where "minimum code" actually comes from: a field added to a
-schema propagates to the form, the API validation, the TypeScript types and the
-OpenAPI document without a second edit.
+schema propagates to the form, the API validation and the TypeScript types
+without a second edit.
 
 ---
 

@@ -103,6 +103,10 @@ use FleetERP next to it.
 
 **Try it in the browser:** <https://demo.fleeterp.app>.
 
+For day-to-day operation, follow the
+[daily workflow for integrators](docs/daily-workflow.md): stock, installation
+jobs, invoices and recurring subscriptions.
+
 **Run it on your server** with Docker Compose. You need Docker, 2 GB of RAM
 to run it (about 4 GB while the images build the first time) and 10 GB of
 disk:
