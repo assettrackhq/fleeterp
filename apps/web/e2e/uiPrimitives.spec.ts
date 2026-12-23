@@ -23,7 +23,7 @@ test('supports keyboard and outside-click dismissal in shared overlays', async (
 
   await create.click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('heading', { name: 'Customers', exact: true }).click();
+  await page.mouse.click(8, 8);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const filter = page.getByRole('button', { name: 'Filter', exact: true });
@@ -34,7 +34,7 @@ test('supports keyboard and outside-click dismissal in shared overlays', async (
   await expect(filter).toBeFocused();
 
   await filter.click();
-  await page.getByRole('heading', { name: 'Customers', exact: true }).click();
+  await page.mouse.click(8, 8);
   await expect(page.getByPlaceholder('Filter by…')).toHaveCount(0);
 
   const columns = page.getByRole('button', { name: 'Columns', exact: true });

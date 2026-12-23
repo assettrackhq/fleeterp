@@ -11,11 +11,6 @@ export const signIn = async (page: Page): Promise<void> => {
     .getByLabel('Password', { exact: true })
     .fill(browserTest.adminPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  // The shared authenticator must remain in the same 30-second step as the
-  // server until verification, not just when the code is sampled.
-  const timestamp = Date.now();
-  const stepRemaining = 30_000 - (timestamp % 30_000);
-  if (stepRemaining < 5_000) await page.waitForTimeout(stepRemaining + 250);
   await page
     .getByLabel('Authentication code')
     .fill(currentOneTimeCode(browserFixtures.authenticatorSecret));
@@ -25,10 +20,17 @@ export const signIn = async (page: Page): Promise<void> => {
       .getByRole('link', { name: 'Customers', exact: true })
       .waitFor({ state: 'visible' });
   } catch (error) {
-    const snapshot = (await page.locator('body').ariaSnapshot()).slice(0, 8000);
-    process.stdout.write(
-      `Sign-in failed at ${page.url()}. Accessible page:\n${snapshot}\n`,
-    );
+    if (!page.isClosed()) {
+      const snapshot = (
+        await page
+          .locator('body')
+          .ariaSnapshot({ timeout: 2000 })
+          .catch(() => 'Page snapshot unavailable')
+      ).slice(0, 8000);
+      process.stdout.write(
+        `Sign-in failed at ${page.url()}. Accessible page:\n${snapshot}\n`,
+      );
+    }
     throw error;
   }
 };

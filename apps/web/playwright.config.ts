@@ -25,6 +25,9 @@ export default defineConfig({
         BETTER_AUTH_URL: browserTest.apiOrigin,
         WEB_ORIGIN: browserTest.webOrigin,
         REDIS_URL: process.env.E2E_REDIS_URL ?? 'redis://127.0.0.1:6379',
+        // Every browser test signs in through the real two-factor UI. Better
+        // Auth allows three such calls per IP in ten seconds by default.
+        AUTH_RATE_LIMIT: 'off',
         CREDENTIALS_ENCRYPTION_KEY:
           'browser-test-encryption-key-at-least-32-characters',
         STORAGE_DRIVER: 'local',
