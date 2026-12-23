@@ -1,4 +1,12 @@
-import { index, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  jsonb,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import {
   documentLineColumns,
@@ -72,11 +80,14 @@ export const invoice = pgTable(
     index().on(table.workspaceId, table.customerId).where(liveRows),
     // "What is overdue" is the question this module exists to answer.
     index().on(table.workspaceId, table.dueDate).where(liveRows),
-    index().on(table.workspaceId, table.jobFormId).where(liveRows),
-    // "Was this quote already converted?" is asked on every conversion, and
-    // "what has this subscription billed?" on every subscription page.
-    index().on(table.workspaceId, table.quotationId).where(liveRows),
+    // A source converts once; nullable foreign keys still allow unrelated
+    // manual invoices, and daily runs share a billing month but not a run date.
+    uniqueIndex().on(table.workspaceId, table.jobFormId).where(liveRows),
+    uniqueIndex().on(table.workspaceId, table.quotationId).where(liveRows),
     index().on(table.workspaceId, table.subscriptionId).where(liveRows),
+    uniqueIndex()
+      .on(table.workspaceId, table.subscriptionId, table.invoiceDate)
+      .where(liveRows),
   ],
 );
 

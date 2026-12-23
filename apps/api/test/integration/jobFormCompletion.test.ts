@@ -1,5 +1,8 @@
+import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { db } from '#/db/client';
+import { invoice } from '#/db/schema/invoice';
 import { taskType } from '#/db/schema/taskType';
 import { listActivity } from '#/metadata/activityService';
 import { create, remove, update } from '#/metadata/recordMutationService';
@@ -166,6 +169,40 @@ describe('completing a job form', () => {
     ).rejects.toThrow(/moving it there/);
   });
 
+  it('completes only once when two completion requests race', async () => {
+    const form = await makeJobForm(context, {
+      customerId,
+      taskTypeId: await task('Service Check'),
+      oldAssetId: await newAsset({ status: 'active' }),
+    });
+    const recordId = String(form.id);
+
+    for (const status of ['signed', 'programmed']) {
+      await update(context, {
+        objectName: 'job-forms',
+        recordId,
+        values: { status },
+      });
+    }
+
+    const attempts = await Promise.allSettled([
+      update(context, {
+        objectName: 'job-forms',
+        recordId,
+        values: { status: 'completed' },
+      }),
+      update(context, {
+        objectName: 'job-forms',
+        recordId,
+        values: { status: 'completed' },
+      }),
+    ]);
+
+    expect(
+      attempts.filter(({ status }) => status === 'fulfilled'),
+    ).toHaveLength(1);
+  });
+
   it('invoices a completed form once, as its task type service', async () => {
     const service = await create(context, {
       objectName: 'products',
@@ -188,19 +225,43 @@ describe('completing a job form', () => {
 
     const assetId = await newAsset({ status: 'active' });
     const formId = await complete('Service Check', { oldAssetId: assetId });
-    const raised = await invoiceJobForm(context, formId);
-    const invoice = await getById(workspaceId, 'invoices', raised.invoiceId);
+    const attempts = await Promise.allSettled([
+      invoiceJobForm(context, formId),
+      invoiceJobForm(context, formId),
+    ]);
+    const raised = attempts.find(({ status }) => status === 'fulfilled');
 
-    expect(raised.lines).toBe(1);
-    expect(invoice).toMatchObject({
+    expect(
+      attempts.filter(({ status }) => status === 'fulfilled'),
+    ).toHaveLength(1);
+    expect(raised?.status).toBe('fulfilled');
+    if (raised?.status !== 'fulfilled')
+      throw new Error('No invoice was raised');
+
+    const raisedInvoice = await getById(
+      workspaceId,
+      'invoices',
+      raised.value.invoiceId,
+    );
+
+    expect(raised.value.lines).toBe(1);
+    expect(raisedInvoice).toMatchObject({
       status: 'unposted',
       jobFormId: { id: formId },
       // 176.00 and 10% GST.
       total: { amountMicros: 193_600_000, currencyCode: 'PGK' },
     });
-    await expect(invoiceJobForm(context, formId)).rejects.toThrow(
-      /already invoiced as/,
-    );
+    const invoices = await db
+      .select({ id: invoice.id })
+      .from(invoice)
+      .where(
+        and(
+          eq(invoice.workspaceId, workspaceId),
+          eq(invoice.jobFormId, formId),
+          isNull(invoice.deletedAt),
+        ),
+      );
+    expect(invoices).toHaveLength(1);
   });
 
   it('refuses to invoice a form before its work is completed', async () => {

@@ -55,7 +55,8 @@ export const convertQuotation = async (
           isNull(quotation.deletedAt),
         ),
       )
-      .limit(1);
+      .limit(1)
+      .for('update');
 
     if (quote === undefined) {
       throw new ORPCError('NOT_FOUND', {

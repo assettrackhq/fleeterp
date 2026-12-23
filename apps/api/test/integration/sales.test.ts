@@ -1,8 +1,15 @@
+import { and, eq, isNull } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { db } from '#/db/client';
+import { invoice } from '#/db/schema/invoice';
+import { payment } from '#/db/schema/payment';
 import { create, remove, update } from '#/metadata/recordMutationService';
 import { getById } from '#/metadata/recordService';
 import { periodBilledOn } from '#/modules/sales/billingPeriod';
 import { convertQuotation } from '#/modules/sales/convertQuotation';
+import { postCreditNote } from '#/modules/sales/creditNotePosting';
+import { raiseCreditNote } from '#/modules/sales/creditNotes';
 import {
   cancelInvoice,
   payInvoice,
@@ -385,6 +392,31 @@ describe('the sales documents', () => {
       ).rejects.toThrow(/is invoiced and can no longer be changed/);
     });
 
+    it('lets only one of two conversions raise an invoice', async () => {
+      const quote = await quotationWithLine({ status: 'approved' });
+      const quotationId = String(quote?.id);
+
+      const attempts = await Promise.allSettled([
+        convertQuotation(context, quotationId),
+        convertQuotation(context, quotationId),
+      ]);
+
+      expect(
+        attempts.filter(({ status }) => status === 'fulfilled'),
+      ).toHaveLength(1);
+      const invoices = await db
+        .select({ id: invoice.id })
+        .from(invoice)
+        .where(
+          and(
+            eq(invoice.workspaceId, workspaceId),
+            eq(invoice.quotationId, quotationId),
+            isNull(invoice.deletedAt),
+          ),
+        );
+      expect(invoices).toHaveLength(1);
+    });
+
     it('refuses a quotation that was never approved', async () => {
       const quote = await quotationWithLine();
 
@@ -555,6 +587,60 @@ describe('the sales documents', () => {
           recordIds: [String(invoice.id)],
         }),
       ).resolves.toEqual({ deletedCount: 1 });
+    it('records only one payment when two mark-paid requests race', async () => {
+      const invoiceId = await invoiceWithLine();
+      await postInvoice(context, invoiceId);
+
+      const attempts = await Promise.allSettled([
+        payInvoice(context, invoiceId),
+        payInvoice(context, invoiceId),
+      ]);
+
+      expect(
+        attempts.filter(({ status }) => status === 'fulfilled'),
+      ).toHaveLength(1);
+      const payments = await db
+        .select({ id: payment.id })
+        .from(payment)
+        .where(
+          and(
+            eq(payment.workspaceId, workspaceId),
+            eq(payment.invoiceId, invoiceId),
+            isNull(payment.deletedAt),
+          ),
+        );
+      expect(payments).toHaveLength(1);
+    });
+
+    it('settles correctly when payment and credit posting race', async () => {
+      const invoiceId = await invoiceWithLine();
+      await postInvoice(context, invoiceId);
+      const note = await raiseCreditNote(context, invoiceId);
+
+      const attempts = await Promise.allSettled([
+        payInvoice(context, invoiceId),
+        postCreditNote(context, note.creditNoteId),
+      ]);
+
+      expect(
+        attempts.filter(({ status }) => status === 'fulfilled'),
+      ).toHaveLength(1);
+      expect(await getById(workspaceId, 'invoices', invoiceId)).toMatchObject({
+        balanceDue: { amountMicros: 0, currencyCode: PGK },
+      });
+    });
+
+    it('does not both post and cancel the same draft', async () => {
+      const invoiceId = await invoiceWithLine();
+
+      const attempts = await Promise.allSettled([
+        postInvoice(context, invoiceId),
+        cancelInvoice(context, invoiceId),
+      ]);
+
+      expect(
+        attempts.filter(({ status }) => status === 'fulfilled'),
+      ).toHaveLength(1);
     });
 
     it('cancels a draft but not a posted invoice', async () => {
@@ -675,6 +761,64 @@ describe('the sales documents', () => {
       });
       await runSubscription(context, planId);
       expect(await nextRun()).toBe('2026-07-10');
+    });
+
+    it('bills one date once when two subscription runs race', async () => {
+      const plan = await subscriptionWithLine({ nextRunAt: '2026-03-15' });
+      const subscriptionId = String(plan.id);
+      const runDate = new Date('2026-04-20T10:00:00.000Z');
+
+      const attempts = await Promise.allSettled([
+        runSubscription(context, subscriptionId, runDate),
+        runSubscription(context, subscriptionId, runDate),
+      ]);
+
+      expect(
+        attempts.filter(({ status }) => status === 'fulfilled'),
+      ).toHaveLength(1);
+      const invoices = await db
+        .select({ id: invoice.id })
+        .from(invoice)
+        .where(
+          and(
+            eq(invoice.workspaceId, workspaceId),
+            eq(invoice.subscriptionId, subscriptionId),
+            eq(invoice.invoiceDate, runDate),
+            isNull(invoice.deletedAt),
+          ),
+        );
+      expect(invoices).toHaveLength(1);
+    });
+
+    it('allows shorter intervals to bill twice in one month', async () => {
+      const plan = await subscriptionWithLine({
+        interval: 'daily',
+        nextRunAt: '2026-03-15',
+      });
+      const subscriptionId = String(plan.id);
+
+      await runSubscription(
+        context,
+        subscriptionId,
+        new Date('2026-03-15T10:00:00.000Z'),
+      );
+      await runSubscription(
+        context,
+        subscriptionId,
+        new Date('2026-03-16T10:00:00.000Z'),
+      );
+
+      const invoices = await db
+        .select({ id: invoice.id })
+        .from(invoice)
+        .where(
+          and(
+            eq(invoice.workspaceId, workspaceId),
+            eq(invoice.subscriptionId, subscriptionId),
+            isNull(invoice.deletedAt),
+          ),
+        );
+      expect(invoices).toHaveLength(2);
     });
 
     it('does not bill a nonactive subscription', async () => {

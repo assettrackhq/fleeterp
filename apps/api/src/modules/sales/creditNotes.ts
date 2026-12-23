@@ -39,7 +39,8 @@ export const creditableInvoice = async (
         isNull(invoice.deletedAt),
       ),
     )
-    .limit(1);
+    .limit(1)
+    .for('update');
 
   if (row === undefined) {
     throw new ORPCError('NOT_FOUND', {
@@ -62,9 +63,9 @@ export const creditableInvoice = async (
  * and the invoice cannot be swapped once lines have been taken from it.
  */
 export const creditNoteRules: RecordRules = {
-  beforeCreate: async ({ values, context }) => {
+  beforeCreate: async ({ tx, values, context }) => {
     const target = await creditableInvoice(
-      db,
+      tx,
       context.workspaceId,
       String(values.invoiceId),
     );

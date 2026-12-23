@@ -1,15 +1,19 @@
 import { ORPCError } from '@orpc/server';
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { db } from '#/db/client';
 import { invoice } from '#/db/schema/invoice';
 import { requirePermission } from '#/metadata/recordGuards';
+import type { Queryable } from '#/metadata/recordNumbering';
 import type { RecordRules, WriteContext } from '#/metadata/recordRules';
 import { settleInvoices } from './invoiceBalance';
 import { asMoney, type Money, money } from './money';
 
-const invoiceOf = async (workspaceId: string, invoiceId: string) => {
-  const [row] = await db
+const invoiceOf = async (
+  tx: Queryable,
+  workspaceId: string,
+  invoiceId: string,
+) => {
+  const [row] = await tx
     .select({
       status: invoice.status,
       customerId: invoice.customerId,
@@ -23,7 +27,8 @@ const invoiceOf = async (workspaceId: string, invoiceId: string) => {
         isNull(invoice.deletedAt),
       ),
     )
-    .limit(1);
+    .limit(1)
+    .for('update');
 
   if (row === undefined) {
     throw new ORPCError('NOT_FOUND', {
@@ -71,10 +76,11 @@ const takesPayments = (context: WriteContext) =>
  * removed by mistake reopens what it had closed.
  */
 export const paymentRules: RecordRules = {
-  beforeCreate: async ({ values, context }) => {
+  beforeCreate: async ({ tx, values, context }) => {
     takesPayments(context);
 
     const target = await invoiceOf(
+      tx,
       context.workspaceId,
       String(values.invoiceId),
     );
@@ -99,7 +105,7 @@ export const paymentRules: RecordRules = {
     };
   },
 
-  beforeUpdate: async ({ values, current, context }) => {
+  beforeUpdate: async ({ tx, values, current, context }) => {
     takesPayments(context);
 
     if (
@@ -118,6 +124,7 @@ export const paymentRules: RecordRules = {
     if (values.amount === null) refuse('amount', 'A payment needs an amount');
 
     const target = await invoiceOf(
+      tx,
       context.workspaceId,
       String(current.invoiceId),
     );

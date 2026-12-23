@@ -2,9 +2,9 @@ import { ORPCError } from '@orpc/server';
 import { and, eq } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 
-import { db } from '#/db/client';
 import type { ObjectDefinition } from './metadataService';
 import { requireColumn, scopeConditions } from './objectTable';
+import type { Queryable } from './recordNumbering';
 import { resolveRelations } from './relationLabels';
 import type { AnyRow } from './row';
 import { toWireRow } from './wireRow';
@@ -15,12 +15,13 @@ import { toWireRow } from './wireRow';
  * from another workspace.
  */
 export const requireCurrent = async (
+  queryable: Queryable,
   object: ObjectDefinition,
   table: PgTable,
   workspaceId: string,
   recordId: string,
 ): Promise<AnyRow> => {
-  const [current] = (await db
+  const [current] = (await queryable
     .select()
     .from(table)
     .where(
@@ -29,7 +30,8 @@ export const requireCurrent = async (
         eq(requireColumn(object, 'id'), recordId),
       ),
     )
-    .limit(1)) as AnyRow[];
+    .limit(1)
+    .for('update')) as AnyRow[];
 
   if (current === undefined) {
     throw new ORPCError('NOT_FOUND', {

@@ -98,7 +98,8 @@ export const runSubscription = async (
           isNull(subscription.deletedAt),
         ),
       )
-      .limit(1);
+      .limit(1)
+      .for('update');
 
     if (plan === undefined) {
       throw new ORPCError('NOT_FOUND', {

@@ -47,7 +47,8 @@ export const postCreditNote = async (
           isNull(creditNote.deletedAt),
         ),
       )
-      .limit(1);
+      .limit(1)
+      .for('update');
 
     if (note === undefined) {
       throw new ORPCError('NOT_FOUND', {
