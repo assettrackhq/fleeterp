@@ -272,9 +272,10 @@ is in the wrong folder.
 ### Overlays
 
 One manager for modals, drawers, popovers and dropdowns, with a focus/escape
-stack. Twenty has 59 files under `layout/dropdown` and 22 under `layout/modal`
-for a reason: in a data-dense app you will have a dropdown inside a modal opened
-from a table cell, and Escape must close exactly one of them.
+stack. Twenty has 59 files under its dropdown layout folder and 22 under its
+modal layout folder for a reason: in a data-dense app you will have a dropdown
+inside a modal opened from a table cell, and Escape must close exactly one of
+them.
 
 ### Styling
 

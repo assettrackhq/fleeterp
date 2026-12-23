@@ -14,7 +14,7 @@
 # - apps/api/src/db/catalogue/simCards.ts (420 lines) — metadata catalogue
 # - apps/api/test/integration/sales.test.ts (872 lines) — test
 limit=350
-git ls-files '*.ts' '*.tsx' '*.mjs' '*.js' '*.jsx' | grep -Ev \
+git ls-files '*.ts' '*.tsx' '*.mts' '*.cts' '*.mjs' '*.cjs' '*.js' '*.jsx' | grep -Ev \
 	-e '(^|/)test/' \
 	-e '\.(test|spec|stories)\.' \
 	-e '\.gen\.' \
