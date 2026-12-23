@@ -70,9 +70,9 @@
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   /* Darker than --border: the visible edge of an interactive control, which
-     WCAG 1.4.11 holds to 3:1 against --background (3.11:1). A divider does not
+     WCAG 1.4.11 holds to 3:1 against --background (3.36:1). A divider does not
      carry that requirement; an input outline does. */
-  --input: oklch(0.66 0.0058 264.5313);
+  --input: oklch(0.64 0 0);
   --ring: hsl(var(--accent));
 
   --chart-1: oklch(0.865 0.127 181.071); /* prism teal */

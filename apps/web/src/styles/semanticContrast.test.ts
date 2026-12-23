@@ -5,6 +5,10 @@ type Color = { rgb: readonly [number, number, number]; alpha: number };
 
 const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
 
+const toSrgb = (linear: number): number =>
+  linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055;
+
+// Returns gamma-encoded sRGB channels; alpha compositing uses the same space.
 const parseOklch = (value: string): Color => {
   const match = value.match(
     /oklch\(([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+%?))?\)/,
@@ -20,9 +24,9 @@ const parseOklch = (value: string): Color => {
   const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
   return {
     rgb: [
-      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+      toSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+      toSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+      toSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
     ],
     alpha: match[4]?.endsWith('%')
       ? Number(match[4].slice(0, -1)) / 100
@@ -30,11 +34,18 @@ const parseOklch = (value: string): Color => {
   };
 };
 
-const readColor = (selector: string, token: string): Color => {
+const readColor = (
+  selector: string,
+  token: string,
+  inheritedSelector?: string,
+): Color => {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const block = css.match(new RegExp(`${escaped}\\s*\\{([^}]*)}`))?.[1];
   const value = block?.match(new RegExp(`${token}:\\s*([^;]+);`))?.[1];
-  if (!value) throw new Error(`Missing ${selector} ${token}`);
+  if (!value) {
+    if (inheritedSelector) return readColor(inheritedSelector, token);
+    throw new Error(`Missing ${selector} ${token}`);
+  }
   return parseOklch(value);
 };
 
@@ -80,18 +91,36 @@ describe('semantic colour contrast', () => {
     },
   );
 
-  it.each([':root', '.dark'])(
-    'keeps interactive outlines visible in %s',
-    (selector) => {
-      const background = readColor(selector, '--background');
-      const input = composite(readColor(selector, '--input'), background);
-      expect(contrast(input, background)).toBeGreaterThanOrEqual(3);
-      const card = readColor(selector, '--card');
+  it.each([
+    { selector: ':root', inheritedSelector: undefined },
+    { selector: '.dark', inheritedSelector: undefined },
+    { selector: "[data-theme='soft']", inheritedSelector: ':root' },
+  ])(
+    'keeps interactive outlines visible in $selector',
+    ({ selector, inheritedSelector }) => {
+      const background = readColor(selector, '--background', inheritedSelector);
+      const input = readColor(selector, '--input', inheritedSelector);
       expect(
-        contrast(composite(readColor(selector, '--input'), card), card),
+        contrast(composite(input, background), background),
       ).toBeGreaterThanOrEqual(3);
+      const card = readColor(selector, '--card', inheritedSelector);
+      expect(contrast(composite(input, card), card)).toBeGreaterThanOrEqual(3);
     },
   );
+
+  it('computes real sRGB ratios without applying gamma twice', () => {
+    const input = readColor(':root', '--input');
+    expect(contrast(input, readColor(':root', '--background'))).toBeCloseTo(
+      3.36,
+      2,
+    );
+    expect(
+      contrast(
+        readColor("[data-theme='soft']", '--input', ':root'),
+        readColor("[data-theme='soft']", '--background'),
+      ),
+    ).toBeCloseTo(3.08, 2);
+  });
 
   it('keeps muted text readable on its light surface', () => {
     expect(
