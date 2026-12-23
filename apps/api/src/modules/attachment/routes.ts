@@ -100,7 +100,9 @@ attachmentRoutes.get('/files/:id', async (c) => {
     return c.json({ error: 'Not found' }, 404);
   }
 
-  const found = await readAttachment(auth.workspaceId, c.req.param('id'));
+  const found = await readAttachment(auth.workspaceId, c.req.param('id')).catch(
+    () => null,
+  );
 
   // Another tenant's id is indistinguishable from one that does not exist,
   // which is the point.

@@ -106,9 +106,15 @@ export const updateProfile = async (
 ): Promise<WorkspaceProfile> => {
   const { name, logoPath, ...profile } = input;
 
+  const current =
+    logoPath === null || logoPath === undefined
+      ? undefined
+      : await selectProfile(workspaceId);
+
   if (
     logoPath !== null &&
     logoPath !== undefined &&
+    logoPath !== current?.logoUrl &&
     (await loadCompanyLogo(workspaceId, logoPath)) === null
   ) {
     throw new ORPCError('BAD_REQUEST', {

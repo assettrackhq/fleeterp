@@ -2,7 +2,11 @@ import type {
   WorkspaceProfile,
   WorkspaceProfileUpdate,
 } from '@fleeterp/contracts';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { orpc } from '@/lib/orpc';
@@ -61,6 +65,7 @@ export type CompanyProfileFormProps = {
 };
 
 export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
+  const queryClient = useQueryClient();
   const { data: profile } = useSuspenseQuery(
     orpc.workspace.get.queryOptions({ input: {} }),
   );
@@ -71,6 +76,10 @@ export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
   const save = useMutation(
     orpc.workspace.update.mutationOptions({
       onSuccess: (updated) => {
+        queryClient.setQueryData(
+          orpc.workspace.get.queryKey({ input: {} }),
+          updated,
+        );
         setDraft(toDraft(updated));
         toast.success('Company profile saved');
       },

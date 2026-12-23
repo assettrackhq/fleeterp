@@ -18,7 +18,8 @@ export const loadCompanyLogo = async (
 
   if (fileId === undefined) return null;
 
-  const file = await readAttachment(workspaceId, fileId);
+  // An obsolete file attachment must not make every document impossible to print.
+  const file = await readAttachment(workspaceId, fileId).catch(() => null);
 
   if (file === null) return null;
 
