@@ -62,10 +62,12 @@ export const LinkedRecordCard = ({
 
   return (
     <section className="rounded-lg border border-border bg-card">
-      <header className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+      <header className="flex h-head items-center gap-2 border-b border-border px-4">
         <Icon className="size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground">{linked.field.label}</p>
+          <p className="text-caption text-muted-foreground">
+            {linked.field.label}
+          </p>
           <Link
             className="block truncate font-semibold hover:underline"
             params={{
@@ -79,7 +81,7 @@ export const LinkedRecordCard = ({
         </div>
         {typeof record?.recordNumber === 'string' &&
           record.recordNumber !== linked.label && (
-            <span className="shrink-0 text-xs text-muted-foreground">
+            <span className="shrink-0 font-mono text-caption text-muted-foreground">
               {record.recordNumber}
             </span>
           )}
@@ -97,8 +99,10 @@ export const LinkedRecordCard = ({
 
             return (
               <div className="min-w-0 space-y-0.5" key={field.id}>
-                <dt className="text-xs text-muted-foreground">{field.label}</dt>
-                <dd className="truncate text-sm">
+                <dt className="text-caption text-muted-foreground">
+                  {field.label}
+                </dt>
+                <dd className="truncate text-body">
                   <Display field={field} value={record[field.name]} />
                 </dd>
               </div>

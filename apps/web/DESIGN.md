@@ -98,7 +98,7 @@ hover and focus surfaces use `--muted` or `--sidebar-accent`.
   identifiers and codes. Both are served from `/fonts/` under the SIL Open Font
   License, with source details in `public/fonts/README.md`. Lora is the optional
   heading font, followed by system serif fallbacks; no Lora file is downloaded.
-  **Example:** `RecordIndexPage` uses `text-title font-serif font-semibold`.
+  **Example:** `RecordIndexPage` uses `text-title font-semibold`.
   Retain `text-base` on phone inputs to prevent iOS focus zoom.
 - **Checked — numeric alignment:** retain tabular figures from `body` in
   `src/styles/index.css` and the alignment helpers in
@@ -159,7 +159,7 @@ hover and focus surfaces use `--muted` or `--sidebar-accent`.
 - **Checked — thousands of rows:** keep `RecordTable` virtualised with
   `@tanstack/react-virtual`, cursor loading from `RecordIndexPage`, and row
   height agreement between `RecordTable.tsx` and `--record-table-row-height`
-  in `src/styles/index.css`. **Example:** `ESTIMATED_ROW_HEIGHT` is 40, so
+  in `src/styles/index.css`. **Example:** `ESTIMATED_ROW_HEIGHT` is 36, so
   scrolling toward 20,000 assets does not create thousands of DOM rows.
 - **Checked — large phone lists:** preserve `RecordCardList` in
   `src/modules/record/record-cards/RecordCardList.tsx` and its virtualiser.

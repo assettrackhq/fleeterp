@@ -10,6 +10,7 @@ export type RecordTableCellProps = {
   field: FieldMetadata;
   recordId: string;
   value: unknown;
+  isIdentifier: boolean;
   // The whole row, so a scoped picker opened in this cell can see the customer
   // the record already points at.
   record: Record<string, unknown>;
@@ -25,6 +26,7 @@ export const RecordTableCell = ({
   field,
   recordId,
   value,
+  isIdentifier,
   record,
 }: RecordTableCellProps) => {
   const { Display, Input, align, supportsInlineEdit } = getFieldTypeDefinition(
@@ -75,8 +77,9 @@ export const RecordTableCell = ({
     return (
       <div
         className={cn(
-          'flex h-full w-full items-center overflow-hidden px-3 text-sm',
+          'flex h-full w-full items-center overflow-hidden px-3 text-label',
           ALIGN_CLASS[align],
+          isIdentifier && 'font-medium',
         )}
       >
         <Display field={field} value={value} />
@@ -87,7 +90,7 @@ export const RecordTableCell = ({
   return (
     <div
       className={cn(
-        'flex h-full w-full cursor-text items-center overflow-hidden px-3 text-sm',
+        'flex h-full w-full cursor-text items-center overflow-hidden px-3 text-label',
         ALIGN_CLASS[align],
       )}
       // A single click opens the record, so editing in place is the second one —

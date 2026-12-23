@@ -20,12 +20,12 @@ export const RecordLayoutSwitch = ({
   layout,
   onChange,
 }: RecordLayoutSwitchProps) => (
-  <div className="flex items-center rounded-md border border-border p-0.5">
+  <div className="flex items-center rounded-md border border-border bg-card p-0.5">
     {OPTIONS.map(({ value, label, Icon }) => (
       <button
         aria-label={label}
         className={cn(
-          'flex items-center gap-1 rounded px-2 py-1 text-xs',
+          'flex h-7 items-center gap-1.5 rounded px-2 text-label font-medium pointer-coarse:h-10',
           layout === value
             ? 'bg-accent text-accent-foreground'
             : 'text-muted-foreground hover:text-foreground',

@@ -47,14 +47,14 @@ const ChangeLine = ({
   change: { from: unknown; to: unknown };
   action: ActivityEntry['action'];
 }) => (
-  <div className="flex items-baseline gap-2 text-sm">
-    <span className="w-40 shrink-0 truncate text-muted-foreground">
+  <div className="flex flex-col gap-1 text-label sm:flex-row sm:items-baseline sm:gap-2">
+    <span className="shrink-0 truncate text-muted-foreground sm:w-36">
       {field.label}
     </span>
 
     {action === 'updated' && (
       <>
-        <span className="min-w-0 max-w-[40%] text-muted-foreground line-through">
+        <span className="min-w-0 text-muted-foreground line-through sm:max-w-[40%]">
           <ChangeValue field={field} value={change.from} />
         </span>
         <span className="text-muted-foreground">→</span>
@@ -97,9 +97,9 @@ export const RecordActivityPanel = ({
 
   return (
     <section className="overflow-hidden rounded-lg border border-border bg-card">
-      <header className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+      <header className="flex h-head items-center gap-2 border-b border-border px-4">
         <HistoryIcon className="size-4 text-muted-foreground" />
-        <h2 className="text-base font-semibold">History</h2>
+        <h2 className="text-field font-semibold">History</h2>
       </header>
 
       {isPending && (
@@ -110,7 +110,7 @@ export const RecordActivityPanel = ({
       )}
 
       {!isPending && entries.length === 0 && (
-        <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+        <p className="px-4 py-6 text-center text-label text-muted-foreground">
           Nothing recorded yet
         </p>
       )}
@@ -121,7 +121,7 @@ export const RecordActivityPanel = ({
             className="space-y-1.5 border-b border-border/60 px-4 py-3 last:border-b-0"
             key={entry.id}
           >
-            <p className="text-sm">
+            <p className="flex flex-wrap items-baseline gap-x-1.5 text-body">
               <span className="font-medium">
                 {entry.actorName ?? 'Someone'}
               </span>{' '}

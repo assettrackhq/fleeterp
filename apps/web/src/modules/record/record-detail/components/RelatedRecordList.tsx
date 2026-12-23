@@ -74,7 +74,7 @@ export const RelatedRecordList = ({
       )}
 
       {!isPending && records.length === 0 && (
-        <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+        <p className="px-4 py-6 text-center text-label text-muted-foreground">
           No {inSentence(relation.object.labelPlural)} linked yet
         </p>
       )}
@@ -86,7 +86,7 @@ export const RelatedRecordList = ({
             key={record.id}
           >
             <button
-              className="flex w-full items-center gap-4 px-4 py-2 text-left text-sm hover:bg-muted/40"
+              className="flex min-h-row w-full items-center gap-4 px-4 py-1 text-left text-label transition-colors hover:bg-muted"
               onClick={() =>
                 void navigate({
                   to: '/$objectSlug/$recordId',

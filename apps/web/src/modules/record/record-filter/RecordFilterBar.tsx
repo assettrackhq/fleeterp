@@ -69,7 +69,7 @@ export const RecordFilterBar = ({
 
       <Popover onOpenChange={setIsAdding} open={isAdding}>
         <PopoverTrigger asChild>
-          <Button size="sm" variant="ghost">
+          <Button size="sm" variant="outline">
             <PlusIcon />
             Filter
           </Button>

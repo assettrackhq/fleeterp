@@ -24,7 +24,7 @@ export const RecordTableHeader = ({
   onSortChange: (fieldName: string) => void;
   onToggleAll: () => void;
 }) => (
-  <thead className="sticky top-0 z-10 bg-muted/60 backdrop-blur">
+  <thead className="sticky top-0 z-10 bg-muted text-foreground">
     {table.getHeaderGroups().map((headerGroup) => (
       <tr className="flex" key={headerGroup.id}>
         {headerGroup.headers.map((header) => {
@@ -32,7 +32,14 @@ export const RecordTableHeader = ({
 
           return (
             <th
-              className="flex shrink-0 items-center border-b border-border px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+              aria-sort={
+                sort === undefined
+                  ? undefined
+                  : sort.direction === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+              }
+              className="flex shrink-0 items-center border-b border-border px-3 text-label font-medium text-muted-foreground"
               key={header.id}
               style={{
                 width: header.getSize(),
@@ -50,7 +57,7 @@ export const RecordTableHeader = ({
               {header.id !== '__select' && header.id !== '__actions' && (
                 <button
                   className={cn(
-                    'flex w-full items-center gap-1 truncate hover:text-foreground',
+                    'flex w-full items-center gap-1 truncate rounded-sm hover:text-accent',
                     alignClasses.get(header.id) ?? 'justify-start',
                   )}
                   onClick={() => onSortChange(header.id)}

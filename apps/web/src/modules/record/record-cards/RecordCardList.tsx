@@ -85,7 +85,7 @@ export const RecordCardList = ({
   }
 
   return (
-    <div className="h-full overflow-y-auto" ref={scrollRef}>
+    <div className="h-full overflow-y-auto pr-1" ref={scrollRef}>
       <ul className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((virtualRow) => {
           const record = records[virtualRow.index];
@@ -106,10 +106,10 @@ export const RecordCardList = ({
                   number — and those may not nest inside one. */}
               <div
                 className={cn(
-                  'cursor-pointer rounded-lg border bg-card p-3',
+                  'cursor-pointer rounded-lg border bg-card p-3 transition-colors focus-visible:-outline-offset-2',
                   isSelected
-                    ? 'border-accent bg-accent/8'
-                    : 'border-border hover:border-accent/40',
+                    ? 'border-accent bg-accent/5'
+                    : 'border-border hover:bg-muted/40',
                 )}
                 onClick={() => onOpen(record.id)}
                 onKeyDown={(event) => {
@@ -122,7 +122,7 @@ export const RecordCardList = ({
                 tabIndex={0}
               >
                 <div className="flex items-start gap-1">
-                  <p className="min-w-0 flex-1 truncate py-1 font-medium">
+                  <p className="min-w-0 flex-1 truncate py-1 text-body font-medium">
                     {recordLabel(object, record, '—')}
                   </p>
 
@@ -156,7 +156,7 @@ export const RecordCardList = ({
 
                     return (
                       <div className="min-w-0" key={field.id}>
-                        <dt className="truncate text-xs text-muted-foreground">
+                        <dt className="truncate text-caption text-muted-foreground">
                           {field.label}
                         </dt>
                         <dd className="truncate">

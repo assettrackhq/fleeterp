@@ -38,7 +38,7 @@ export const RecordSortMenu = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button aria-label="Sort" size="sm" variant="ghost">
+        <Button aria-label="Sort" size="sm" variant="outline">
           <ArrowUpDownIcon className="size-4" />
           <span
             className={currentField === undefined ? 'hidden sm:inline' : ''}

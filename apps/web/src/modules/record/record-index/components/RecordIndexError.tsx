@@ -1,6 +1,7 @@
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { TriangleAlertIcon } from 'lucide-react';
 import { EmptyState } from '@/ui/feedback/emptyState';
+import { Button } from '@/ui/input/button';
 
 /**
  * A failed list query is a page-level problem, not an application-level one.
@@ -10,16 +11,13 @@ import { EmptyState } from '@/ui/feedback/emptyState';
 export const RecordIndexError = ({ error, reset }: ErrorComponentProps) => (
   <EmptyState
     action={
-      <button
-        className="text-sm text-accent hover:underline"
-        onClick={reset}
-        type="button"
-      >
+      <Button onClick={reset} size="sm" variant="outline">
         Try again
-      </button>
+      </Button>
     }
     className="h-full"
     description={error instanceof Error ? error.message : 'Unexpected error'}
+    framed
     icon={TriangleAlertIcon}
     title="This list could not be loaded"
   />

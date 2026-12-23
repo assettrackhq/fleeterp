@@ -33,17 +33,27 @@ export const RecordTableBody = ({
         return (
           <tr
             className={cn(
-              'group/row absolute flex w-full cursor-pointer border-b border-border/60',
-              isSelected ? 'bg-accent/8' : 'hover:bg-muted/40',
+              'group/row absolute flex w-full cursor-pointer border-b border-border/60 transition-colors focus-visible:-outline-offset-2',
+              isSelected
+                ? 'bg-accent/5'
+                : 'hover:bg-muted focus-visible:bg-muted',
             )}
             data-index={virtualRow.index}
             key={row.id}
             onClick={() => onRowClick(row.original)}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget || event.repeat) return;
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+
+              event.preventDefault();
+              onRowClick(row.original);
+            }}
             ref={virtualizer.measureElement}
             style={{
               height: 'var(--record-table-row-height)',
               transform: `translateY(${virtualRow.start}px)`,
             }}
+            tabIndex={0}
           >
             {row.getVisibleCells().map((cell) => (
               <td

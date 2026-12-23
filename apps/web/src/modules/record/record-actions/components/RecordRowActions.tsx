@@ -39,7 +39,7 @@ export const RecordRowActions = ({
     <DropdownMenuTrigger
       aria-label="Row actions"
       className={cn(
-        'flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground',
+        'flex size-control items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:size-11',
         'opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100',
         className,
       )}

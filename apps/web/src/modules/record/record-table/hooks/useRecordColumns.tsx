@@ -78,6 +78,7 @@ export const useRecordColumns = (
           cell: (info) => (
             <RecordTableCell
               field={field}
+              isIdentifier={field.name === labelIdentifierFieldName}
               record={info.row.original}
               recordId={info.row.id}
               value={info.getValue()}

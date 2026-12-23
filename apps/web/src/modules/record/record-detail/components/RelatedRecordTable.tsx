@@ -128,7 +128,7 @@ export const RelatedRecordTable = ({
       )}
 
       {!isPending && records.length === 0 && (
-        <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+        <p className="px-4 py-6 text-center text-label text-muted-foreground">
           No {inSentence(object.labelPlural)} yet
         </p>
       )}

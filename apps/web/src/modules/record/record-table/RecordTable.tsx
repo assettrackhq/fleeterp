@@ -134,7 +134,7 @@ export const RecordTable = ({
         ref={scrollRef}
       >
         <table
-          className="border-collapse"
+          className="border-collapse text-label"
           // The columns set the width; `minWidth` then stretches the header and
           // the rows across a wider container, so a hover or a selection tint
           // covers the row rather than stopping at the last column.

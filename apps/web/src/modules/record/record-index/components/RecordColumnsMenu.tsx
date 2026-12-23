@@ -26,7 +26,7 @@ export const RecordColumnsMenu = ({
 }: RecordColumnsMenuProps) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <Button aria-label="Columns" size="sm" variant="ghost">
+      <Button aria-label="Columns" size="sm" variant="outline">
         <Columns3Icon className="size-4" />
         <span className="hidden sm:inline">Columns</span>
       </Button>

@@ -46,13 +46,13 @@ export const RecordSidePanel = () => {
     // A column beside the list where there is room for one; on a phone the same
     // panel covers the screen, because 320px of preview next to 375px of list
     // would be neither.
-    <aside className="fixed inset-0 z-40 flex flex-col gap-3 bg-card p-4 md:static md:w-80 md:shrink-0 md:border-l md:border-border">
-      <header className="flex items-start gap-2">
+    <aside className="fixed inset-0 z-40 flex flex-col bg-card md:static md:w-80 md:shrink-0 md:border-l md:border-border">
+      <header className="flex items-start gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             {object.labelSingular}
           </p>
-          <h2 className="truncate text-base font-semibold">
+          <h2 className="truncate text-title font-semibold">
             {recordLabel(object, record, '…')}
           </h2>
         </div>
@@ -67,20 +67,22 @@ export const RecordSidePanel = () => {
       </header>
 
       {isPending ? (
-        <div className="space-y-2">
+        <div className="space-y-2 p-4">
           <Skeleton className="h-6 w-full" />
           <Skeleton className="h-6 w-full" />
           <Skeleton className="h-6 w-2/3" />
         </div>
       ) : (
-        <dl className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+        <dl className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           {fields.map((field) => {
             const { Display } = getFieldTypeDefinition(field.type);
 
             return (
               <div className="space-y-0.5" key={field.id}>
-                <dt className="text-xs text-muted-foreground">{field.label}</dt>
-                <dd className="text-sm">
+                <dt className="text-caption text-muted-foreground">
+                  {field.label}
+                </dt>
+                <dd className="text-body">
                   <Display field={field} value={record?.[field.name]} />
                 </dd>
               </div>
@@ -89,19 +91,21 @@ export const RecordSidePanel = () => {
         </dl>
       )}
 
-      <Button asChild size="sm" variant="secondary">
-        <Link
-          onClick={close}
-          params={{
-            objectSlug: object.namePlural,
-            recordId: target.recordId,
-          }}
-          to="/$objectSlug/$recordId"
-        >
-          <SquareArrowOutUpRightIcon className="size-4" />
-          Open full record
-        </Link>
-      </Button>
+      <div className="border-t border-border p-3">
+        <Button asChild className="w-full" size="sm" variant="outline">
+          <Link
+            onClick={close}
+            params={{
+              objectSlug: object.namePlural,
+              recordId: target.recordId,
+            }}
+            to="/$objectSlug/$recordId"
+          >
+            <SquareArrowOutUpRightIcon className="size-4" />
+            Open full record
+          </Link>
+        </Button>
+      </div>
     </aside>
   );
 };
