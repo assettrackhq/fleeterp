@@ -2,21 +2,21 @@ import type { Job } from 'bullmq';
 
 import { logger } from '#/lib/logger';
 import { sendWithWorkspaceAccount } from '#/lib/mailer';
-import { paymentReminderRecipient } from '#/modules/sales/paymentReminder';
+import { paymentReminderDelivery } from '#/modules/sales/paymentReminder';
 import { renderMailAttachments } from './mailAttachments';
 import type { MailJob } from './queues';
 
 export const processMailJob = async (job: Job<MailJob>) => {
-  const to =
+  const delivery =
     job.data.paymentReminder === undefined
-      ? job.data.to
-      : await paymentReminderRecipient(
+      ? { to: job.data.to, subject: job.data.subject, body: job.data.body }
+      : await paymentReminderDelivery(
           job.data.workspaceId,
           job.data.recordId,
           job.data.paymentReminder.dayOffset,
         );
 
-  if (to === null) {
+  if (delivery === null) {
     logger.info(
       { jobId: job.id, recordId: job.data.recordId },
       'payment reminder no longer due',
@@ -31,10 +31,10 @@ export const processMailJob = async (job: Job<MailJob>) => {
     job.data.workspaceId,
     job.data.accountType,
     {
-      to,
+      to: delivery.to,
       cc: job.data.cc,
-      subject: job.data.subject,
-      text: job.data.body,
+      subject: delivery.subject,
+      text: delivery.body,
       attachments: await renderMailAttachments(job.data),
     },
   );

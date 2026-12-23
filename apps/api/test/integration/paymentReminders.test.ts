@@ -26,10 +26,11 @@ import {
   queueWorkspacePaymentReminders,
   sweepPaymentReminderWorkspaces,
 } from '#/jobs/reminders';
+import { create } from '#/metadata/recordMutationService';
 import { postCreditNote } from '#/modules/sales/creditNotePosting';
 import { raiseCreditNote } from '#/modules/sales/creditNotes';
 import { payInvoice, postInvoice } from '#/modules/sales/invoicePosting';
-import { paymentReminderRecipient } from '#/modules/sales/paymentReminder';
+import { paymentReminderDelivery } from '#/modules/sales/paymentReminder';
 import {
   getPaymentReminderSettings,
   updatePaymentReminderSettings,
@@ -61,7 +62,7 @@ const AT = new Date('2026-06-17T03:00:00.000Z');
 const ENABLE: PaymentReminderSettings = {
   ...DEFAULT_PAYMENT_REMINDER_SETTINGS,
   enabled: true,
-  days: [0, 3],
+  days: [3],
 };
 
 describe('invoice payment reminders', () => {
@@ -173,6 +174,10 @@ describe('invoice payment reminders', () => {
   });
 
   it('queues on the due date and the chosen offset with rendered text and a PDF', async () => {
+    await updatePaymentReminderSettings(workspaceId, context.userId, {
+      ...ENABLE,
+      days: [0, 3],
+    });
     const overdueId = await postedInvoice('2026-06-14');
     const onDueDateId = await postedInvoice('2026-06-17');
     await postedInvoice('2026-06-15');
@@ -182,7 +187,10 @@ describe('invoice payment reminders', () => {
     const job = add.mock.calls.find((call) =>
       String(call[2]?.jobId).includes(overdueId),
     );
-    expect(job?.[2]).toEqual({ jobId: `invoice-reminder:${overdueId}:3` });
+    expect(job?.[2]).toMatchObject({
+      jobId: `invoice-reminder:${overdueId}:3`,
+      attempts: 3,
+    });
     expect(job?.[1]).toMatchObject({
       workspaceId,
       accountType: 'billing',
@@ -217,6 +225,48 @@ describe('invoice payment reminders', () => {
     expect(add).toHaveBeenCalledTimes(2);
   });
 
+  it('renders the remaining balance when payment arrives after queueing', async () => {
+    const id = await postedInvoice('2026-06-14');
+    expect(await queueWorkspacePaymentReminders(workspaceId, AT)).toBe(1);
+    expect(add.mock.calls[0]?.[1].body).toContain('US$1,375.00');
+
+    await create(context, {
+      objectName: 'payments',
+      values: {
+        invoiceId: id,
+        amount: { amountMicros: 500_000_000, currencyCode: 'USD' },
+        paymentDate: '2026-06-17',
+      },
+    });
+    const delivery = await paymentReminderDelivery(workspaceId, id, 3);
+
+    expect(delivery?.to).toBe('accounts@hansen.example');
+    expect(delivery?.body).toContain('US$875.00');
+    expect(delivery?.body).not.toContain('US$1,375.00');
+  });
+
+  it('isolates a failed invoice so a BullMQ retry can finish the sweep', async () => {
+    const failedId = await postedInvoice('2026-06-14');
+    await postedInvoice('2026-06-14');
+    add.mockImplementation(async (name: string) => {
+      if (name.includes(failedId)) throw new Error('Redis offline');
+      return {};
+    });
+
+    await expect(
+      queueWorkspacePaymentReminders(workspaceId, AT),
+    ).rejects.toThrow('Some invoice payment reminders could not be queued');
+    expect(add).toHaveBeenCalledTimes(2);
+
+    add.mockReset().mockResolvedValue({});
+    await expect(queueWorkspacePaymentReminders(workspaceId, AT)).resolves.toBe(
+      1,
+    );
+    expect(add.mock.calls[0]?.[2]?.jobId).toBe(
+      `invoice-reminder:${failedId}:3`,
+    );
+  });
+
   it('stops for payment, canceled credit, and customer opt-out', async () => {
     const paidId = await postedInvoice('2026-06-14');
     await payInvoice(context, paidId);
@@ -242,7 +292,7 @@ describe('invoice payment reminders', () => {
 
     expect(await queueWorkspacePaymentReminders(workspaceId, AT)).toBe(0);
     for (const id of [paidId, creditedId, canceledId, zeroId, optedId]) {
-      expect(await paymentReminderRecipient(workspaceId, id, 3)).toBeNull();
+      expect(await paymentReminderDelivery(workspaceId, id, 3)).toBeNull();
     }
     expect(add).not.toHaveBeenCalled();
   });
@@ -252,7 +302,7 @@ describe('invoice payment reminders', () => {
     add.mockRejectedValueOnce(new Error('Redis offline'));
     await expect(
       queueWorkspacePaymentReminders(workspaceId, AT),
-    ).rejects.toThrow('Redis offline');
+    ).rejects.toThrow('Some invoice payment reminders could not be queued');
     const [afterFailure] = await db
       .select({ reminders: invoice.paymentReminders })
       .from(invoice)
@@ -262,12 +312,18 @@ describe('invoice payment reminders', () => {
 
     expect(await queueWorkspacePaymentReminders(workspaceId, AT)).toBe(1);
     expect(await historyCount(id)).toBe(1);
-    const [entry] = await db
+    const rows = await db
       .select()
       .from(activityLog)
       .where(
         and(eq(activityLog.recordId, id), eq(activityLog.action, 'updated')),
       );
+    const entry = rows.find(
+      (row) =>
+        typeof row.changes === 'object' &&
+        row.changes !== null &&
+        Object.hasOwn(row.changes, 'paymentReminders'),
+    );
     expect(entry?.changes).toMatchObject({
       paymentReminders: { to: [{ dayOffset: 3 }] },
     });
@@ -276,7 +332,11 @@ describe('invoice payment reminders', () => {
   it('enqueues only enabled workspaces independently', async () => {
     await sweepPaymentReminderWorkspaces();
     expect(addBulk).toHaveBeenCalledWith([
-      { name: 'remind-workspace', data: { workspaceId } },
+      {
+        name: 'remind-workspace',
+        data: { workspaceId },
+        opts: expect.objectContaining({ attempts: 3 }),
+      },
     ]);
   });
 

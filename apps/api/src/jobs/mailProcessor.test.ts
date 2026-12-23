@@ -4,17 +4,17 @@ import { renderMailAttachments } from '#/jobs/mailAttachments';
 import { processMailJob } from '#/jobs/mailProcessor';
 import type { MailJob } from '#/jobs/queues';
 import { sendWithWorkspaceAccount } from '#/lib/mailer';
-import { paymentReminderRecipient } from '#/modules/sales/paymentReminder';
+import { paymentReminderDelivery } from '#/modules/sales/paymentReminder';
 
 const send = vi.mocked(sendWithWorkspaceAccount);
-const recipient = vi.mocked(paymentReminderRecipient);
+const delivery = vi.mocked(paymentReminderDelivery);
 const attachments = vi.mocked(renderMailAttachments);
 
 vi.mock('#/lib/mailer', () => ({
   sendWithWorkspaceAccount: vi.fn(),
 }));
 vi.mock('#/modules/sales/paymentReminder', () => ({
-  paymentReminderRecipient: vi.fn(),
+  paymentReminderDelivery: vi.fn(),
 }));
 vi.mock('#/jobs/mailAttachments', () => ({
   renderMailAttachments: vi.fn(),
@@ -43,7 +43,11 @@ const reminderData = {
 describe('processMailJob', () => {
   beforeEach(() => {
     send.mockReset().mockResolvedValue({ messageId: '<sent@example.com>' });
-    recipient.mockReset().mockResolvedValue('current@example.com');
+    delivery.mockReset().mockResolvedValue({
+      to: 'current@example.com',
+      subject: 'Fresh reminder',
+      body: 'Fresh balance',
+    });
     attachments.mockReset().mockResolvedValue([]);
   });
 
@@ -56,7 +60,7 @@ describe('processMailJob', () => {
       }),
     );
 
-    expect(recipient).not.toHaveBeenCalled();
+    expect(delivery).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledWith(
       'workspace-1',
       'billing',
@@ -64,20 +68,25 @@ describe('processMailJob', () => {
     );
   });
 
-  it('uses the freshly checked recipient and document attachment', async () => {
+  it('uses the freshly checked delivery and document attachment', async () => {
     await processMailJob(jobFor(reminderData));
 
-    expect(recipient).toHaveBeenCalledWith('workspace-1', 'invoice-1', 3);
+    expect(delivery).toHaveBeenCalledWith('workspace-1', 'invoice-1', 3);
     expect(attachments).toHaveBeenCalledWith(reminderData);
     expect(send).toHaveBeenCalledWith(
       'workspace-1',
       'billing',
-      expect.objectContaining({ to: 'current@example.com', attachments: [] }),
+      expect.objectContaining({
+        to: 'current@example.com',
+        subject: 'Fresh reminder',
+        text: 'Fresh balance',
+        attachments: [],
+      }),
     );
   });
 
   it('does not render or send a reminder that is no longer due', async () => {
-    recipient.mockResolvedValue(null);
+    delivery.mockResolvedValue(null);
 
     await expect(processMailJob(jobFor(reminderData))).resolves.toEqual({
       skipped: true,

@@ -10,6 +10,9 @@ import { db } from '#/db/client';
 import { customer } from '#/db/schema/customer';
 import { invoice } from '#/db/schema/invoice';
 import { workspaceProfile } from '#/db/schema/workspaceProfile';
+import { formatDay, formatMoney } from '#/lib/format';
+import { getProfile } from '#/modules/workspace/profileService';
+
 import { asMoney } from './money';
 
 const DAY_MS = 86_400_000;
@@ -43,12 +46,16 @@ export const buildPaymentReminderMessage = (
  * cancellation, settings change or customer opt-out; none of those may send.
  * The current customer address wins if it changed after the job was queued.
  */
-export const paymentReminderRecipient = async (
+export const paymentReminderDelivery = async (
   workspaceId: string,
   invoiceId: string,
   dayOffset: number,
   at = new Date(),
-): Promise<string | null> => {
+): Promise<{
+  to: string;
+  subject: string;
+  body: string;
+} | null> => {
   const [row] = await db
     .select({
       status: invoice.status,
@@ -57,6 +64,8 @@ export const paymentReminderRecipient = async (
       customerEmail: customer.email,
       customerEnabled: customer.paymentRemindersEnabled,
       settings: workspaceProfile.paymentReminders,
+      customerName: customer.businessName,
+      invoiceNumber: invoice.recordNumber,
     })
     .from(invoice)
     .innerJoin(
@@ -97,5 +106,16 @@ export const paymentReminderRecipient = async (
     return null;
   }
 
-  return email;
+  const profile = await getProfile(workspaceId);
+
+  return {
+    to: email,
+    ...buildPaymentReminderMessage(settings, {
+      customerName: row.customerName,
+      invoiceNumber: row.invoiceNumber,
+      dueDate: formatDay(row.dueDate, profile.locale),
+      balance: formatMoney(balance, profile.locale),
+      companyName: profile.name,
+    }),
+  };
 };

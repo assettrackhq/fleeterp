@@ -9,6 +9,7 @@ import { customer } from '#/db/schema/customer';
 import { invoice } from '#/db/schema/invoice';
 import { workspaceProfile } from '#/db/schema/workspaceProfile';
 import { formatDay, formatMoney } from '#/lib/format';
+import { logger } from '#/lib/logger';
 import { recordActivityIn } from '#/metadata/activityService';
 import type { Tx } from '#/metadata/recordNumbering';
 import { asMoney } from '#/modules/sales/money';
@@ -92,7 +93,7 @@ const claimAndQueue = async (
       email === '' ||
       !settings.enabled ||
       !settings.days.includes(dayOffset) ||
-      daysAfterInvoiceDue(row.dueDate, at) !== dayOffset
+      daysAfterInvoiceDue(row.dueDate, at) < dayOffset
     ) {
       return false;
     }
@@ -153,7 +154,11 @@ const claimAndQueue = async (
         paymentReminder: { dayOffset },
         requestedBy: PAYMENT_REMINDER_ACTOR_ID,
       },
-      { jobId: `invoice-reminder:${invoiceId}:${String(dayOffset)}` },
+      {
+        jobId: `invoice-reminder:${invoiceId}:${String(dayOffset)}`,
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 60_000 },
+      },
     );
 
     return true;
@@ -193,6 +198,7 @@ export const queueWorkspacePaymentReminders = async (
     );
 
   let queued = 0;
+  const failures: unknown[] = [];
 
   for (const candidate of candidates) {
     if (candidate.dueDate === null) continue;
@@ -200,18 +206,35 @@ export const queueWorkspacePaymentReminders = async (
     const dayOffset = daysAfterInvoiceDue(candidate.dueDate, at);
     if (!settings.days.includes(dayOffset)) continue;
 
-    if (
-      await claimAndQueue(
-        workspaceId,
-        candidate.id,
-        dayOffset,
-        at,
-        profile.name,
-        profile.locale,
-      )
-    ) {
-      queued += 1;
+    try {
+      if (
+        await claimAndQueue(
+          workspaceId,
+          candidate.id,
+          dayOffset,
+          at,
+          profile.name,
+          profile.locale,
+        )
+      ) {
+        queued += 1;
+      }
+    } catch (error: unknown) {
+      failures.push(error);
+      logger.error(
+        { err: error, workspaceId, invoiceId: candidate.id, dayOffset },
+        'could not queue invoice payment reminder',
+      );
     }
+  }
+
+  // BullMQ retries this workspace on the same calendar-day schedule. Successful
+  // claims skip themselves, so a failed invoice cannot hold back its neighbors.
+  if (failures.length > 0) {
+    throw new AggregateError(
+      failures,
+      'Some invoice payment reminders could not be queued',
+    );
   }
 
   return queued;
@@ -230,6 +253,10 @@ export const sweepPaymentReminderWorkspaces = async (): Promise<number> => {
     workspaces.map((workspace) => ({
       name: 'remind-workspace',
       data: { workspaceId: workspace.id },
+      opts: {
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 60_000 },
+      },
     })),
   );
 
