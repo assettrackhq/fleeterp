@@ -266,6 +266,15 @@ describe('completing a job form', () => {
     expect(invoices).toHaveLength(1);
   });
 
+  it('invoices a legacy form without device rows', async () => {
+    const formId = await complete('Service Check', {
+      oldAssetId: await newAsset({ status: 'active' }),
+    });
+    const result = await invoiceJobForm(context, formId);
+    const raised = await getById(workspaceId, 'invoices', result.invoiceId);
+    expect(raised.status).toBe('unposted');
+  });
+
   it('refuses to invoice a form before its work is completed', async () => {
     const form = await makeJobForm(context, { customerId });
 

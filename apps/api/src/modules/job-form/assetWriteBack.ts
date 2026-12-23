@@ -1,7 +1,21 @@
+import { assertNever } from '@fleeterp/shared';
+
+import type { JOB_DEVICE_ACTIONS } from '#/db/schema/jobFormDevice';
 import type { TASK_TYPE_ASSET_ACTIONS } from '#/db/schema/taskType';
 import type { AnyRow } from '#/metadata/row';
 
 export type AssetAction = (typeof TASK_TYPE_ASSET_ACTIONS)[number];
+export type DeviceAction = (typeof JOB_DEVICE_ACTIONS)[number];
+
+export type CompletedDevice = {
+  deviceAction: DeviceAction;
+  oldAssetId: string | null;
+  newAssetId: string | null;
+  vehiclePosition: string | null;
+  simCardIccid: string | null;
+  simCardMsisdn: string | null;
+  simProviderId: string | null;
+};
 
 /** What the write-back reads off a completed job form. */
 export type CompletedForm = {
@@ -9,6 +23,7 @@ export type CompletedForm = {
   vehicleNo: string | null;
   oldAssetId: string | null;
   newAssetId: string | null;
+  devices?: CompletedDevice[];
   // When the work was done: the end time the technician recorded, else the
   // moment the form was completed.
   doneAt: Date;
@@ -16,44 +31,75 @@ export type CompletedForm = {
 
 export type AssetChange = { assetId: string; values: AnyRow };
 
+export const assetNeeded = (action: string): 'new' | 'old' | 'any' | 'none' => {
+  if (action === 'install') return 'new';
+  if (action === 'reinstall' || action === 'transfer') return 'any';
+  if (action === 'service' || action === 'remove') return 'old';
+  return 'none';
+};
+
 // On this customer's vehicle, working.
-const fitted = (form: CompletedForm): AnyRow => ({
+const fitted = (form: CompletedForm, device?: CompletedDevice): AnyRow => ({
   status: 'active',
   customerId: form.customerId,
   vehicleRefName: form.vehicleNo,
   installedAt: form.doneAt,
+  ...(device === undefined
+    ? {}
+    : {
+        vehiclePosition: device.vehiclePosition,
+        simCardIccid: device.simCardIccid,
+        mobileNo: device.simCardMsisdn,
+        simProviderId: device.simProviderId,
+      }),
 });
 
 // Off the vehicle and out of service; still the customer's device.
-const REMOVED: AnyRow = { status: 'nonactive', vehicleRefName: null };
+const removed = (device?: CompletedDevice): AnyRow => ({
+  status: 'nonactive',
+  vehicleRefName: null,
+  ...(device === undefined ? {} : { vehiclePosition: null }),
+});
 
-/**
- * Which asset a task has to name before its form can be completed: the new
- * one for an installation, either for the rest, none for "Other Task".
- */
-export const assetNeeded = (action: AssetAction): 'new' | 'any' | null => {
-  if (action === 'none') return null;
-
-  return action === 'install' ? 'new' : 'any';
+const deviceChanges = (
+  form: CompletedForm,
+  device: CompletedDevice,
+): AssetChange[] => {
+  switch (device.deviceAction) {
+    case 'install':
+      return device.newAssetId === null
+        ? []
+        : [{ assetId: device.newAssetId, values: fitted(form, device) }];
+    case 'replace':
+      return [
+        ...(device.newAssetId === null
+          ? []
+          : [{ assetId: device.newAssetId, values: fitted(form, device) }]),
+        ...(device.oldAssetId === null
+          ? []
+          : [{ assetId: device.oldAssetId, values: removed(device) }]),
+      ];
+    case 'remove':
+      return device.oldAssetId === null
+        ? []
+        : [{ assetId: device.oldAssetId, values: removed(device) }];
+    default:
+      return assertNever(device.deviceAction);
+  }
 };
 
 /**
- * **Decided, not observed.** What completing a job form writes to
- * the asset master, per task type. The legacy form promises that "the updates
- * will be applied once this job form is completed"; which updates was never
- * visible, so this is the standard reading of each task:
- *
- * - **install** fits the new asset to the form's vehicle for its customer; an
- *   old asset on the same form is the one it replaces, and comes off.
- * - **reinstall** and **transfer** fit the asset the form names — the old one,
- *   else the new — to the form's vehicle: back on, or moved over.
- * - **service** stamps the asset's last service.
- * - **remove** takes the asset off the vehicle and out of service.
+ * What completing a job form writes to its assets. Multi-device rows take
+ * precedence over the legacy pair, which remains for existing forms.
  */
 export const assetChangesFor = (
   action: AssetAction,
   form: CompletedForm,
 ): AssetChange[] => {
+  if (form.devices !== undefined && form.devices.length > 0) {
+    return form.devices.flatMap((device) => deviceChanges(form, device));
+  }
+
   const named = form.oldAssetId ?? form.newAssetId;
   const on = (values: AnyRow): AssetChange[] =>
     named === null ? [] : [{ assetId: named, values }];
@@ -66,7 +112,7 @@ export const assetChangesFor = (
           : [{ assetId: form.newAssetId, values: fitted(form) }]),
         ...(form.oldAssetId === null || form.oldAssetId === form.newAssetId
           ? []
-          : [{ assetId: form.oldAssetId, values: REMOVED }]),
+          : [{ assetId: form.oldAssetId, values: removed() }]),
       ];
     case 'reinstall':
     case 'transfer':
@@ -74,7 +120,7 @@ export const assetChangesFor = (
     case 'service':
       return on({ lastServiceAt: form.doneAt });
     case 'remove':
-      return on(REMOVED);
+      return on(removed());
     case 'none':
       return [];
   }

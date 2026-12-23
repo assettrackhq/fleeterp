@@ -45,4 +45,67 @@ describe('what completing a job form does to its assets', () => {
       expected,
     );
   });
+
+  it('writes each device with its own position and SIM', () => {
+    expect(
+      assetChangesFor('install', {
+        ...form,
+        devices: [
+          {
+            deviceAction: 'install',
+            oldAssetId: null,
+            newAssetId: 'recorder',
+            vehiclePosition: 'Dashboard',
+            simCardIccid: 'SIM-1',
+            simCardMsisdn: '555-1',
+            simProviderId: null,
+          },
+          {
+            deviceAction: 'replace',
+            oldAssetId: 'old-camera',
+            newAssetId: 'new-camera',
+            vehiclePosition: 'Rear left',
+            simCardIccid: null,
+            simCardMsisdn: null,
+            simProviderId: null,
+          },
+          {
+            deviceAction: 'remove',
+            oldAssetId: 'sensor',
+            newAssetId: null,
+            vehiclePosition: 'Door',
+            simCardIccid: null,
+            simCardMsisdn: null,
+            simProviderId: null,
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        assetId: 'recorder',
+        values: {
+          ...fitted,
+          vehiclePosition: 'Dashboard',
+          simCardIccid: 'SIM-1',
+          mobileNo: '555-1',
+          simProviderId: null,
+        },
+      },
+      {
+        assetId: 'new-camera',
+        values: {
+          ...fitted,
+          vehiclePosition: 'Rear left',
+          simCardIccid: null,
+          mobileNo: null,
+          simProviderId: null,
+        },
+      },
+      {
+        assetId: 'old-camera',
+        values: { ...removed, vehiclePosition: null },
+      },
+      { assetId: 'sensor', values: { ...removed, vehiclePosition: null } },
+    ]);
+  });
 });

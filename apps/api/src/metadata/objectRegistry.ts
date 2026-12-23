@@ -10,6 +10,7 @@ import {
 } from '#/db/schema/customer';
 import { invoice, invoiceLine } from '#/db/schema/invoice';
 import { jobForm } from '#/db/schema/jobForm';
+import { jobFormDevice } from '#/db/schema/jobFormDevice';
 import {
   assetLocation,
   assetName,
@@ -46,6 +47,7 @@ export const OBJECT_TABLES = {
   asset_name: assetName,
   asset_location: assetLocation,
   job_form: jobForm,
+  job_form_device: jobFormDevice,
   product,
   product_price: productPrice,
   quotation,

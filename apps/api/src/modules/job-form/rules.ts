@@ -51,7 +51,7 @@ export const jobFormRules: RecordRules = {
     return {};
   },
 
-  beforeUpdate: async ({ current, values, context }) => {
+  beforeUpdate: async ({ current, values, context, tx }) => {
     const from = String(current.status ?? 'prepared');
 
     requireOpen(current.status);
@@ -76,7 +76,10 @@ export const jobFormRules: RecordRules = {
 
     if (next !== 'completed') return {};
 
-    await requireCompletable(context.workspaceId, { ...current, ...values });
+    await requireCompletable(tx, context.workspaceId, {
+      ...current,
+      ...values,
+    });
 
     return { completedAt: new Date() } satisfies AnyRow;
   },

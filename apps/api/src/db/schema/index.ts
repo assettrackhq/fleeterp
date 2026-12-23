@@ -9,6 +9,7 @@ export * from './creditNote';
 export * from './customer';
 export * from './invoice';
 export * from './jobForm';
+export * from './jobFormDevice';
 export * from './legacyImport';
 export * from './masterData';
 export * from './metadata';

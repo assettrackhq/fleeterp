@@ -1,7 +1,6 @@
 import { ORPCError } from '@orpc/server';
 import { and, eq } from 'drizzle-orm';
 
-import { db } from '#/db/client';
 import { taskType } from '#/db/schema/taskType';
 import {
   type ActivityWrite,
@@ -19,6 +18,7 @@ import {
   assetNeeded,
   type CompletedForm,
 } from './assetWriteBack';
+import { loadJobDevices } from './devices';
 
 const idOrNull = (value: unknown): string | null =>
   typeof value === 'string' ? value : null;
@@ -56,10 +56,14 @@ const taskOf = async (
  * `form` is the row as it will be after the write.
  */
 export const requireCompletable = async (
+  tx: Queryable,
   workspaceId: string,
   form: AnyRow,
 ): Promise<void> => {
-  const task = await taskOf(db, workspaceId, form.taskTypeId);
+  const devices = await loadJobDevices(tx, workspaceId, String(form.id));
+  if (devices.length > 0) return;
+
+  const task = await taskOf(tx, workspaceId, form.taskTypeId);
   const needed = assetNeeded(task.assetAction);
   const isMissing =
     needed === 'new'
@@ -90,11 +94,21 @@ export const applyCompletion = async (
   form: AnyRow,
 ): Promise<void> => {
   const task = await taskOf(tx, workspaceId, form.taskTypeId);
+  const devices = await loadJobDevices(tx, workspaceId, String(form.id));
   const completed: CompletedForm = {
     customerId: String(form.customerId),
     vehicleNo: typeof form.vehicleNo === 'string' ? form.vehicleNo : null,
     oldAssetId: idOrNull(form.oldAssetId),
     newAssetId: idOrNull(form.newAssetId),
+    devices: devices.map((device) => ({
+      deviceAction: device.deviceAction,
+      oldAssetId: device.oldAssetId,
+      newAssetId: device.newAssetId,
+      vehiclePosition: device.vehiclePosition,
+      simCardIccid: device.simCardIccid,
+      simCardMsisdn: device.simCardMsisdn,
+      simProviderId: device.simProviderId,
+    })),
     doneAt:
       form.installEndAt instanceof Date
         ? form.installEndAt
@@ -122,6 +136,28 @@ export const applyCompletion = async (
       workspaceId,
       objectName: 'assets',
       recordId: assetId,
+      action: 'updated',
+      changes: diffOf(object, row, { ...row, ...values }),
+      actorId: userId,
+    });
+  }
+
+  for (const device of devices) {
+    if (device.simCardId === null || device.newAssetId === null) continue;
+
+    const { object, row } = await requireRecord(
+      tx,
+      workspaceId,
+      'sim-cards',
+      device.simCardId,
+    );
+    const values = { assetId: device.newAssetId, updatedBy: userId };
+
+    await updateRecord(tx, workspaceId, object, device.simCardId, values);
+    history.push({
+      workspaceId,
+      objectName: 'sim-cards',
+      recordId: device.simCardId,
       action: 'updated',
       changes: diffOf(object, row, { ...row, ...values }),
       actorId: userId,

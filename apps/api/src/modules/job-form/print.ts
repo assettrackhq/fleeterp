@@ -1,3 +1,5 @@
+import type { Content } from 'pdfmake/interfaces';
+
 import { db } from '#/db/client';
 import { fieldText } from '#/metadata/fieldText';
 import { getField } from '#/metadata/metadataService';
@@ -12,6 +14,7 @@ import {
 import { renderPdf } from '#/modules/print/pdf';
 import type { PrintLayout } from '#/modules/print/printLayout';
 import { recordSheet, signatureRow } from '#/modules/print/recordSheet';
+import { type JobDevice, loadJobDevices } from './devices';
 
 // The header and the customer block say these; the sheet does not repeat them.
 const IN_HEADER = new Set([
@@ -23,6 +26,48 @@ const IN_HEADER = new Set([
   'customerId',
 ]);
 
+const deviceTable = (devices: JobDevice[]): Content => ({
+  stack: [
+    {
+      text: `Installed devices (${devices.length})`,
+      bold: true,
+      margin: [0, 8, 0, 4],
+    },
+    {
+      table: {
+        headerRows: 1,
+        widths: [48, '*', '*', 80, 100],
+        body: [
+          ['Work', 'Device', 'Serial / IMEI', 'Position', 'SIM'].map(
+            (text) => ({ text, bold: true }),
+          ),
+          ...devices.map((device) => [
+            { install: 'Install', replace: 'Replace', remove: 'Remove' }[
+              device.deviceAction
+            ],
+            device.deviceAction === 'replace'
+              ? `${device.oldRecordNumber ?? ''} -> ${device.newRecordNumber ?? ''}`
+              : (device.newRecordNumber ?? device.oldRecordNumber ?? ''),
+            [
+              device.serialNumber === null
+                ? null
+                : `Serial ${device.serialNumber}`,
+              device.imei === null ? null : `IMEI ${device.imei}`,
+            ]
+              .filter((text) => text !== null)
+              .join('\n'),
+            device.vehiclePosition ?? '',
+            device.simCardIccid ?? device.simRecordNumber ?? '',
+          ]),
+        ],
+      },
+      layout: 'lightHorizontalLines',
+      fontSize: 8,
+    },
+  ],
+  margin: [0, 0, 0, 12],
+});
+
 const loadJobForm = async (workspaceId: string, recordId: string) => {
   const { object, row } = await requireRecord(
     db,
@@ -30,12 +75,13 @@ const loadJobForm = async (workspaceId: string, recordId: string) => {
     'job-forms',
     recordId,
   );
-  const [[resolved], party] = await Promise.all([
+  const [[resolved], party, devices] = await Promise.all([
     resolveRelations(workspaceId, object, [row]),
     loadBillingParty(workspaceId, String(row.customerId)),
+    loadJobDevices(db, workspaceId, recordId),
   ]);
 
-  return { object, row: resolved ?? row, party };
+  return { object, row: resolved ?? row, party, devices };
 };
 
 /**
@@ -46,7 +92,7 @@ const loadJobForm = async (workspaceId: string, recordId: string) => {
  */
 export const jobFormPrintLayout: PrintLayout = {
   render: async (workspaceId, recordId) => {
-    const [{ object, row, party }, letterhead] = await Promise.all([
+    const [{ object, row, party, devices }, letterhead] = await Promise.all([
       loadJobForm(workspaceId, recordId),
       loadLetterhead(workspaceId),
     ]);
@@ -72,6 +118,7 @@ export const jobFormPrintLayout: PrintLayout = {
           }),
           { stack: [partyBlock('Customer', party)], margin: [0, 0, 0, 12] },
           ...recordSheet(object, row, profile, IN_HEADER),
+          ...(devices.length === 0 ? [] : [deviceTable(devices)]),
           await signatureRow(workspaceId, object, row),
         ],
       }),
