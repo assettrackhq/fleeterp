@@ -4,6 +4,7 @@ import {
   emailAccountSchema,
   emailAccountTypeSchema,
   emailAccountUpsertSchema,
+  paymentReminderSettingsSchema,
   workspaceProfileSchema,
   workspaceProfileUpdateSchema,
 } from '@fleeterp/contracts';
@@ -13,6 +14,10 @@ import {
   getDocumentSettings,
   updateDocumentSettings,
 } from '#/modules/workspace/documentSettingsService';
+import {
+  getPaymentReminderSettings,
+  updatePaymentReminderSettings,
+} from '#/modules/workspace/paymentReminderSettingsService';
 import {
   getProfile,
   listEmailAccounts,
@@ -58,6 +63,23 @@ export const workspaceRouter = {
     .output(documentSettingsSchema)
     .handler(({ input, context }) =>
       updateDocumentSettings(context.workspaceId, context.user.id, input),
+    ),
+
+  paymentReminderSettings: protectedProcedure
+    .use(requirePermission('workspace.read'))
+    .output(paymentReminderSettingsSchema)
+    .handler(({ context }) => getPaymentReminderSettings(context.workspaceId)),
+
+  updatePaymentReminderSettings: protectedProcedure
+    .use(requirePermission('workspace.update'))
+    .input(paymentReminderSettingsSchema)
+    .output(paymentReminderSettingsSchema)
+    .handler(({ input, context }) =>
+      updatePaymentReminderSettings(
+        context.workspaceId,
+        context.user.id,
+        input,
+      ),
     ),
 
   listEmailAccounts: protectedProcedure

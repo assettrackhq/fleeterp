@@ -51,6 +51,8 @@ export type MailJob = {
   objectName: string;
   recordId: string;
   attachment?: MailAttachment;
+  // Automatic reminders are rechecked immediately before they are sent.
+  paymentReminder?: { dayOffset: number };
   // Who queued it, told in their feed if it cannot be sent in the end.
   requestedBy: string;
 };
@@ -65,6 +67,9 @@ export type BillingJob = {
   // another tenant's billing. The scheduler fans out; this carries one.
   workspaceId: string;
 };
+
+/** One workspace's overdue invoices, checked against its reminder settings. */
+export type PaymentReminderJob = { workspaceId: string };
 
 export const MAIL_ATTEMPTS = 3;
 
@@ -90,6 +95,10 @@ export const billingQueue = new Queue<BillingJob | Record<string, never>>(
   'billing',
   { connection, prefix: env.BULLMQ_PREFIX },
 );
+
+export const paymentReminderQueue = new Queue<
+  PaymentReminderJob | Record<string, never>
+>('payment-reminders', { connection, prefix: env.BULLMQ_PREFIX });
 
 /** Who the nightly run writes as. Not a person, and it should not look like one. */
 export const BILLING_ACTOR_ID = '00000000-0000-0000-0000-000000000000';

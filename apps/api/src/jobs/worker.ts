@@ -2,16 +2,21 @@ import { Worker } from 'bullmq';
 
 import { env } from '#/lib/env';
 import { logger } from '#/lib/logger';
-import { sendWithWorkspaceAccount } from '#/lib/mailer';
 import { billWorkspace, sweepWorkspaces } from './billing';
-import { renderMailAttachments } from './mailAttachments';
 import { reportMailFailure } from './mailFailure';
+import { processMailJob } from './mailProcessor';
 import {
   type BillingJob,
   billingQueue,
   connection,
   type MailJob,
+  type PaymentReminderJob,
 } from './queues';
+import { schedulePaymentReminders } from './reminderSchedule';
+import {
+  queueWorkspacePaymentReminders,
+  sweepPaymentReminderWorkspaces,
+} from './reminders';
 
 /**
  * The `pnpm worker` entrypoint — a separate process from the API, so a slow
@@ -22,35 +27,11 @@ import {
  * waiting on a remote server, so several at once is free; a render is CPU and
  * should not be.
  */
-const mailWorker = new Worker<MailJob>(
-  'mail',
-  async (job) => {
-    const result = await sendWithWorkspaceAccount(
-      job.data.workspaceId,
-      job.data.accountType,
-      {
-        to: job.data.to,
-        cc: job.data.cc,
-        subject: job.data.subject,
-        text: job.data.body,
-        attachments: await renderMailAttachments(job.data),
-      },
-    );
-
-    logger.info(
-      {
-        jobId: job.id,
-        objectName: job.data.objectName,
-        recordId: job.data.recordId,
-        messageId: result.messageId,
-      },
-      'mail sent',
-    );
-
-    return result;
-  },
-  { connection, concurrency: 5, prefix: env.BULLMQ_PREFIX },
-);
+const mailWorker = new Worker<MailJob>('mail', processMailJob, {
+  connection,
+  concurrency: 5,
+  prefix: env.BULLMQ_PREFIX,
+});
 
 mailWorker.on('failed', (job, error) => {
   logger.error(
@@ -100,6 +81,34 @@ billingWorker.on('failed', (job, error) => {
   );
 });
 
+const paymentReminderWorker = new Worker<
+  PaymentReminderJob | Record<string, never>
+>(
+  'payment-reminders',
+  async (job) => {
+    if (job.name === 'sweep') {
+      const queued = await sweepPaymentReminderWorkspaces();
+
+      logger.info({ workspaces: queued }, 'payment reminder sweep queued');
+
+      return { queued };
+    }
+
+    const { workspaceId } = job.data as PaymentReminderJob;
+    const queued = await queueWorkspacePaymentReminders(workspaceId);
+
+    return { queued };
+  },
+  { connection, concurrency: 1, prefix: env.BULLMQ_PREFIX },
+);
+
+paymentReminderWorker.on('failed', (job, error) => {
+  logger.error(
+    { jobId: job?.id, name: job?.name, err: error },
+    'payment reminders failed',
+  );
+});
+
 /**
  * 02:00 daily, in the server's timezone — after the day it bills for has ended
  * and before anyone is looking at the invoice list. Upserted on every start, so
@@ -116,14 +125,18 @@ const scheduleBilling = async (): Promise<void> => {
 const shutdown = async (): Promise<void> => {
   await mailWorker.close();
   await billingWorker.close();
+  await paymentReminderWorker.close();
   process.exit(0);
 };
 
 process.on('SIGTERM', () => void shutdown());
 process.on('SIGINT', () => void shutdown());
 
-void scheduleBilling().then(
-  () => logger.info('worker started: mail, billing (daily at 02:00)'),
+void Promise.all([scheduleBilling(), schedulePaymentReminders()]).then(
+  () =>
+    logger.info(
+      'worker started: mail, billing (daily at 02:00), payment reminders (daily at 03:00)',
+    ),
   (error: unknown) =>
-    logger.error({ err: error }, 'could not schedule the billing run'),
+    logger.error({ err: error }, 'could not schedule the daily runs'),
 );

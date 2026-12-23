@@ -140,6 +140,13 @@ export const invoiceObjects: SeedObject[] = [
         isReadOnly: true,
       },
       {
+        name: 'paymentReminders',
+        label: 'Payment reminders queued',
+        type: 'JSON',
+        isSystem: true,
+        isReadOnly: true,
+      },
+      {
         name: 'postedAt',
         label: 'Posted',
         type: 'DATE_TIME',

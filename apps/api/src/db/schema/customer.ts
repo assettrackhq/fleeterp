@@ -69,6 +69,7 @@ export const customer = pgTable(
     }),
     // Days. 26 is the house default in the live system.
     paymentTerm: integer().notNull().default(26),
+    paymentRemindersEnabled: boolean().notNull().default(true),
     gst: boolean().notNull().default(true),
     taxNumber: text(),
     notes: text(),

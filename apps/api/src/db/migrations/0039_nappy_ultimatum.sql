@@ -1,0 +1,3 @@
+ALTER TABLE "customer" ADD COLUMN "payment_reminders_enabled" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "invoice" ADD COLUMN "payment_reminders" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "workspace_profile" ADD COLUMN "payment_reminders" jsonb DEFAULT '{"enabled":false,"days":[3,7,14],"subject":"Payment reminder for {{invoiceNumber}}","body":"Hello {{customerName}},\n\nInvoice {{invoiceNumber}} was due on {{dueDate}} and has an outstanding balance of {{balance}}.\nPlease arrange payment at your earliest convenience.\n\nRegards,\n{{companyName}}"}'::jsonb NOT NULL;

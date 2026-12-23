@@ -2,6 +2,7 @@ export * from './dashboard';
 export * from './export';
 export * from './members';
 export * from './notification';
+export * from './paymentReminder';
 export * from './permissions';
 export * from './print';
 export * from './report';

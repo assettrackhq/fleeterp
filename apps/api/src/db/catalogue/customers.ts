@@ -108,6 +108,13 @@ export const customerObjects: SeedObject[] = [
         defaultValue: 26,
       },
       {
+        name: 'paymentRemindersEnabled',
+        label: 'Payment reminders',
+        type: 'BOOLEAN',
+        isNullable: false,
+        defaultValue: true,
+      },
+      {
         name: 'gst',
         label: 'GST',
         type: 'BOOLEAN',

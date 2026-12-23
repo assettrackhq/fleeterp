@@ -6,6 +6,7 @@ import { CompanyProfileForm } from './CompanyProfileForm';
 import { DocumentSettingsForm } from './DocumentSettingsForm';
 import { EmailAccountsPanel } from './EmailAccountsPanel';
 import { MasterDataPanel } from './MasterDataPanel';
+import { PaymentReminderSettingsForm } from './PaymentReminderSettingsForm';
 
 /**
  * The company profile, what its printed documents say, the accounts the
@@ -28,6 +29,10 @@ export const GeneralSettings = () => {
 
       <Suspense fallback={<Skeleton className="h-72 w-full" />}>
         <DocumentSettingsForm canEdit={canEdit} />
+      </Suspense>
+
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <PaymentReminderSettingsForm canEdit={canEdit} />
       </Suspense>
 
       {canManageCredentials && (
