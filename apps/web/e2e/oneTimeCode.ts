@@ -18,9 +18,12 @@ const decodeOneTimeSecret = (secret: string): Buffer => {
 };
 
 /** The shared fixture provisioner and browser see the same authenticator clock. */
-export const currentOneTimeCode = (secret: string): string => {
+export const currentOneTimeCode = (
+  secret: string,
+  timestamp = Date.now(),
+): string => {
   const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  counter.writeBigUInt64BE(BigInt(Math.floor(timestamp / 30_000)));
   const digest = createHmac('sha1', decodeOneTimeSecret(secret))
     .update(counter)
     .digest();

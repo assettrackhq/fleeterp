@@ -9,7 +9,8 @@ export const Checkbox = ({
 }: ComponentProps<typeof CheckboxPrimitive.Root>) => (
   <CheckboxPrimitive.Root
     className={cn(
-      'peer size-4 shrink-0 rounded-sm border border-input transition-colors',
+      'peer size-4 shrink-0 cursor-pointer rounded-sm border border-input transition-colors',
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
       'data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground',
       'data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent data-[state=indeterminate]:text-accent-foreground',
       'disabled:cursor-not-allowed disabled:opacity-50',

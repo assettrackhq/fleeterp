@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
+import { CONTROL_STYLES } from './controlStyles';
 
 /**
  * 16px below the `md` breakpoint, 14px above it. Not a type decision: iOS
@@ -10,11 +11,14 @@ import { cn } from '@/lib/cn';
 export const Input = ({ className, ...props }: ComponentProps<'input'>) => (
   <input
     className={cn(
-      'flex min-h-control w-full rounded-md border border-input bg-background px-3 py-2 text-base font-medium transition-colors md:text-field',
-      'placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
+      CONTROL_STYLES.base,
+      CONTROL_STYLES.fill,
+      CONTROL_STYLES.fillDisabled,
+      'text-base font-medium md:text-field',
       'file:border-0 file:bg-transparent file:text-sm file:font-medium',
       className,
     )}
+    data-autofocus={props.autoFocus ? '' : undefined}
     {...props}
   />
 );

@@ -63,7 +63,7 @@ export const auth = betterAuth({
   },
   secondaryStorage: createAuthStorage(),
   rateLimit: {
-    enabled: true,
+    enabled: process.env.AUTH_RATE_LIMIT !== 'off',
     storage: 'secondary-storage',
     customRules: { '/sign-in/email': { window: 60, max: 10 } },
   },

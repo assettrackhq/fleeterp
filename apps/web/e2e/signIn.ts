@@ -15,7 +15,22 @@ export const signIn = async (page: Page): Promise<void> => {
     .getByLabel('Authentication code')
     .fill(currentOneTimeCode(browserFixtures.authenticatorSecret));
   await page.getByRole('button', { name: 'Verify and sign in' }).click();
-  await page
-    .getByRole('link', { name: 'Customers', exact: true })
-    .waitFor({ state: 'visible' });
+  try {
+    await page
+      .getByRole('link', { name: 'Customers', exact: true })
+      .waitFor({ state: 'visible' });
+  } catch (error) {
+    if (!page.isClosed()) {
+      const snapshot = (
+        await page
+          .locator('body')
+          .ariaSnapshot({ timeout: 2000 })
+          .catch(() => 'Page snapshot unavailable')
+      ).slice(0, 8000);
+      process.stdout.write(
+        `Sign-in failed at ${page.url()}. Accessible page:\n${snapshot}\n`,
+      );
+    }
+    throw error;
+  }
 };

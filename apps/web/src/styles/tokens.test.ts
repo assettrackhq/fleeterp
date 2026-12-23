@@ -45,9 +45,8 @@ describe('Routly design tokens', () => {
     expect(theme).toContain('--ring: hsl(var(--accent))');
     expect(theme).toContain('--sidebar-accent: var(--muted)');
     const button = readSource('../ui/input/button.tsx');
-    expect(button).toContain(
-      "default: 'bg-primary text-primary-foreground hover:bg-primary/90'",
-    );
+    expect(button).toContain('default: `bg-primary text-primary-foreground');
+    expect(button).toContain('hover:opacity-90');
     const toaster = readSource('../ui/feedback/toaster.tsx');
     expect(toaster).toContain(
       "actionButton: 'bg-primary text-primary-foreground'",

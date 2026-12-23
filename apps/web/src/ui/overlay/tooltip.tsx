@@ -1,6 +1,7 @@
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useContext } from 'react';
 import { cn } from '@/lib/cn';
+import { OverlayLayer } from './layer';
 
 export const TooltipProvider = TooltipPrimitive.Provider;
 export const Tooltip = TooltipPrimitive.Root;
@@ -10,15 +11,19 @@ export const TooltipContent = ({
   className,
   sideOffset = 4,
   ...props
-}: ComponentProps<typeof TooltipPrimitive.Content>) => (
-  <TooltipPrimitive.Portal>
-    <TooltipPrimitive.Content
-      className={cn(
-        'z-50 overflow-hidden rounded-md bg-foreground px-2 py-1 text-xs text-background',
-        className,
-      )}
-      sideOffset={sideOffset}
-      {...props}
-    />
-  </TooltipPrimitive.Portal>
-);
+}: ComponentProps<typeof TooltipPrimitive.Content>) => {
+  const layer = useContext(OverlayLayer);
+
+  return (
+    <TooltipPrimitive.Portal container={layer}>
+      <TooltipPrimitive.Content
+        className={cn(
+          'pointer-events-none z-50 whitespace-pre rounded-md border border-border bg-card px-1.5 text-caption font-medium leading-5 text-card-foreground shadow-lg',
+          className,
+        )}
+        sideOffset={sideOffset}
+        {...props}
+      />
+    </TooltipPrimitive.Portal>
+  );
+};

@@ -1,7 +1,9 @@
 import { CheckIcon } from 'lucide-react';
 import { DropdownMenu as MenuPrimitive } from 'radix-ui';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useContext } from 'react';
 import { cn } from '@/lib/cn';
+import { OverlayLayer } from './layer';
+import { OVERLAY_STYLES } from './overlayStyles';
 
 export const DropdownMenu = MenuPrimitive.Root;
 export const DropdownMenuTrigger = MenuPrimitive.Trigger;
@@ -12,21 +14,27 @@ export const DropdownMenuContent = ({
   className,
   sideOffset = 4,
   ...props
-}: ComponentProps<typeof MenuPrimitive.Content>) => (
-  <MenuPrimitive.Portal>
-    <MenuPrimitive.Content
-      className={cn(
-        'z-50 min-w-40 overflow-hidden rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md',
-        className,
-      )}
-      sideOffset={sideOffset}
-      {...props}
-    />
-  </MenuPrimitive.Portal>
-);
+}: ComponentProps<typeof MenuPrimitive.Content>) => {
+  const layer = useContext(OverlayLayer);
+
+  return (
+    <MenuPrimitive.Portal container={layer}>
+      <MenuPrimitive.Content
+        collisionPadding={8}
+        className={cn(
+          OVERLAY_STYLES.popup,
+          'max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-40 overflow-y-auto p-1',
+          className,
+        )}
+        sideOffset={sideOffset}
+        {...props}
+      />
+    </MenuPrimitive.Portal>
+  );
+};
 
 const itemClass =
-  'relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0';
+  'relative flex min-h-row w-full cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-body outline-none transition-colors focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:text-muted-foreground [&_svg]:size-4 [&_svg]:shrink-0';
 
 export const DropdownMenuItem = ({
   className,
@@ -38,7 +46,9 @@ export const DropdownMenuItem = ({
   <MenuPrimitive.Item
     className={cn(
       itemClass,
-      variant === 'destructive' && 'text-destructive focus:text-destructive',
+      variant === 'destructive'
+        ? 'text-destructive focus:text-destructive'
+        : '[&_svg]:text-muted-foreground',
       className,
     )}
     {...props}
@@ -55,9 +65,9 @@ export const DropdownMenuCheckboxItem = ({
     {...props}
   >
     {children}
-    <span className="absolute right-2 flex size-3.5 items-center justify-center">
+    <span className="absolute right-2.5 flex size-3.5 items-center justify-center">
       <MenuPrimitive.ItemIndicator>
-        <CheckIcon className="size-4" />
+        <CheckIcon className="size-3.5 text-accent" />
       </MenuPrimitive.ItemIndicator>
     </span>
   </MenuPrimitive.CheckboxItem>
@@ -69,7 +79,7 @@ export const DropdownMenuLabel = ({
 }: ComponentProps<typeof MenuPrimitive.Label>) => (
   <MenuPrimitive.Label
     className={cn(
-      'px-2 py-1.5 text-xs font-medium text-muted-foreground',
+      'px-2.5 pb-1 pt-2 text-label text-muted-foreground',
       className,
     )}
     {...props}

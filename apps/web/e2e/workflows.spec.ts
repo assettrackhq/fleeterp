@@ -25,8 +25,15 @@ test('completes a job, posts its invoice and records payment', async ({
     .first()
     .locator('..');
   await statusField.getByRole('button', { name: 'Programmed' }).click();
-  await statusField.getByRole('combobox').click();
-  await page.getByRole('option', { name: 'Completed', exact: true }).click();
+  const statusSelect = statusField.getByRole('combobox');
+  await statusSelect.click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(statusSelect).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.getByRole('option', { name: 'Completed', exact: true }).focus();
+  await page.keyboard.press('Enter');
   await expect(statusField).toContainText('Completed');
 
   await page.getByRole('button', { name: 'Raise invoice' }).click();
