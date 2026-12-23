@@ -4,6 +4,7 @@
   "globalPassThroughEnv": [
     "WORKTREE_PATH",
     "BULLMQ_PREFIX",
+    "AUTH_REDIS_PREFIX",
     "BETTER_AUTH_SECRET",
     "CREDENTIALS_ENCRYPTION_KEY",
     "DATABASE_URL",

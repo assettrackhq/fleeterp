@@ -150,7 +150,9 @@ name without that suffix) and migrates it once; each test file then calls
 the same definitions the deployment
 ships, so a test cannot pass against a catalogue the application does not have.
 Running that way is also the tenancy assertion: a query that forgets its
-`workspaceId` finds a neighbouring test's rows and fails.
+`workspaceId` finds a neighbouring test's rows and fails. Development queues
+and rate-limit keys also have worktree-specific prefixes, including when two
+paths resolve to the same Redis logical database.
 
 **The tests that must exist before anything ships:**
 

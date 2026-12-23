@@ -11,10 +11,13 @@ import { demoBuild } from './demoBuild';
 // One .env at the repo root serves both apps; without this Vite would look in
 // apps/web and the development API target would silently be undefined.
 const envDir = fileURLToPath(new URL('../../', import.meta.url));
-applyWorktreeEnv({ allowProduction: true });
+// Load Vite's mode and local files before generating defaults. Assigning loadEnv
+// first also lets the API's root .env parser see exactly the same values.
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, envDir, '');
+  Object.assign(process.env, env);
+  applyWorktreeEnv({ allowProduction: true });
 
   return {
     envDir,

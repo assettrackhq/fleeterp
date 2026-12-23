@@ -39,9 +39,9 @@ export default defineConfig({
     // Two worktrees share Postgres. Uncapped CPU-based pools can each open
     // hundreds of connections and turn otherwise green suites into timeouts.
     maxWorkers: 2,
-    // Fixtures create many records serially; parallel worktrees need more
-    // than ten seconds without making individual assertion timeouts longer.
+    // Fixtures and long workflows share one Postgres with other worktrees.
     hookTimeout: 30_000,
+    testTimeout: 30_000,
     env: {
       NODE_ENV: 'test',
       DATABASE_URL: testDatabaseUrl,

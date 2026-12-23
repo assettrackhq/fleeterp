@@ -1,5 +1,6 @@
 import { Redis } from 'ioredis';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { env } from '#/lib/env';
 import { auth } from './auth';
 import { createAuthStorage } from './rateLimitStorage';
 
@@ -32,7 +33,7 @@ const requestKeys = [
 afterEach(async () => {
   const client = redis();
   await client.del(
-    ...[...keys, ...requestKeys].map((key) => `fleeterp:auth:${key}`),
+    ...[...keys, ...requestKeys].map((key) => `${env.AUTH_REDIS_PREFIX}${key}`),
   );
   await Promise.all(clients.map((entry) => entry.quit()));
   clients.length = 0;
@@ -52,8 +53,8 @@ describe('sign-in rate limiting', () => {
     expect(await second.increment(clientA, 60)).toBe(3);
 
     const inspector = redis();
-    expect(await inspector.get(`fleeterp:auth:${clientA}`)).toBe('3');
-    expect(await inspector.get(`fleeterp:auth:${clientB}`)).toBe('1');
+    expect(await inspector.get(`${env.AUTH_REDIS_PREFIX}${clientA}`)).toBe('3');
+    expect(await inspector.get(`${env.AUTH_REDIS_PREFIX}${clientB}`)).toBe('1');
   });
 
   it('limits separate proxy clients despite changes to the spoofable forwarded chain', async () => {

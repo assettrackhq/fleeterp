@@ -5,7 +5,10 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { applyWorktreeEnv } from './worktreeEnv.mjs';
+import {
+  applyWorktreeEnv,
+  isGeneratedWorktreeDatabase,
+} from './worktreeEnv.mjs';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = join(repoRoot, '.env');
@@ -115,6 +118,14 @@ try {
   checkDocker();
 
   say('Applying database migrations');
+  if (isGeneratedWorktreeDatabase()) {
+    // The child below inherits DATABASE_URL, so preserve the local-generated
+    // distinction here before prepareDevelopment sees an explicit URL.
+    const { ensureDatabase } = await import(
+      '../apps/api/src/db/ensureDatabase.ts'
+    );
+    await ensureDatabase(process.env.DATABASE_URL);
+  }
   execute(pnpm, ['db:migrate']);
 
   const adminEmail = process.env.ADMIN_EMAIL ?? 'admin@example.com';

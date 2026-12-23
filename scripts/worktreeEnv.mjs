@@ -39,6 +39,7 @@ export const applyWorktreeEnv = ({ allowProduction = false } = {}) => {
   process.env.DATABASE_URL ??= worktreeDatabaseUrl();
   process.env.REDIS_URL ??= `redis://localhost:6379/${redisDatabase}`;
   process.env.BULLMQ_PREFIX ??= `fleeterp-${worktreeId}`;
+  process.env.AUTH_REDIS_PREFIX ??= `fleeterp-${worktreeId}:auth:`;
   const apiPort = process.env.PORT ?? String(3000 + slot);
   const webPort = process.env.WEB_PORT ?? String(5174 + slot);
   const authUrl = process.env.BETTER_AUTH_URL ?? `http://localhost:${apiPort}`;

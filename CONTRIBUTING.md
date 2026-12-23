@@ -52,7 +52,9 @@ Each worktree gets a stable id from its path. Development defaults give it
 separate Postgres and Redis databases and application ports while both
 containers remain shared. `pnpm db:migrate` creates that worktree's development
 database when using the derived URL; explicit URLs are never created
-automatically. Set `DATABASE_URL`, `REDIS_URL`, `PORT`, `WEB_PORT`,
+automatically. Bull queues and auth rate-limit keys also use worktree-specific
+prefixes, even when two paths resolve to the same Redis logical database. Set
+`DATABASE_URL`, `REDIS_URL`, `PORT`, `WEB_PORT`,
 `BETTER_AUTH_URL`, `WEB_ORIGIN` or `VITE_API_URL` to override a default.
 
 The API refuses to boot without a valid `.env`: `apps/api/src/lib/env.ts`
