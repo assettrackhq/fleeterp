@@ -4,6 +4,20 @@ import { type ComponentProps, useContext, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { DialogFocus, OverlayLayer } from './layer';
 
+// Form autofocus can run before a parent's focus scope or ref callback. Keep
+// a live outside-dialog fallback for controlled dialogs without a trigger.
+let lastFocusedOutside: HTMLElement | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('focusin', (event) => {
+    if (
+      event.target instanceof HTMLElement &&
+      event.target.closest('[role="dialog"]') === null
+    ) {
+      lastFocusedOutside = event.target;
+    }
+  });
+}
+
 export const Dialog = (props: ComponentProps<typeof DialogPrimitive.Root>) => {
   const previousFocus = useRef<HTMLElement | null>(null);
   const open = props.open ?? props.defaultOpen;
@@ -17,7 +31,6 @@ export const Dialog = (props: ComponentProps<typeof DialogPrimitive.Root>) => {
         ? document.activeElement
         : null;
   }
-  if (!open) previousFocus.current = null;
   return (
     <DialogFocus.Provider value={previousFocus}>
       <DialogPrimitive.Root {...props} />
@@ -56,14 +69,15 @@ export const DialogContent = ({
         }}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);
-          if (
-            event.defaultPrevented ||
-            previousFocus.current?.isConnected !== true
-          )
-            return;
-          // Controlled dialogs often have no Radix trigger to restore.
+          const opener =
+            lastFocusedOutside?.isConnected === true &&
+            lastFocusedOutside.closest('[role="dialog"]') === null
+              ? lastFocusedOutside
+              : previousFocus.current;
+          previousFocus.current = null;
+          if (event.defaultPrevented || opener?.isConnected !== true) return;
           event.preventDefault();
-          previousFocus.current.focus();
+          opener.focus();
         }}
         className={cn(
           // Never wider than the screen and never taller than it: a create form

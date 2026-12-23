@@ -16,6 +16,9 @@ test('supports keyboard and outside-click dismissal in shared overlays', async (
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  process.stdout.write(
+    `DIALOG RESTORE FOCUS: ${await page.evaluate(() => document.activeElement?.outerHTML)}\n`,
+  );
   await expect(create).toBeFocused();
 
   await create.click();
