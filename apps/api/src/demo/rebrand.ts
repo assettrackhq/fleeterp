@@ -5,10 +5,11 @@ import { DEMO_ACCOUNT } from './credentials';
 /**
  * The seed is the legacy tenant's world — a tracking company in Papua New Guinea, kina,
  * +675 numbers, Digicel — because that is what the business will recognise on
- * cut-over. The public demo is FleetERP by Asset Track, in Warsaw, in US
- * dollars, so the snapshot is rewritten after seeding, in every text and JSON
- * column, numbering patterns included (the next number is derived from the
- * last one with the same prefix, so both move together).
+ * cut-over. The public demo is Harbour Telematics, a fictional tracker and
+ * vehicle-camera integrator in Warsaw, in US dollars, so the snapshot is
+ * rewritten after seeding, in every text and JSON column, numbering patterns
+ * included (the next number is derived from the last one with the same prefix,
+ * so both move together).
  *
  * ASCII only: printed documents use the PDF standard Helvetica, which has no
  * glyph for "ł" or "ś".
@@ -17,13 +18,17 @@ import { DEMO_ACCOUNT } from './credentials';
 // Longest and most specific first: "Lae, Morobe" is an address, "Morobe" alone
 // is a company name.
 const PHRASES: [from: string, to: string][] = [
-  ['Acme Tracking Ltd', 'Asset Track'],
-  ['www.acme-tracking.example', 'fleeterp.app'],
-  ['acme-tracking.example', 'assettrack.example'],
-  ['Acme Tracking', 'Asset Track'],
-  ['acme-tracking', 'assettrack'],
-  ['TP-', 'AT-'],
+  ['Acme Tracking Ltd', 'Harbour Telematics'],
+  ['www.acme-tracking.example', 'www.harbourtelematics.example'],
+  ['acme-tracking.example', 'harbourtelematics.example'],
+  ['Acme Tracking', 'Harbour Telematics'],
+  ['acme-tracking', 'harbourtelematics'],
+  ['TP-', 'HT-'],
   ['"currencyCode": "PGK"', '"currencyCode": "USD"'],
+  ['RECURRING TRACKING CHARGE', 'RECURRING VEHICLE MONITORING CHARGE'],
+  ['MONTHLY TRACKING SUBSCRIPTION', 'MONTHLY VEHICLE MONITORING'],
+  ['MONTHLY CAMERA SUBSCRIPTION', 'MONTHLY CAMERA MONITORING'],
+  ['ANNUAL TRACKING SUBSCRIPTION', 'ANNUAL VEHICLE MONITORING'],
   // Town, province → city, voivodeship.
   ['Port Moresby, NCD', '00-850 Warsaw, Masovia'],
   ['Lae, Morobe', 'Lodz, Lodzkie'],
@@ -125,7 +130,7 @@ const PATTERNS: [pattern: string, replacement: string][] = [
 
 // What must not survive, whatever table it hides in.
 const FORBIDDEN =
-  '(acme|en-PG|\\mGST\\M|\\mK\\d|\\mTP-|PGK|\\mkina\\M|^675|\\+675|8967503|Moresby|\\mNCD\\M|Morobe|\\mLae\\M|Hagen|Madang|Kokopo|Tabubil|Goroka|Wewak|Sepik|Britain|Highlands|Digicel|Papua|\\mPNG\\M|Niugini|Momase|\\mRamu\\M|Bougainville|Kokoda|Portion|Allotment|Oktedi|\\mPOM\\M|\\mBSP\\M|Awabu|Kaupa|Sialis|Tovue|Pty)';
+  '(assettrack|\\mAsset Track\\M|acme|en-PG|\\mGST\\M|\\mK\\d|\\mTP-|PGK|\\mkina\\M|^675|\\+675|8967503|Moresby|\\mNCD\\M|Morobe|\\mLae\\M|Hagen|Madang|Kokopo|Tabubil|Goroka|Wewak|Sepik|Britain|Highlands|Digicel|Papua|\\mPNG\\M|Niugini|Momase|\\mRamu\\M|Bougainville|Kokoda|Portion|Allotment|Oktedi|\\mPOM\\M|\\mBSP\\M|Awabu|Kaupa|Sialis|Tovue|Pty)';
 
 const variants = (from: string, to: string): [string, string][] =>
   from === from.toUpperCase()
@@ -208,14 +213,17 @@ export const rebrand = async (database: PGlite): Promise<void> => {
   await database.query(
     `update workspace_profile set
        address = 'ul. Prosta 20', address2 = '00-850 Warsaw, Poland',
-       website = 'fleeterp.app', contact_no = '+48 22 100 00 00',
-       gst_no = 'PL5250000000', cs_email = 'accounts@assettrack.example',
-       bank_account_name = 'Asset Track', bank_name = 'Demo Bank Polska',
+       website = $1, contact_no = '+48 22 100 00 00',
+       gst_no = 'PL5250000000', cs_email = $2,
+       bank_account_name = $3, bank_name = 'Demo Bank Polska',
        bank_branch = 'Warsaw', bank_bsb = null,
        bank_account_number = 'PL00 1000 0000 0000 0000 0000 0000',
        currency_code = 'USD', time_zone = 'Europe/Warsaw',
-       document_terms = $1`,
+       document_terms = $4`,
     [
+      'harbourtelematics.example',
+      'accounts@harbourtelematics.example',
+      DEMO_ACCOUNT.workspaceName,
       [
         'Installation outside Warsaw is charged for travel and accommodation.',
         'A 50% deposit is due before hardware is ordered or installed.',

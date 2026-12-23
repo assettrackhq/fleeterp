@@ -344,12 +344,14 @@ pnpm --filter @fleeterp/web dev:demo        # the same, on the dev server
   compiled to WebAssembly) behind its wire-protocol server and runs the real
   `migrate`, `bootstrap` and `seed` against it. Then it writes the data
   directory out as a ~12 MB archive. The records are the ones `pnpm db:seed`
-  produces. Then `demo/rebrand.ts` moves them from the legacy tenant to FleetERP
-  by Asset Track in Warsaw, in US dollars: names, places, phones, carriers,
-  `TP-` → `AT-` numbering and the company profile. The build fails if any
-  legacy-tenant or Papua New Guinea detail survives. `demoBuild.ts` does the same for
-  the few values the code states (default currency, the tax's name, form
-  examples). The sign-in is `anna.nowak@assettrack.example` / `fleeterp-demo`.
+  produces. Then `demo/rebrand.ts` moves them from the legacy tenant to Harbour
+  Telematics, a fictional tracker and vehicle-camera integrator in Warsaw,
+  using US dollars: names, places, phones, carriers, `TP-` → `HT-` numbering
+  and the company profile. Its customers are the fleets whose vehicles it
+  equips and monitors. The build fails if any legacy-tenant or Papua New Guinea
+  detail survives. `demoBuild.ts` does the same for the few values the code
+  states (default currency, the tax's name, form examples). The sign-in is
+  `morgan.vale@harbourtelematics.example` / `fleeterp-demo`.
 - **the build** — `apps/web/demoBuild.ts` swaps, by resolved path, the
   modules a browser cannot host for the stand-ins in `apps/api/src/demo/shims/`:
   Postgres becomes PGlite, and the logger, the request cache, the queues, file
