@@ -36,7 +36,7 @@ export default defineConfig({
       url: `${browserTest.apiOrigin}/health`,
     },
     {
-      command: `pnpm build && tsx e2e/preview.ts`,
+      command: 'pnpm build && pnpm preview:e2e',
       env: {
         VITE_API_URL: browserTest.apiOrigin,
         WEB_ORIGIN: browserTest.webOrigin,
