@@ -20,7 +20,9 @@ export const CurrencyFieldInput = ({
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-muted-foreground">{currencyCode}</span>
+      <span className="shrink-0 font-mono text-caption text-muted-foreground">
+        {currencyCode}
+      </span>
       <Input
         autoFocus={autoFocus}
         className="text-right tabular-nums"

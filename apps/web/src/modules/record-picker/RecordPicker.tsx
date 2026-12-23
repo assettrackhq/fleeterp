@@ -50,29 +50,32 @@ export const RecordPicker = ({
   return (
     <Command shouldFilter={false}>
       <CommandInput
+        className="h-control min-h-6 text-body"
         onValueChange={setSearch}
         placeholder={placeholder}
         value={search}
       />
-      <CommandList>
+      <CommandList className="max-h-72 p-0">
         {isPending ? (
-          <div className="space-y-1 p-1">
-            <Skeleton className="h-7 w-full" />
-            <Skeleton className="h-7 w-full" />
-            <Skeleton className="h-7 w-2/3" />
+          <div className="space-y-1 p-2">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-2/3" />
           </div>
         ) : (
           <>
-            <CommandEmpty>No matches</CommandEmpty>
+            <CommandEmpty className="px-3">No matches</CommandEmpty>
             {data?.options.map((option) => (
               <CommandItem
                 key={option.id}
                 onSelect={() => onSelect(option)}
                 value={option.id}
               >
-                <span className="flex-1 truncate">{option.label}</span>
+                <span className="flex-1 truncate text-body">
+                  {option.label}
+                </span>
                 {option.hint !== null && (
-                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                  <span className="shrink-0 font-mono text-caption text-muted-foreground">
                     {option.hint}
                   </span>
                 )}
@@ -82,7 +85,7 @@ export const RecordPicker = ({
               </CommandItem>
             ))}
             {data?.hasMore === true && (
-              <p className="px-2 py-1.5 text-xs text-muted-foreground">
+              <p className="px-3 py-2 text-label text-muted-foreground">
                 More results — keep typing to narrow
               </p>
             )}

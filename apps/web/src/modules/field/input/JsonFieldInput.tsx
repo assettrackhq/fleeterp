@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { Textarea } from '@/ui/input/textarea';
 import { useFieldInputKeys } from '../hooks/useFieldInputKeys';
 import type { FieldInputProps } from '../types';
+import { parseJsonFieldDraft } from '../utils/parseJsonFieldDraft';
 
 export const JsonFieldInput = ({
   value,
@@ -18,39 +19,47 @@ export const JsonFieldInput = ({
     value === null || value === undefined ? '' : JSON.stringify(value, null, 2),
   );
   const [isValid, setIsValid] = useState(true);
+  const errorId = useId();
 
   const commit = () => {
-    if (draft.trim() === '') {
-      onChange(null);
-      onCommit(null);
+    const result = parseJsonFieldDraft(draft);
+
+    if (!result.isValid) {
+      setIsValid(false);
       return;
     }
 
-    try {
-      const parsed: unknown = JSON.parse(draft);
-
-      onChange(parsed);
-      setIsValid(true);
-      onCommit(parsed);
-    } catch {
-      setIsValid(false);
-    }
+    onChange(result.value);
+    setIsValid(true);
+    onCommit(result.value);
   };
 
   return (
-    <Textarea
-      autoFocus={autoFocus}
-      className={cn('font-mono text-xs', !isValid && 'border-destructive')}
-      disabled={isReadOnly}
-      onBlur={commit}
-      onChange={(event) => setDraft(event.target.value)}
-      rows={8}
-      value={draft}
-      {...useFieldInputKeys({
-        onCommit: commit,
-        onCancel,
-        requiresModifierToCommit: true,
-      })}
-    />
+    <div className="space-y-1.5">
+      <Textarea
+        aria-describedby={isValid ? undefined : errorId}
+        aria-invalid={!isValid}
+        autoFocus={autoFocus}
+        className={cn(
+          'font-mono text-caption',
+          !isValid && 'border-destructive',
+        )}
+        disabled={isReadOnly}
+        onBlur={commit}
+        onChange={(event) => setDraft(event.target.value)}
+        rows={8}
+        value={draft}
+        {...useFieldInputKeys({
+          onCommit: commit,
+          onCancel,
+          requiresModifierToCommit: true,
+        })}
+      />
+      {!isValid && (
+        <p className="text-label text-destructive" id={errorId} role="alert">
+          Invalid JSON. Check the syntax and try again.
+        </p>
+      )}
+    </div>
   );
 };

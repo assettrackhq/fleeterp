@@ -40,7 +40,9 @@ export const TextFieldInput = ({
 }: FieldInputProps) => (
   <Input
     autoFocus={autoFocus}
-    className={IS_MONOSPACE[field.type] === true ? 'font-mono text-xs' : ''}
+    className={
+      IS_MONOSPACE[field.type] === true ? 'font-mono text-caption' : ''
+    }
     disabled={isReadOnly}
     inputMode={INPUT_MODE[field.type]}
     maxLength={field.type === 'IMEI' ? 15 : undefined}

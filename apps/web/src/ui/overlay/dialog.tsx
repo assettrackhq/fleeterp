@@ -93,7 +93,7 @@ export const DialogContent = ({
           {children}
           {hasClose && (
             <DialogPrimitive.Close
-              className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="absolute right-3 top-3 flex size-control shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:size-11"
               type="button"
             >
               <XIcon className="size-4" />

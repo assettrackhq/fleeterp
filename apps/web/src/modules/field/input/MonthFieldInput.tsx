@@ -83,7 +83,7 @@ export const MonthFieldInput = ({
           >
             <ChevronLeftIcon />
           </Button>
-          <span className="text-sm font-medium tabular-nums">{year}</span>
+          <span className="text-label font-medium tabular-nums">{year}</span>
           <Button
             aria-label="Next year"
             onClick={() => setYear(year + 1)}

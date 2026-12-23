@@ -65,8 +65,8 @@ export const RecordCreateDialog = ({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="flex max-w-2xl flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b border-border px-4 py-3 pr-14">
           <DialogTitle>New {inSentence(object.labelSingular)}</DialogTitle>
           <DialogDescription>
             Fields marked required must be filled before saving.
@@ -75,7 +75,7 @@ export const RecordCreateDialog = ({
 
         <RecordFieldValuesProvider values={values}>
           <form
-            className="grid max-h-[60dvh] grid-cols-1 gap-4 overflow-y-auto py-2 sm:grid-cols-2"
+            className="grid min-h-0 flex-1 grid-cols-1 content-start gap-x-4 gap-y-3 overflow-y-auto px-4 py-4 sm:grid-cols-2"
             id="record-create-form"
             onSubmit={(event) => {
               event.preventDefault();
@@ -91,8 +91,8 @@ export const RecordCreateDialog = ({
                     // One column on a phone, so `full` is the width it already
                     // has; spanning two there would invent a second column.
                     formSpan === 'full'
-                      ? 'space-y-1.5 sm:col-span-2'
-                      : 'space-y-1.5'
+                      ? 'flex flex-col gap-1.5 sm:col-span-2'
+                      : 'flex min-w-0 flex-col gap-1.5'
                   }
                   key={field.id}
                 >
@@ -122,7 +122,7 @@ export const RecordCreateDialog = ({
           </form>
         </RecordFieldValuesProvider>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0 border-t border-border px-4 py-3">
           <Button
             onClick={() => onOpenChange(false)}
             type="button"

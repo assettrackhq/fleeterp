@@ -76,7 +76,7 @@ export const RelationToOneFieldInput = ({
           </Button>
         )}
       </div>
-      <PopoverContent className="w-80 p-0">
+      <PopoverContent className="w-[min(20rem,var(--radix-popover-content-available-width))] p-0">
         <RecordPicker
           objectName={targetObjectName}
           onSelect={(option) => {
