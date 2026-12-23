@@ -13,7 +13,7 @@ export const Toaster = (props: ComponentProps<typeof Sonner>) => (
         toast:
           'group border border-border bg-popover text-popover-foreground rounded-md shadow-md',
         description: 'text-muted-foreground',
-        actionButton: 'bg-primary text-primary-foreground',
+        actionButton: 'bg-accent text-accent-foreground',
         cancelButton: 'bg-muted text-muted-foreground',
         error: 'text-tone-danger',
         success: 'text-tone-active',

@@ -25,8 +25,20 @@ describe('Routly design tokens', () => {
     expect(dark).toContain('--muted-foreground: oklch(0.716 0 0)');
   });
 
+  it('registers fluid type and spacing tokens as Tailwind utilities', () => {
+    const registered = theme.split('@theme {')[1]?.split('}')[0];
+    expect(registered).toContain('--text-title:');
+    expect(registered).toContain('--text-field:');
+    expect(registered).toContain('--spacing-control:');
+    expect(registered).toContain('--spacing-menu:');
+  });
+
   it('keeps the primary action distinct from the brand accent', () => {
-    expect(theme).toContain('--primary: hsl(var(--accent))');
+    expect(index).toContain('--color-accent: hsl(var(--accent))');
+    expect(index).toContain(
+      '--color-accent-foreground: hsl(var(--accent-foreground))',
+    );
+    expect(theme).toContain('--primary: var(--foreground)');
     expect(theme).not.toContain('--primary-accent:');
     expect(theme).toContain('--ring: hsl(var(--accent))');
     expect(theme).toContain('--sidebar-accent: var(--muted)');

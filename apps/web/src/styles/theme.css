@@ -4,47 +4,7 @@
  * status colours stay in status-tokens.css and travel over the wire as tones.
  */
 
-:root {
-  color-scheme: light;
-
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.176 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.176 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.239 0 0);
-
-  /* The accent owns links, selection and focus. Primary actions stay neutral. */
-  --accent: 24 95% 53%; /* orange */
-  --accent-foreground: 0 0% 98%;
-  --primary: hsl(var(--accent));
-  --primary-foreground: hsl(var(--accent-foreground));
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.239 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-
-  --destructive: oklch(0.58 0.21 25.9588);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: hsl(var(--accent));
-
-  --chart-1: oklch(0.865 0.127 181.071); /* prism teal */
-  --chart-2: hsl(var(--accent));
-  --chart-3: hsl(263 70% 50%, 0.18); /* violet */
-  --chart-4: hsl(199 89% 48%, 0.15); /* blue */
-  --chart-5: oklch(0.712 0.194 13.428); /* yellow */
-
-  --sidebar: oklch(0.97 0 0);
-  --sidebar-foreground: oklch(0.239 0 0);
-  --sidebar-primary: hsl(var(--accent));
-  --sidebar-primary-foreground: hsl(var(--accent-foreground));
-  --sidebar-accent: var(--muted);
-  --sidebar-accent-foreground: oklch(0.176 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: var(--ring);
-
+@theme {
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
@@ -52,10 +12,6 @@
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
-
-  --spacing: 0.25rem;
-  --radius: 0.5rem;
-  --tracking-normal: 0rem;
 
   /* Routly's fluid type scale: minimum, viewport interpolation, maximum. */
   --text-micro: 0.625rem; /* 10px at both ends, tabular monospaced stats */
@@ -87,6 +43,52 @@
   --spacing-head: calc(4 * var(--spacing) + 1.25em); /* text-xs header */
   --spacing-control: calc(0.3125rem + 5 * var(--spacing)); /* 31.25 px */
   --spacing-menu: calc(0.875rem + 6 * var(--spacing)); /* 32 px */
+}
+
+:root {
+  color-scheme: light;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.176 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.176 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.239 0 0);
+
+  /* The accent owns links, selection and focus. Primary actions stay neutral. */
+  --accent: 20 90% 40%; /* orange */
+  --accent-foreground: 0 0% 98%;
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.239 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+
+  --destructive: oklch(0.58 0.21 25.9588);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: hsl(var(--accent));
+
+  --chart-1: oklch(0.865 0.127 181.071); /* prism teal */
+  --chart-2: hsl(var(--accent));
+  --chart-3: hsl(263 70% 50%, 0.18); /* violet */
+  --chart-4: hsl(199 89% 48%, 0.15); /* blue */
+  --chart-5: oklch(0.712 0.194 13.428); /* yellow */
+
+  --sidebar: oklch(0.97 0 0);
+  --sidebar-foreground: oklch(0.239 0 0);
+  --sidebar-primary: hsl(var(--accent));
+  --sidebar-primary-foreground: hsl(var(--accent-foreground));
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: oklch(0.176 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: var(--ring);
+
+  --spacing: 0.25rem;
+  --radius: 0.5rem;
+  --tracking-normal: 0rem;
 
   /* FleetERP's flat surfaces use borders rather than decoration or elevation. */
   --shadow-2xs: 0 1px 0 0 oklch(0 0 0 / 0);
@@ -107,6 +109,7 @@
   --card-foreground: oklch(0.95 0 0);
   --popover: oklch(0.186 0 0);
   --popover-foreground: oklch(0.95 0 0);
+  --accent-foreground: 240 6% 10%;
   --primary: oklch(0.985 0 0);
   --primary-foreground: oklch(0.15 0 0);
   --secondary: oklch(0.274 0 0);
@@ -141,7 +144,7 @@
   --sidebar-border: oklch(0.922 0 0);
 }
 
-/* Graphite primary actions retain AA contrast with their foreground. */
+/* Accent pairs retain AA contrast for small text and links. */
 [data-accent='graphite'] {
   --accent: 240 5.9% 10%;
 }
@@ -149,25 +152,25 @@
   --accent: 142 72% 29%;
 }
 [data-accent='blue'] {
-  --accent: 199 89% 48%;
+  --accent: 210 100% 30%;
 }
 [data-accent='teal'] {
-  --accent: 172 66% 50%;
+  --accent: 173 80% 26%;
 }
 [data-accent='cyan'] {
-  --accent: 188 86% 53%;
+  --accent: 191 91% 26%;
 }
 [data-accent='orange'] {
-  --accent: 24 95% 53%;
+  --accent: 20 90% 40%; /* orange */
 }
 [data-accent='rose'] {
-  --accent: 346 77% 50%;
+  --accent: 347 77% 40%;
 }
 [data-accent='violet'] {
   --accent: 263 70% 50%;
 }
 [data-accent='magenta'] {
-  --accent: 347 77% 50%;
+  --accent: 330 80% 40%;
 }
 
 .dark[data-accent='graphite'] {
@@ -192,10 +195,10 @@
   --accent: 350 89% 60%;
 }
 .dark[data-accent='violet'] {
-  --accent: 263 70% 58%;
+  --accent: 263 70% 66%;
 }
 .dark[data-accent='magenta'] {
-  --accent: 340 82% 52%;
+  --accent: 340 82% 58%;
 }
 
 /* The swatch's own data-accent shows the colour it will select. */
