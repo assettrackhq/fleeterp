@@ -193,7 +193,7 @@ export const remove = async (
 
     if (rules?.beforeDelete !== undefined) {
       for (const row of current) {
-        await rules.beforeDelete({ object, current: row, context });
+        await rules.beforeDelete({ tx, object, current: row, context });
       }
     }
 

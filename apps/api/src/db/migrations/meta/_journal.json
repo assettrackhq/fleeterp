@@ -246,6 +246,13 @@
       "when": 1798055785361,
       "tag": "0034_open_starfox",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798056562371,
+      "tag": "0035_colossal_wolfpack",
+      "breakpoints": true
     }
   ]
 }
