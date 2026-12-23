@@ -9,12 +9,15 @@ import { postInvoice } from '#/modules/sales/invoicePosting';
 import { updateDocumentSettings } from '#/modules/workspace/documentSettingsService';
 import { upsertEmailAccount } from '#/modules/workspace/profileService';
 import {
+  makeAsset,
+  makeAssetName,
   makeCustomer,
   makeInvoice,
   makeJobForm,
   makeLine,
   makeProduct,
   makeQuotation,
+  makeSimCard,
 } from '../helpers/fixtures';
 import { pdfText } from '../helpers/pdfText';
 import {
@@ -168,6 +171,70 @@ describe('printed documents', () => {
     expect(text).toContain('JOB FORM');
     expect(text).toContain('Toyota Hilux');
     expect(text).toContain('Client signature');
+  });
+
+  it('prints every installation device and its identity details', async () => {
+    const form = await makeJobForm(context, {
+      customerId,
+      vehicleNo: 'MULTI 82',
+    });
+    const assetNameId = String((await makeAssetName(context)).id);
+    const firstAssetId = String(
+      (
+        await makeAsset(context, {
+          assetNameId,
+          status: 'idle',
+          serialNumber: 'MULTI-PRINT-1',
+          imei: '123456789012345',
+        })
+      ).id,
+    );
+    const secondAssetId = String(
+      (
+        await makeAsset(context, {
+          assetNameId,
+          status: 'idle',
+          serialNumber: 'MULTI-PRINT-2',
+          imei: '543210987654321',
+        })
+      ).id,
+    );
+    const sim = await makeSimCard(context, {
+      serialNumber: 'SIM-MULTI-PRINT-2',
+      iccid: '55555555555',
+    });
+    await create(context, {
+      objectName: 'job-form-devices',
+      values: {
+        jobFormId: String(form.id),
+        deviceAction: 'install',
+        newAssetId: firstAssetId,
+        vehiclePosition: 'Dashboard behind radio',
+      },
+    });
+    await create(context, {
+      objectName: 'job-form-devices',
+      values: {
+        jobFormId: String(form.id),
+        deviceAction: 'replace',
+        oldAssetId: firstAssetId,
+        newAssetId: secondAssetId,
+        simCardId: sim.id,
+        vehiclePosition: 'Under passenger seat',
+      },
+    });
+    const text = pdfText(
+      (await printRecord(context, 'job-forms', String(form.id))).bytes,
+    );
+    expect(text).toContain('Installed devices (2)');
+    expect(text).toContain('MULTI-PRINT-1');
+    expect(text).toContain('123456789012345');
+    expect(text).toContain('Dashboard behind radio');
+    expect(text).toContain('MULTI-PRINT-2');
+    expect(text).toContain('543210987654321');
+    expect(text).toContain('55555555555');
+    expect(text).toContain('Under passenger seat');
+    expect(text).toContain('TP-A000001 -> TP-A000002');
   });
 
   it('has no printed form of an object that is not a document', async () => {

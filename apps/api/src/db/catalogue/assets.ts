@@ -38,6 +38,7 @@ export const assetObjects: SeedObject[] = [
         isSearchable: true,
       },
       { name: 'installedAt', label: 'Install date', type: 'DATE' },
+      { name: 'vehiclePosition', label: 'Position in vehicle', type: 'TEXT' },
       { name: 'lastServiceAt', label: 'Last service', type: 'DATE' },
       {
         ...lookupRelation(
@@ -106,6 +107,7 @@ export const assetObjects: SeedObject[] = [
       'customerDivisionId',
       'vehicleRefName',
       'installedAt',
+      'vehiclePosition',
       'lastServiceAt',
       'assetNameId',
       'serialNumber',

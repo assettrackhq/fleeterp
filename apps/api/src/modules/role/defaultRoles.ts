@@ -64,7 +64,13 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     // Legacy: job-form.export and sim-card-on-asset.export.
     permissions: ['jobForm.changeStatus', 'jobForm.print', 'record.export'],
     recordActions: READ,
-    objects: grant(EDIT, ...CUSTOMERS, ...withLines('quotations'), 'job-forms'),
+    objects: grant(
+      EDIT,
+      ...CUSTOMERS,
+      ...withLines('quotations'),
+      'job-forms',
+      'job-form-devices',
+    ),
   },
   {
     key: 'adminBilling',
@@ -145,7 +151,13 @@ export const DEFAULT_ROLES: DefaultRole[] = [
         'task-types',
         ...SIM_CARDS,
       ),
-      ...grant(['read', 'update'], 'customers', 'assets', 'job-forms'),
+      ...grant(
+        ['read', 'update'],
+        'customers',
+        'assets',
+        'job-forms',
+        'job-form-devices',
+      ),
     },
   },
   {
@@ -155,8 +167,15 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     permissions: ['jobForm.print'],
     recordActions: [],
     objects: {
-      ...grant(READ, ...CUSTOMERS, 'assets', ...ASSET_LOOKUPS, 'task-types'),
-      ...grant(EDIT, 'job-forms'),
+      ...grant(
+        READ,
+        ...CUSTOMERS,
+        'assets',
+        ...ASSET_LOOKUPS,
+        'task-types',
+        'sim-cards',
+      ),
+      ...grant(EDIT, 'job-forms', 'job-form-devices'),
     },
   },
 ];

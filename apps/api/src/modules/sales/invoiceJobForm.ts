@@ -10,6 +10,10 @@ import { taskType } from '#/db/schema/taskType';
 import { requirePermission } from '#/metadata/recordGuards';
 import type { Tx } from '#/metadata/recordNumbering';
 import type { WriteContext } from '#/metadata/recordRules';
+import {
+  jobDeviceDescription,
+  loadJobDevices,
+} from '#/modules/job-form/devices';
 import { multiply } from './money';
 import { contractRates, levelPrices, lineLevel, priceFor } from './pricing';
 import { type RaisedInvoice, raiseInvoice } from './raiseInvoice';
@@ -126,9 +130,15 @@ export const invoiceJobForm = async (
       workspaceId,
       form.taskTypeId,
     );
-    const assetId = form.newAssetId ?? form.oldAssetId;
+    const devices = await loadJobDevices(tx, workspaceId, jobFormId);
+    const installed = devices.filter(
+      (device) =>
+        device.deviceAction !== 'remove' && device.newAssetId !== null,
+    );
+    const assetId =
+      installed[0]?.newAssetId ?? form.newAssetId ?? form.oldAssetId;
     const [fittedAsset] =
-      assetId === null
+      assetId === null || installed.length > 0
         ? []
         : await tx
             .select({ assetTypeId: asset.assetTypeId })
@@ -150,6 +160,10 @@ export const invoiceJobForm = async (
     });
     const amount = unitPrice === null ? null : multiply(unitPrice, 1);
     const vehicle = form.vehicleNo ?? form.recordNumber;
+    const fittedAssetTypeId =
+      installed[0]?.newAssetTypeId ?? fittedAsset?.assetTypeId ?? null;
+    const deviceList = installed.map(jobDeviceDescription).join('\n');
+    const description = `${service.name} — ${vehicle}`;
 
     return raiseInvoice(tx, context, {
       invoiceDate: new Date(),
@@ -165,8 +179,11 @@ export const invoiceJobForm = async (
         {
           position: 0,
           productId: service.id,
-          description: `${service.name} — ${vehicle}`,
-          assetTypeId: fittedAsset?.assetTypeId ?? null,
+          description:
+            deviceList === ''
+              ? description
+              : `${description}\nInstalled devices:\n${deviceList}`,
+          assetTypeId: fittedAssetTypeId,
           priceLevelId,
           unitPrice,
           uom: service.uom,

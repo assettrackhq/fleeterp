@@ -253,6 +253,13 @@
       "when": 1798056562371,
       "tag": "0035_colossal_wolfpack",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798061845664,
+      "tag": "0036_rare_lorna_dane",
+      "breakpoints": true
     }
   ]
 }

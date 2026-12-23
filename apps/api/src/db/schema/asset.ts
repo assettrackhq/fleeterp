@@ -41,6 +41,8 @@ export const asset = pgTable(
     // What the device is fitted to, as the customer refers to it: a plate, a
     // vessel name, a plant number. The first column a dispatcher looks at.
     vehicleRefName: text(),
+    // Where in this vehicle the device is fitted, as opposed to its depot.
+    vehiclePosition: text(),
     assetLocationId: uuid().references(() => assetLocation.id, {
       onDelete: 'set null',
     }),

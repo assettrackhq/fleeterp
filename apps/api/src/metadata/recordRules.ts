@@ -1,3 +1,4 @@
+import { jobFormDeviceRules } from '#/modules/job-form/deviceRules';
 import { jobFormRules } from '#/modules/job-form/rules';
 import { salesRules } from '#/modules/sales/rules';
 import {
@@ -77,6 +78,7 @@ export type RecordRules = {
  */
 const RULES: Record<string, RecordRules> = {
   'job-forms': jobFormRules,
+  'job-form-devices': jobFormDeviceRules,
   'sim-card-receives': simCardReceiveRules,
   'sim-card-activations': simCardActivationRules,
   'sim-card-deactivations': simCardDeactivationRules,
