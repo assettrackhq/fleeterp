@@ -89,14 +89,19 @@ function checkSubject(subject, { draftsAllowed }) {
   return problems;
 }
 
-function check(raw, { files, draftsAllowed, automatedAllowed = true }) {
-  const message = raw
-    .replace(/\r\n/g, '\n')
-    .split(/^# -+ >8 -+$/m)[0]
-    .split('\n')
-    .filter((line) => !line.startsWith('#'))
-    .join('\n')
-    .trim();
+function check(
+  raw,
+  { files, draftsAllowed, automatedAllowed = true, stripComments = true },
+) {
+  let message = raw.replace(/\r\n/g, '\n');
+  if (stripComments) {
+    message = message
+      .split(/^# -+ >8 -+$/m)[0]
+      .split('\n')
+      .filter((line) => !line.startsWith('#'))
+      .join('\n');
+  }
+  message = message.trim();
   const lines = message.split('\n');
   const subject = lines[0] ?? '';
   if (automatedAllowed && AUTOMATED_COMMIT.test(subject)) return [];
@@ -146,11 +151,13 @@ function isSizeExempt(file) {
 }
 
 function countChangedLines(range) {
-  return git('diff', '--numstat', '--no-renames', range)
-    .split('\n')
+  return git('diff', '--numstat', '--no-renames', '-z', range)
+    .split('\0')
     .reduce((total, line) => {
-      const [added, deleted, file] = line.split('\t');
-      if (!file || isSizeExempt(file)) return total;
+      const columns = /^(\d+|-)\t(\d+|-)\t([\s\S]+)$/.exec(line);
+      if (!columns) return total;
+      const [, added, deleted, file] = columns;
+      if (isSizeExempt(file)) return total;
       // Binary files have dashes instead of line counts.
       return total + (Number(added) || 0) + (Number(deleted) || 0);
     }, 0);
@@ -172,8 +179,8 @@ if (mode === '--range') {
     const subject = git('show', '-s', '--format=%s', sha).trim();
     const files = AUTOMATED_COMMIT.test(subject)
       ? []
-      : git('diff-tree', '--no-commit-id', '--name-only', '-r', sha)
-          .split('\n')
+      : git('diff-tree', '--no-commit-id', '--name-only', '-r', '-z', sha)
+          .split('\0')
           .filter(Boolean);
     const problems = check(git('show', '-s', '--format=%B', sha), {
       files,
@@ -189,8 +196,8 @@ if (mode === '--range') {
   const title = process.env.PR_TITLE ?? '';
   // biome-ignore lint/suspicious/noUndeclaredEnvVars: direct CI input
   const body = process.env.PR_BODY ?? '';
-  const files = git('diff', '--name-only', '--no-renames', arg)
-    .split('\n')
+  const files = git('diff', '--name-only', '--no-renames', '-z', arg)
+    .split('\0')
     .filter(Boolean);
   failed = report(
     'pull request',
@@ -198,6 +205,7 @@ if (mode === '--range') {
       files,
       draftsAllowed: false,
       automatedAllowed: false,
+      stripComments: false,
     }),
   );
   const changedLines = countChangedLines(arg);
@@ -207,8 +215,8 @@ if (mode === '--range') {
     );
   }
 } else if (mode) {
-  const files = git('diff', '--cached', '--name-only')
-    .split('\n')
+  const files = git('diff', '--cached', '--name-only', '-z')
+    .split('\0')
     .filter(Boolean);
   failed = report(
     'commit message',

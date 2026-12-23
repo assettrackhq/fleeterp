@@ -210,6 +210,11 @@ test('accepts a pull request that follows the commit rules', () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+test('accepts a pull request title that starts with a hash', () => {
+  const result = validatePr('#Check pull request metadata', prBody);
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('refuses an invalid pull request title', () => {
   const result = validatePr(`Add ${'a'.repeat(69)}`, prBody, {
     'README.md': 'Documentation.\n',
@@ -218,10 +223,26 @@ test('refuses an invalid pull request title', () => {
   assert.match(result.stderr, /pull request:[\s\S]*at most 72/);
 });
 
+test('checks ticket rules for a title that starts with a hash', () => {
+  const result = validatePr('#42 Check pull request metadata', prBody);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /pull request:[\s\S]*no ticket number/);
+});
+
 test('refuses a code pull request without check results', () => {
   const result = validatePr(
     'Check pull request metadata',
     'Explain why the squash commit needs the same rules.',
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Checked: trailer/);
+});
+
+test('checks pull requests with non-ASCII code paths for check results', () => {
+  const result = validatePr(
+    'Check pull request metadata',
+    'Explain why the squash commit needs the same rules.',
+    { 'apps/web/src/café.mjs': 'export {};\n' },
   );
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Checked: trailer/);
@@ -252,6 +273,16 @@ test('excludes generated files and the lockfile from the size', () => {
     'apps/web/src/routeTree.gen.ts': contents,
     'apps/api/src/db/migrations/0036_generated.sql': contents,
     'pnpm-lock.yaml': contents,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stderr, /Large pull request/);
+});
+
+test('excludes non-ASCII generated and migration paths from the size', () => {
+  const contents = 'line\n'.repeat(1501);
+  const result = validatePr('Check pull request metadata', prBody, {
+    'apps/web/src/café.gen.ts': contents,
+    'apps/api/src/db/migrations/0036_café.sql': contents,
   });
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(result.stderr, /Large pull request/);
