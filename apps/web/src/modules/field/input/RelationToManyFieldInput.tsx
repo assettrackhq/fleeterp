@@ -43,13 +43,18 @@ export const RelationToManyFieldInput = ({
       : { fieldName: relationScope.targetFieldName, value: scopeValue };
 
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex min-h-control flex-wrap items-center gap-1">
       {chips.map((chip) => (
-        <Badge className="gap-1" key={chip.id} variant="outline">
+        <Badge
+          className="min-w-0 max-w-full gap-1 px-2 py-1"
+          key={chip.id}
+          variant="outline"
+        >
           <span className="truncate">{chip.label}</span>
           {!isReadOnly && (
             <button
               aria-label={`Remove ${chip.label}`}
+              className="flex size-4 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
               onClick={() => {
                 const remaining = chips.filter((item) => item.id !== chip.id);
 
@@ -69,7 +74,7 @@ export const RelationToManyFieldInput = ({
             <PlusIcon />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-80 p-0">
+        <PopoverContent className="w-[min(20rem,var(--radix-popover-content-available-width))] p-0">
           <RecordPicker
             objectName={targetObjectName}
             onSelect={(option) => {

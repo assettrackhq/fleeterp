@@ -38,19 +38,20 @@ export const DeleteRecordsDialog = ({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
+      <DialogContent className="flex max-w-md flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b border-border px-4 py-3 pr-14">
           <DialogTitle>
             Delete {recordIds.length} {inSentence(objectLabel)}?
           </DialogTitle>
-          <DialogDescription>
-            The {recordIds.length === 1 ? 'record stays' : 'records stay'} in
-            the database and disappears from every list. Documents that already
-            reference {recordIds.length === 1 ? 'it' : 'them'} keep working.
-          </DialogDescription>
         </DialogHeader>
 
-        <DialogFooter>
+        <DialogDescription className="px-4 py-4">
+          The {recordIds.length === 1 ? 'record stays' : 'records stay'} in the
+          database and disappears from every list. Documents that already
+          reference {recordIds.length === 1 ? 'it' : 'them'} keep working.
+        </DialogDescription>
+
+        <DialogFooter className="shrink-0 border-t border-border px-4 py-3">
           <Button
             onClick={() => onOpenChange(false)}
             type="button"

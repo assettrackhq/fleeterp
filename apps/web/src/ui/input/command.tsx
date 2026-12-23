@@ -37,7 +37,7 @@ export const CommandInput = ({
     <SearchIcon className="size-4 shrink-0 opacity-50" />
     <CommandPrimitive.Input
       className={cn(
-        'h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground disabled:opacity-50 md:text-sm',
+        'h-10 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground disabled:opacity-50 md:text-field',
         className,
       )}
       {...props}
@@ -51,7 +51,7 @@ export const CommandList = ({
   ...props
 }: ComponentProps<typeof CommandPrimitive.List>) => (
   <CommandPrimitive.List
-    className={cn('max-h-72 overflow-y-auto overflow-x-hidden p-1', className)}
+    className={cn('max-h-72 overflow-y-auto overflow-x-hidden p-2', className)}
     {...props}
   />
 );
@@ -61,7 +61,10 @@ export const CommandEmpty = ({
   ...props
 }: ComponentProps<typeof CommandPrimitive.Empty>) => (
   <CommandPrimitive.Empty
-    className={cn('py-6 text-center text-sm text-muted-foreground', className)}
+    className={cn(
+      'px-3 py-6 text-center text-body text-muted-foreground',
+      className,
+    )}
     {...props}
   />
 );
@@ -72,7 +75,7 @@ export const CommandGroup = ({
 }: ComponentProps<typeof CommandPrimitive.Group>) => (
   <CommandPrimitive.Group
     className={cn(
-      'overflow-hidden [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground',
+      'overflow-hidden [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-label [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground',
       className,
     )}
     {...props}
@@ -85,7 +88,7 @@ export const CommandItem = ({
 }: ComponentProps<typeof CommandPrimitive.Item>) => (
   <CommandPrimitive.Item
     className={cn(
-      'relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none',
+      'relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
       'data-[selected=true]:bg-muted data-[selected=true]:text-foreground',
       'data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50',
       className,

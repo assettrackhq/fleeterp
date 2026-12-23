@@ -40,8 +40,8 @@ export const EmailDocumentDialog = ({
 
   return (
     <Dialog onOpenChange={onOpenChange} open>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="flex flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b border-border px-4 py-3 pr-14">
           <DialogTitle>E-mail the document</DialogTitle>
           <DialogDescription>
             The PDF is attached and sent from the workspace's account for this
@@ -50,7 +50,7 @@ export const EmailDocumentDialog = ({
         </DialogHeader>
 
         <form
-          className="space-y-1.5"
+          className="space-y-1.5 px-4 py-4"
           id={FORM_ID}
           onSubmit={(event) => {
             event.preventDefault();
@@ -71,7 +71,7 @@ export const EmailDocumentDialog = ({
           />
         </form>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0 border-t border-border px-4 py-3">
           <Button
             onClick={() => onOpenChange(false)}
             type="button"

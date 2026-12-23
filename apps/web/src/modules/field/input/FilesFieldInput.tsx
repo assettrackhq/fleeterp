@@ -22,10 +22,10 @@ export const FilesFieldInput = ({
   const files = asFiles(value);
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
       {files.map((file) => (
         <div
-          className="flex items-center gap-2 rounded-md border border-border px-2 py-1 text-sm"
+          className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-body"
           key={file.id}
         >
           <PaperclipIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -37,7 +37,7 @@ export const FilesFieldInput = ({
           >
             {file.name}
           </a>
-          <span className="shrink-0 text-xs text-muted-foreground">
+          <span className="shrink-0 text-caption text-muted-foreground">
             {formatFileSize(file.sizeBytes)}
           </span>
           {!isReadOnly && (
@@ -58,7 +58,7 @@ export const FilesFieldInput = ({
         </div>
       ))}
       {files.length === 0 && (
-        <p className="text-sm text-muted-foreground">No files</p>
+        <p className="text-body text-muted-foreground">No files</p>
       )}
 
       {!isReadOnly && (
