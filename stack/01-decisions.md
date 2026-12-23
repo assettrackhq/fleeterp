@@ -3,6 +3,39 @@
 Each entry: what was chosen, why, and what was rejected. Written so that a year
 from now the reasoning survives even if the conclusion does not.
 
+## How to use this log
+
+Read this log before changing architecture, product scope, product identity or
+development conventions. Add an entry when the principal settles a decision;
+record its status, date, approver, reason and rejected alternatives in at most
+15 lines. Never delete a changed decision: mark it **Replaced by D…** and keep
+its history. If a business question is unanswered, open an issue with the
+question instead of guessing an answer.
+
+## Index
+
+| Number | Decision | Status |
+| --- | --- | --- |
+| D1 | Metadata-driven record engine, not hand-built CRUD screens | Active |
+| D2 | An explicit escape hatch for bespoke screens | Active |
+| D3 | REST-ish RPC with oRPC, not GraphQL | Active |
+| D4 | Vite SPA and a separate API, not TanStack Start | Active |
+| D5 | TanStack Router for routing and list state | Active |
+| D6 | TanStack Query as the only server-state store | Active |
+| D7 | Tailwind 4 and shadcn/ui, not a component dependency | Active |
+| D8 | Semantic status tokens, never CSS classes over the wire | Active |
+| D9 | Drizzle, not Prisma or TypeORM | Active |
+| D10 | Fixed tables and a metadata catalogue, not runtime DDL | Active |
+| D11 | Better Auth for identity, workspaces and roles | Active |
+| D12 | One zod schema per concept, shared both ways | Active |
+| D13 | TypeScript 7, the native compiler | Active |
+| D14 | pnpm and Turborepo, not Nx | Active |
+| D15 | FleetERP is a standalone add-on for integrators | Active |
+| D16 | Routly code and design may be reused | Active |
+| D17 | The FleetERP name, logo and public demo stay | Active |
+| D18 | Interface translation is postponed | Active |
+| D19 | Development follows the rules established in #5 | Active |
+
 ---
 
 ## D1 — Metadata-driven record engine, not 20 hand-built CRUD screens
@@ -259,6 +292,81 @@ graph, caching, parallelism — with a config file you can read in one screen.
 
 ---
 
+## D15 — FleetERP is a standalone add-on for integrators
+
+**Status.** Accepted 2026-12-23 by the principal.
+
+**Decision.** FleetERP is a standalone add-on for tracking integrators. Direct
+integration with other products is not planned.
+
+**Why.** This keeps a clear product boundary around the integrator's ERP
+workflows rather than coupling FleetERP to another product.
+
+**Rejected.** Direct product integrations and making FleetERP dependent on
+another product to provide its ERP workflows. This replaces the deferred
+Wialon integration recorded below.
+
+---
+
+## D16 — Routly code and design may be reused
+
+**Status.** Accepted 2026-12-23 by the principal.
+
+**Decision.** Code and design from the public Routly repository may be reused
+under the rules in #3 and #4, adapted to FleetERP.
+
+**Why.** Reusing suitable existing work avoids solving the same implementation
+and interface problems again.
+
+**Rejected.** A shared package or local-checkout dependency, and copying code
+that the change does not need.
+
+---
+
+## D17 — The FleetERP name, logo and public demo stay
+
+**Status.** Accepted 2026-12-23 by the principal.
+
+**Decision.** Keep the FleetERP name and logo, and keep the public demo.
+
+**Why.** The standalone product retains its established identity and public
+demonstration.
+
+**Rejected.** Renaming or rebranding FleetERP, replacing its logo, or removing
+the public demo.
+
+---
+
+## D18 — Interface translation is postponed
+
+**Status.** Accepted 2026-12-23 by the principal.
+
+**Decision.** Keep the interface in English for now and postpone translation.
+
+**Why.** FleetERP currently operates in English in PNG; an unused translation
+pipeline is not worth its maintenance cost.
+
+**Rejected.** Building and maintaining interface translations now. This does
+not rule out translation when there is a concrete need.
+
+---
+
+## D19 — Development follows the rules established in #5
+
+**Status.** Accepted 2026-12-23 by the principal.
+
+**Decision.** Keep one development ruleset in `AGENTS.md`, linked from
+`CONTRIBUTING.md`; use plain commit sentences, a 350-line source-file limit,
+and release-time changelogs. FleetERP retains its existing architecture.
+
+**Why.** One Routly-aligned ruleset avoids contradictions without replacing
+FleetERP's metadata engine, oRPC, workspace scoping or integer money rules.
+
+**Rejected.** Conflicting rules across documents, commit-prefix requirements,
+per-pull-request changelog edits and adopting Routly's architecture wholesale.
+
+---
+
 ## Deferred, deliberately
 
 | Thing | Why not now |
@@ -267,4 +375,4 @@ graph, caching, parallelism — with a config file you can read in one screen.
 | Realtime / subscriptions | Twenty has SSE for live record updates. Add when two users actually collide; a 30s `staleTime` covers dispatch work today. |
 | Offline / PWA | Real requirement for field technicians on PNG connectivity, but it shapes the whole data layer. Design it as a project, not as a checkbox. |
 | Kanban + calendar views | The `View.type` enum reserves `BOARD` and `CALENDAR` from day one; only `TABLE` is implemented first. |
-| Wialon integration | The parent directory says `Wialon-apps` and the business is GPS tracking, so an integration is likely. `apps/api/src/modules/` is where it lands — as its own module, not as fields on `asset`. |
+| Wialon integration — **Replaced by D15** | The parent directory says `Wialon-apps` and the business is GPS tracking, so an integration is likely. `apps/api/src/modules/` is where it lands — as its own module, not as fields on `asset`. D15 replaces this expectation: direct integration with other products is not planned. |
