@@ -7,8 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "preview:e2e": "tsx e2e/preview.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "dev:demo": "vite --mode demo",
     "build:demo": "vite build --mode demo"
   },
@@ -39,6 +41,7 @@
   "devDependencies": {
     "@fleeterp/api": "workspace:*",
     "@orpc/server": "^1.17.4",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query-devtools": "^5.108.9",
     "@tanstack/react-router-devtools": "^1.167.5",
@@ -47,7 +50,9 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "postgres": "^4.3.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

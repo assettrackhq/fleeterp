@@ -182,11 +182,12 @@ you the snapshot changed, not that anything is wrong.
 
 ## CI
 
-GitHub Actions run five jobs in `.github/workflows/ci.yml`:
+GitHub Actions run six jobs in `.github/workflows/ci.yml`, with browser tests
+after the three build gates:
 
 ```
 lint ───────┐
-test ───────┼─ build
+test ───────┼─ build ─ e2e
 migrations ─┘
 commits     (independent)
 ```
@@ -212,9 +213,10 @@ permissions and no secrets.
 - `migrations` — see below.
 - `build` — both apps, then both Docker images, so a Dockerfile that no longer
   builds fails the change that broke it rather than the next deploy.
-
-E2E (Playwright against the built app and a migrated database) joins after
-`build` once there is a suite to run; there is none yet.
+- `e2e` — Playwright workflows against the built web app, the real API and a
+  seeded Postgres service. Its setup recreates only `fleeterp_e2e_test` and
+  refuses a database whose name does not end in `_test`. Browser sessions
+  exercise the real sign-in screen and its mandatory TOTP verification.
 
 ### Release notes
 

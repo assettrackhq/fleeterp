@@ -129,6 +129,21 @@ Run `pnpm db:cleanup` when a worktree is no longer needed. It drops only the
 two databases derived from that worktree's path, on the configured Postgres
 server. It never drops an explicit `DATABASE_URL` or `TEST_DATABASE_URL`.
 
+Browser workflows use Playwright against the built web app, the real API and a
+seeded Postgres database. Install Chromium once, then run the suite with Docker
+Postgres and Redis available:
+
+```bash
+pnpm --filter @fleeterp/web exec playwright install chromium
+pnpm --filter @fleeterp/web test:e2e
+```
+
+Setup recreates `fleeterp_e2e_test` on each run; `E2E_DATABASE_URL` can select a
+different database, whose name must end in `_test`. The API and web preview use
+ports 3100 and 5274, overridable with `E2E_API_PORT` and `E2E_WEB_PORT`.
+The administrator's test authenticator is enrolled through Better Auth before
+the real sign-in screen verifies its TOTP code.
+
 ## Opening the pull request
 
 - Follow the

@@ -14,5 +14,9 @@ routeTree.gen.ts
 # Database dumps: customer data, never committed.
 backups/
 
+# Playwright browser-test output.
+playwright-report/
+test-results/
+
 # The public demo's database snapshot, built by `pnpm demo:snapshot`.
 .demo/
