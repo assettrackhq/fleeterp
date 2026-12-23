@@ -1,38 +1,49 @@
 name: Bug report
-description: Something in FleetERP does not work as it should.
+description: Report one reproducible FleetERP defect with enough evidence to fix it.
 labels: ['bug']
 body:
   - type: markdown
     attributes:
       value: |
-        Security problems go through private reporting, not here: see SECURITY.md.
-  - type: textarea
-    id: what-happened
-    attributes:
-      label: What happened
-      description: What you did, what you expected, and what happened instead.
-    validations:
-      required: true
+        **Security vulnerabilities:** use the private channel in [SECURITY.md](https://github.com/assettrackhq/fleeterp/blob/main/SECURITY.md), not this public form.
+
+        **Do not post customer data, personal data, credentials, secrets or private URLs.** Use synthetic data and redact logs before submitting.
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
+      description: Give numbered steps from a known starting state, including the workspace role, record state and test data needed. Use synthetic or redacted values.
       placeholder: |
-        1. Open Invoices
-        2. …
+        1. Sign in as ... (role) in a workspace with ... .
+        2. Create a ... with ... .
+        3. Open ... and select ... .
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should happen at each relevant step, including data changes and user-visible feedback?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happens instead? Include the exact error text and any incorrect data or state, with private values redacted.
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Version
-      description: The release tag or commit you run (`git describe --tags --always`).
+      description: The release tag or commit you tested (`git describe --tags --always`).
     validations:
       required: true
   - type: dropdown
     id: where
     attributes:
-      label: Where does it run
+      label: Where does it run?
       options:
         - Docker Compose (docker/)
         - Development setup (pnpm dev)
@@ -43,6 +54,6 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Logs
-      description: The relevant lines from `docker compose logs api worker`, or the browser console. Remove anything private.
+      label: Relevant logs
+      description: Optional sanitized lines from `docker compose logs api worker` or the browser console. Remove customer data, personal data, tokens, cookies and other secrets.
       render: text

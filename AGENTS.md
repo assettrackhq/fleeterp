@@ -173,6 +173,14 @@ adding code. `$objectSlug` already serves every object list and record page.
 | A permission | Capability in `packages/contracts/src/domains/permissions.ts`, `requirePermission()` on its procedure, and any seeded grants in `apps/api/src/modules/role/defaultRoles.ts`. |
 | A bespoke screen | A module under `apps/web/src/modules/domains/`, only when the generic engine cannot express it. Read `apps/web/DESIGN.md` first. |
 
+### Issues
+
+- Keep one issue to one result that one pull request delivers. Split independent
+  outcomes into linked issues rather than expanding a PR mid-review.
+- Aim for fewer than 500 changed lines, including tests and generated files.
+- Link dependencies and related work with full GitHub issue or pull request
+  URLs, not only names or numbers.
+
 ### Commits and pull requests
 
 - Keep a commit and its pull request to one logical change.
