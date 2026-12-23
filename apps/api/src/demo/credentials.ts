@@ -4,10 +4,10 @@
  * holds nothing but seed data.
  */
 export const DEMO_ACCOUNT = {
-  name: 'Anna Nowak',
-  email: 'anna.nowak@assettrack.example',
+  name: 'Morgan Vale',
+  email: 'morgan.vale@harbourtelematics.example',
   password: 'fleeterp-demo',
-  workspaceName: 'Asset Track',
+  workspaceName: 'Harbour Telematics',
 } as const;
 
 /**

@@ -106,7 +106,7 @@ export const demoBuild = (): Plugin => ({
   transformIndexHtml: (html) =>
     html.replaceAll(
       'FleetERP — Fleet operations',
-      'FleetERP by Asset Track — Demo',
+      'Harbour Telematics — FleetERP Demo',
     ),
   // Cloudflare's static asset headers (the demo is served by wrangler.jsonc):
   // the same caching nginx gives the production image.
