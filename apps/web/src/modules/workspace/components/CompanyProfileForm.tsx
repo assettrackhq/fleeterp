@@ -2,10 +2,16 @@ import type {
   WorkspaceProfile,
   WorkspaceProfileUpdate,
 } from '@fleeterp/contracts';
-import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { orpc } from '@/lib/orpc';
+import { UploadButton } from '@/modules/attachments/components/UploadButton';
+import { fileUrl } from '@/modules/attachments/uploadFile';
 import { Button } from '@/ui/input/button';
 import { Input } from '@/ui/input/input';
 import { SettingsField } from '@/ui/layout/settingsField';
@@ -22,10 +28,10 @@ const toDraft = (profile: WorkspaceProfile): WorkspaceProfileUpdate => ({
   currencyCode: profile.currencyCode,
   locale: profile.locale,
   timeZone: profile.timeZone,
-  logoUrl: profile.logoUrl,
+  logoPath: profile.logoPath,
 });
 
-type TextKey = Exclude<keyof WorkspaceProfileUpdate, 'name'>;
+type TextKey = Exclude<keyof WorkspaceProfileUpdate, 'name' | 'logoPath'>;
 
 const TEXT_FIELDS: {
   key: TextKey;
@@ -52,7 +58,6 @@ const TEXT_FIELDS: {
     hint: 'The clock printed documents show times on.',
     placeholder: 'Pacific/Port_Moresby',
   },
-  { key: 'logoUrl', label: 'Logo URL', span: 'full' },
 ];
 
 export type CompanyProfileFormProps = {
@@ -60,6 +65,7 @@ export type CompanyProfileFormProps = {
 };
 
 export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
+  const queryClient = useQueryClient();
   const { data: profile } = useSuspenseQuery(
     orpc.workspace.get.queryOptions({ input: {} }),
   );
@@ -70,6 +76,10 @@ export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
   const save = useMutation(
     orpc.workspace.update.mutationOptions({
       onSuccess: (updated) => {
+        queryClient.setQueryData(
+          orpc.workspace.get.queryKey({ input: {} }),
+          updated,
+        );
         setDraft(toDraft(updated));
         toast.success('Company profile saved');
       },
@@ -137,6 +147,49 @@ export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
               />
             </SettingsField>
           ))}
+
+          <SettingsField
+            hint="PNG or JPEG. Printed on quotations, invoices, credit notes and job forms."
+            htmlFor="company-logo"
+            label="Company logo"
+            span="full"
+          >
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {draft.logoPath !== null &&
+                draft.logoPath === profile.logoPath &&
+                draft.logoPath.startsWith('/files/') && (
+                  <img
+                    alt="Company logo preview"
+                    className="h-16 max-w-48 object-contain object-left"
+                    src={fileUrl(draft.logoPath)}
+                  />
+                )}
+              <UploadButton
+                accept="image/png,image/jpeg"
+                disabled={!canEdit}
+                id="company-logo"
+                label={draft.logoPath ? 'Replace logo' : 'Upload logo'}
+                onUploaded={(file) =>
+                  setDraft((previous) => ({
+                    ...previous,
+                    logoPath: file.path,
+                  }))
+                }
+              />
+              {canEdit && draft.logoPath && (
+                <Button
+                  onClick={() =>
+                    setDraft((previous) => ({ ...previous, logoPath: null }))
+                  }
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  Remove logo
+                </Button>
+              )}
+            </div>
+          </SettingsField>
         </div>
 
         {canEdit && (

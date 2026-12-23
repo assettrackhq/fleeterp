@@ -52,7 +52,9 @@ attachmentRoutes.post(
     // some record — a read-only member has nothing to attach a file to.
     const canWrite = [...auth.permissions].some(
       (permission) =>
-        permission.endsWith(':create') || permission.endsWith(':update'),
+        permission === 'workspace.update' ||
+        permission.endsWith(':create') ||
+        permission.endsWith(':update'),
     );
 
     if (!canWrite) {
@@ -98,7 +100,9 @@ attachmentRoutes.get('/files/:id', async (c) => {
     return c.json({ error: 'Not found' }, 404);
   }
 
-  const found = await readAttachment(auth.workspaceId, c.req.param('id'));
+  const found = await readAttachment(auth.workspaceId, c.req.param('id')).catch(
+    () => null,
+  );
 
   // Another tenant's id is indistinguishable from one that does not exist,
   // which is the point.

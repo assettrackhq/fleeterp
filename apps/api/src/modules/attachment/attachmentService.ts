@@ -5,6 +5,7 @@ import { and, eq, or, sql } from 'drizzle-orm';
 
 import { db } from '#/db/client';
 import { attachment } from '#/db/schema/attachment';
+import { workspaceProfile } from '#/db/schema/workspaceProfile';
 import { env } from '#/lib/env';
 import { listObjects } from '#/metadata/metadataService';
 import { getTable } from '#/metadata/objectRegistry';
@@ -86,6 +87,21 @@ export const canReadAttachment = async (
   context: { workspaceId: string; permissions: ReadonlySet<string> },
   attachmentId: string,
 ): Promise<boolean> => {
+  if (context.permissions.has('workspace.read')) {
+    const [profile] = await db
+      .select({ id: workspaceProfile.id })
+      .from(workspaceProfile)
+      .where(
+        and(
+          eq(workspaceProfile.workspaceId, context.workspaceId),
+          eq(workspaceProfile.logoUrl, filePathFor(attachmentId)),
+        ),
+      )
+      .limit(1);
+
+    if (profile !== undefined) return true;
+  }
+
   const objects = await listObjects(context.workspaceId);
 
   for (const object of objects) {

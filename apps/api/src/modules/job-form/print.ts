@@ -128,7 +128,7 @@ export const jobFormPrintLayout: PrintLayout = {
   envelope: async (workspaceId, recordId) => {
     const [{ row, party }, { profile }] = await Promise.all([
       loadJobForm(workspaceId, recordId),
-      loadLetterhead(workspaceId),
+      loadLetterhead(workspaceId, false),
     ]);
     const recordNumber = String(row.recordNumber);
 

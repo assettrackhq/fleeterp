@@ -3,11 +3,19 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { db } from '#/db/client';
 import { organization } from '#/db/schema/auth';
+import { workspaceProfile } from '#/db/schema/workspaceProfile';
 import { create } from '#/metadata/recordMutationService';
+import { uploadAttachment } from '#/modules/attachment/attachmentService';
+import { fileStorage } from '#/modules/file-storage/fileStorage';
 import { emailDocument, printRecord } from '#/modules/print/printService';
+import { raiseCreditNote } from '#/modules/sales/creditNotes';
 import { postInvoice } from '#/modules/sales/invoicePosting';
 import { updateDocumentSettings } from '#/modules/workspace/documentSettingsService';
-import { upsertEmailAccount } from '#/modules/workspace/profileService';
+import {
+  getProfile,
+  updateProfile,
+  upsertEmailAccount,
+} from '#/modules/workspace/profileService';
 import {
   makeAsset,
   makeAssetName,
@@ -30,13 +38,28 @@ const add = vi.fn();
 
 vi.mock('#/jobs/queues', () => ({ mailQueue: { add } }));
 
-const READ = ['quotations:read', 'invoices:read', 'job-forms:read'];
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+  'base64',
+);
+
+const JPEG = Buffer.from(
+  '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD3+iiigD//2Q==',
+  'base64',
+);
+const READ = [
+  'quotations:read',
+  'invoices:read',
+  'credit-notes:read',
+  'job-forms:read',
+];
 
 describe('printed documents', () => {
   let workspaceId: string;
   let context: ReturnType<typeof writeContextFor>;
   let customerId: string;
   let productId: string;
+  let documents: readonly (readonly [string, string])[] = [];
 
   beforeAll(async () => {
     workspaceId = await createTestWorkspace();
@@ -142,6 +165,162 @@ describe('printed documents', () => {
     expect(text).toContain('30 days');
     expect(text).toContain('1000123456');
     expect(text).toContain('A 50% deposit is due on order.');
+  });
+
+  it('prints every document with an uploaded logo and without one', async () => {
+    const quotation = await makeQuotation(context, { customerId });
+    const { invoiceId } = await partPaidInvoice();
+    const creditNote = await raiseCreditNote(context, invoiceId);
+    const jobForm = await makeJobForm(context, {
+      customerId,
+      makeModel: 'Toyota Hilux',
+    });
+    documents = [
+      ['quotations', String(quotation.id)],
+      ['invoices', invoiceId],
+      ['credit-notes', creditNote.creditNoteId],
+      ['job-forms', String(jobForm.id)],
+    ] as const;
+
+    for (const [objectName, recordId] of documents) {
+      const document = await printRecord(context, objectName, recordId);
+
+      expect(document.bytes.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(document.bytes.includes('/Subtype /Image')).toBe(false);
+    }
+
+    const profile = await getProfile(workspaceId);
+    const logo = await uploadAttachment(workspaceId, context.userId, {
+      name: 'company.png',
+      type: 'image/png',
+      bytes: PNG,
+    });
+
+    await updateProfile(workspaceId, context.userId, {
+      ...profile,
+      logoPath: logo.path,
+    });
+
+    for (const [objectName, recordId] of documents) {
+      const document = await printRecord(context, objectName, recordId);
+
+      expect(document.bytes.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(document.bytes.includes('/Subtype /Image')).toBe(true);
+    }
+
+    await updateProfile(workspaceId, context.userId, {
+      ...profile,
+      logoPath: null,
+    });
+  });
+
+  it('omits an unreadable stored logo without changing other profile settings', async () => {
+    const logo = await uploadAttachment(workspaceId, context.userId, {
+      name: 'logo.png',
+      type: 'image/png',
+      bytes: PNG,
+    });
+    const profile = await updateProfile(workspaceId, context.userId, {
+      ...(await getProfile(workspaceId)),
+      logoPath: logo.path,
+    });
+    const read = vi
+      .spyOn(fileStorage, 'read')
+      .mockRejectedValue(new Error('Stored bytes are unavailable'));
+
+    try {
+      await expect(
+        updateProfile(workspaceId, context.userId, {
+          ...profile,
+          name: 'Acme Tracking Renamed',
+        }),
+      ).resolves.toMatchObject({
+        name: 'Acme Tracking Renamed',
+        logoPath: logo.path,
+      });
+
+      expect((await getProfile(workspaceId)).logoPath).toBe(logo.path);
+
+      for (const [objectName, recordId] of documents) {
+        expect(
+          (await printRecord(context, objectName, recordId)).bytes.includes(
+            '/Subtype /Image',
+          ),
+        ).toBe(false);
+      }
+
+      await expect(
+        updateProfile(workspaceId, context.userId, {
+          ...(await getProfile(workspaceId)),
+          logoPath: null,
+        }),
+      ).resolves.toMatchObject({ logoPath: null });
+    } finally {
+      read.mockRestore();
+      await updateProfile(workspaceId, context.userId, {
+        ...(await getProfile(workspaceId)),
+        logoPath: null,
+      });
+    }
+  });
+
+  it('refuses corrupt images before they can break document printing', async () => {
+    const cases = [
+      {
+        name: 'corrupt.png',
+        type: 'image/png',
+        bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      },
+      {
+        name: 'corrupt.jpg',
+        type: 'image/jpeg',
+        bytes: Buffer.from([0xff, 0xd8]),
+      },
+    ];
+
+    for (const file of cases) {
+      const logo = await uploadAttachment(workspaceId, context.userId, file);
+      const profile = await getProfile(workspaceId);
+
+      await expect(
+        updateProfile(workspaceId, context.userId, {
+          ...profile,
+          logoPath: logo.path,
+        }),
+      ).rejects.toThrow(/Upload a PNG or JPEG/);
+    }
+
+    await expect(
+      updateProfile(workspaceId, context.userId, {
+        ...(await getProfile(workspaceId)),
+        logoPath: (
+          await uploadAttachment(workspaceId, context.userId, {
+            name: 'logo.jpg',
+            type: 'image/jpeg',
+            bytes: JPEG,
+          })
+        ).path,
+      }),
+    ).resolves.toMatchObject({ logoPath: expect.stringMatching(/^\/files\//) });
+  });
+
+  it('treats a legacy external logo URL as no uploaded logo', async () => {
+    await updateProfile(
+      workspaceId,
+      context.userId,
+      await getProfile(workspaceId),
+    );
+    await db
+      .update(workspaceProfile)
+      .set({ logoUrl: 'https://example.com/legacy.png' })
+      .where(eq(workspaceProfile.workspaceId, workspaceId));
+
+    const profile = await getProfile(workspaceId);
+
+    expect(profile.logoPath).toBeNull();
+    await expect(
+      updateProfile(workspaceId, context.userId, profile),
+    ).resolves.toMatchObject({ logoPath: null });
   });
 
   it('refuses a print to someone who may not read the record', async () => {

@@ -8,6 +8,8 @@ import { uploadFile } from '../uploadFile';
 export type UploadButtonProps = {
   label: string;
   accept?: string;
+  disabled?: boolean;
+  id?: string;
   onUploaded: (file: FileValue) => void;
 };
 
@@ -19,6 +21,8 @@ export type UploadButtonProps = {
 export const UploadButton = ({
   label,
   accept,
+  disabled = false,
+  id,
   onUploaded,
 }: UploadButtonProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -29,6 +33,8 @@ export const UploadButton = ({
       <input
         accept={accept}
         className="hidden"
+        disabled={disabled}
+        id={id}
         onChange={async (event) => {
           const file = event.target.files?.[0];
 
@@ -51,7 +57,7 @@ export const UploadButton = ({
         type="file"
       />
       <Button
-        disabled={isUploading}
+        disabled={disabled || isUploading}
         onClick={() => inputRef.current?.click()}
         size="sm"
         type="button"

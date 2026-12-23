@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type AuthContext, resolveAuthContext } from '#/auth/session';
 import { db } from '#/db/client';
 import { attachment } from '#/db/schema/attachment';
+import { workspaceProfile } from '#/db/schema/workspaceProfile';
 import { env } from '#/lib/env';
 import {
   readAttachment,
@@ -15,6 +16,7 @@ import {
   uploadAttachment,
 } from '#/modules/attachment/attachmentService';
 import { attachmentRoutes } from '#/modules/attachment/routes';
+import { fileStorage } from '#/modules/file-storage/fileStorage';
 import { makeContract, makeCustomer } from '../helpers/fixtures';
 import {
   createTestWorkspace,
@@ -45,6 +47,9 @@ describe('attachments', () => {
         });
       }
     }
+    await db
+      .delete(workspaceProfile)
+      .where(eq(workspaceProfile.workspaceId, workspaceId));
     await dropTestWorkspace(workspaceId);
   });
 
@@ -128,6 +133,35 @@ describe('attachments', () => {
 
     expect(response.status).toBe(200);
     expect(await response.text()).toBe('contract file');
+  });
+
+  it('answers missing stored bytes as not found', async () => {
+    const value = await uploadContractAttachment();
+    const read = vi
+      .spyOn(fileStorage, 'read')
+      .mockRejectedValue(new Error('Stored bytes are unavailable'));
+
+    try {
+      const response = await requestFile(value.path, ['contracts:read']);
+
+      expect(response.status).toBe(404);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it('serves a company logo only to workspace settings readers', async () => {
+    const value = await upload();
+    await db.insert(workspaceProfile).values({
+      workspaceId,
+      logoUrl: value.path,
+    });
+
+    const allowed = await requestFile(value.path, ['workspace.read']);
+    const denied = await requestFile(value.path, []);
+
+    expect(allowed.status).toBe(200);
+    expect(denied.status).toBe(404);
   });
 
   it('refuses an empty file', async () => {
