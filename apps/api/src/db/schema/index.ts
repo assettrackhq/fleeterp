@@ -7,6 +7,7 @@ export * from './auth';
 export * from './contract';
 export * from './creditNote';
 export * from './customer';
+export * from './importJob';
 export * from './invoice';
 export * from './jobForm';
 export * from './jobFormDevice';

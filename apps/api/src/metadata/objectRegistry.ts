@@ -8,6 +8,7 @@ import {
   customerContact,
   customerDivision,
 } from '#/db/schema/customer';
+import { importJob } from '#/db/schema/importJob';
 import { invoice, invoiceLine } from '#/db/schema/invoice';
 import { jobForm } from '#/db/schema/jobForm';
 import { jobFormDevice } from '#/db/schema/jobFormDevice';
@@ -48,6 +49,7 @@ export const OBJECT_TABLES = {
   asset_location: assetLocation,
   job_form: jobForm,
   job_form_device: jobFormDevice,
+  import_job: importJob,
   product,
   product_price: productPrice,
   quotation,

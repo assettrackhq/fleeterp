@@ -114,6 +114,31 @@ describe('the router', () => {
     );
   });
 
+  it('requires the extra update permission to replace CSV duplicates', async () => {
+    resolveAuthContext.mockResolvedValue({
+      userId: 'user',
+      workspaceId: 'workspace',
+      permissions: new Set(['metadata.read', 'customers:create']),
+      session: { session: {}, user: { id: 'user' } },
+    });
+
+    const error = await call(
+      router.imports.run,
+      {
+        objectName: 'customers',
+        fileName: 'customers.csv',
+        csv: 'Customer number,Business name\nCUSTOMER-1,Example',
+        duplicateMode: 'update',
+      },
+      { context: { headers: new Headers() } },
+    ).catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ORPCError);
+    expect((error as ORPCError<string, unknown>).message).toBe(
+      'Missing customers:update',
+    );
+  });
+
   // What happens with a session that holds some permissions but not the one
   // asked for is asserted end to end in test/integration/rules.test.ts, where a
   // caller holding `jobForm.changeStatus` but not `jobForm.complete` is refused

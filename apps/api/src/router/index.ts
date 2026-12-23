@@ -1,5 +1,6 @@
 import { dashboardRouter } from './dashboard';
 import { exportsRouter } from './exports';
+import { importsRouter } from './imports';
 import { membersRouter } from './members';
 import { metadataRouter } from './metadata';
 import { notificationsRouter } from './notifications';
@@ -30,6 +31,7 @@ export const router = {
   print: printRouter,
   notifications: notificationsRouter,
   exports: exportsRouter,
+  imports: importsRouter,
 };
 
 export type AppRouter = typeof router;
