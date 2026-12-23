@@ -94,6 +94,7 @@ describe('attachments', () => {
       userId,
       workspaceId,
       permissions: new Set(permissions),
+      requiresTwoFactor: false,
       session: null,
     } satisfies AuthContext);
 

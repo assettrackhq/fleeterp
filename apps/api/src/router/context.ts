@@ -13,6 +13,7 @@ export type AuthedContext = RequestContext & {
   user: Session['user'];
   workspaceId: string;
   permissions: ReadonlySet<string>;
+  requiresTwoFactor: boolean;
 };
 
 /**

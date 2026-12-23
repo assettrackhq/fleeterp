@@ -23,7 +23,7 @@ export const Route = createFileRoute('/_app/settings')({
       ]);
     } else if (deps.tab === 'roles') {
       await queryClient.prefetchQuery(roles);
-    } else {
+    } else if (deps.tab !== 'security') {
       await queryClient.prefetchQuery(
         orpc.workspace.get.queryOptions({ input: {} }),
       );

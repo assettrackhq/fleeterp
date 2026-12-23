@@ -2,6 +2,7 @@ import type { ErrorComponentProps } from '@tanstack/react-router';
 import { Link, Outlet, useRouter } from '@tanstack/react-router';
 import { Suspense, useEffect } from 'react';
 import { Skeleton } from '@/ui/data-display/skeleton';
+import { TwoFactorGate } from '../auth/components/TwoFactorGate';
 import { CommandMenu } from '../command-menu/components/CommandMenu';
 import { RecordSidePanel } from '../side-panel/components/RecordSidePanel';
 import { MobileTopBar } from './components/MobileTopBar';
@@ -31,6 +32,9 @@ export const AppShell = () => {
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background">
+      <Suspense fallback={null}>
+        <TwoFactorGate />
+      </Suspense>
       <Suspense
         fallback={
           <Skeleton className="hidden h-full w-60 rounded-none md:block" />

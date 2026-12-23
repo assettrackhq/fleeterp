@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
-export const SETTINGS_TABS = ['general', 'members', 'roles'] as const;
+export const SETTINGS_TABS = [
+  'general',
+  'security',
+  'members',
+  'roles',
+] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 

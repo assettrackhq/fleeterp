@@ -6,6 +6,7 @@ import { MembersPanel } from '../members/MembersPanel';
 import { RoleEditor } from '../roles/RoleEditor';
 import { RolesPanel } from '../roles/RolesPanel';
 import { GeneralSettings } from './components/GeneralSettings';
+import { SecurityPanel } from './components/SecurityPanel';
 import { useSettingsTabs } from './hooks/useSettingsTabs';
 
 const route = getRouteApi('/_app/settings');
@@ -54,6 +55,7 @@ export const SettingsPage = () => {
       <div className="max-w-4xl space-y-4 pb-6">
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>
           {active === 'general' && <GeneralSettings />}
+          {active === 'security' && <SecurityPanel />}
           {active === 'members' && <MembersPanel />}
           {active === 'roles' &&
             (search.roleId === undefined ? (

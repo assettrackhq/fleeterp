@@ -5,6 +5,7 @@ import { member } from '#/db/schema/auth';
 import { resolvePermissions } from '#/modules/role/resolvePermissions';
 import { parseRoleKeys } from '#/modules/role/roleKeys';
 import { auth } from './auth';
+import { requiresTwoFactor } from './twoFactorPolicy';
 
 /**
  * Who is calling, and what they may do in the workspace they are in.
@@ -18,6 +19,7 @@ export type AuthContext = {
   workspaceId: string;
   permissions: ReadonlySet<string>;
   session: Awaited<ReturnType<typeof auth.api.getSession>>;
+  requiresTwoFactor: boolean;
 };
 
 export const resolveAuthContext = async (
@@ -46,13 +48,23 @@ export const resolveAuthContext = async (
 
   if (membership === undefined) return null;
 
+  const permissions = await resolvePermissions(
+    workspaceId,
+    parseRoleKeys(membership.role),
+  );
+  const mustEnroll = requiresTwoFactor(
+    permissions,
+    session.user.twoFactorEnabled,
+  );
+
   return {
     userId: session.user.id,
     workspaceId,
-    permissions: await resolvePermissions(
-      workspaceId,
-      parseRoleKeys(membership.role),
-    ),
+    // Enrollment is reachable through Better Auth and the session procedure;
+    // no privileged business procedure runs until the password-bound setup is
+    // verified, even when an existing session predates this requirement.
+    permissions: mustEnroll ? new Set<string>() : permissions,
     session,
+    requiresTwoFactor: mustEnroll,
   };
 };
