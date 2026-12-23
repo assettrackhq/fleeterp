@@ -11,8 +11,8 @@ import {
   connection,
   type MailJob,
   type PaymentReminderJob,
-  paymentReminderQueue,
 } from './queues';
+import { schedulePaymentReminders } from './reminderSchedule';
 import {
   queueWorkspacePaymentReminders,
   sweepPaymentReminderWorkspaces,
@@ -118,14 +118,6 @@ const scheduleBilling = async (): Promise<void> => {
   await billingQueue.upsertJobScheduler(
     'daily-billing',
     { pattern: '0 2 * * *' },
-    { name: 'sweep' },
-  );
-};
-
-const schedulePaymentReminders = async (): Promise<void> => {
-  await paymentReminderQueue.upsertJobScheduler(
-    'daily-payment-reminders',
-    { pattern: '0 3 * * *' },
     { name: 'sweep' },
   );
 };
