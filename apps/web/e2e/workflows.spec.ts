@@ -1,9 +1,13 @@
-import { expect, test } from '@playwright/test';
-import { browserFixtures, signIn } from './fixtures';
+import { browserFixtures } from './browserFixtures';
+import { expect, guestTest, test } from './fixtures';
+import { signIn } from './signIn';
 
-test('signs in an integrator administrator', async ({ page }) => {
+test.beforeEach(async ({ page }) => {
+  await page.goto('/dashboard');
+});
+
+guestTest('signs in an integrator administrator', async ({ page }) => {
   await signIn(page);
-
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
     page.getByRole('link', { name: 'Customers', exact: true }),
@@ -13,7 +17,6 @@ test('signs in an integrator administrator', async ({ page }) => {
 test('completes a job, posts its invoice and records payment', async ({
   page,
 }) => {
-  await signIn(page);
   await page.goto(`/job-forms/${browserFixtures.id}`);
 
   const statusField = page
@@ -66,7 +69,6 @@ test('completes a job, posts its invoice and records payment', async ({
 test('filters the large customer list and keeps it in the URL', async ({
   page,
 }) => {
-  await signIn(page);
   await page.goto('/customers');
   await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
   await expect(

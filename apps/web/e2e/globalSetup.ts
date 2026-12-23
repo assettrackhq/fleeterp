@@ -11,23 +11,34 @@ const outputDirectory = fileURLToPath(
 
 type Sql = ReturnType<typeof postgres>;
 
-const runApiScript = (script: string, extraEnv: NodeJS.ProcessEnv = {}) => {
-  execFileSync('pnpm', ['--filter', '@fleeterp/api', script], {
-    cwd: repositoryRoot,
-    env: {
-      ...process.env,
-      NODE_ENV: 'test',
-      DATABASE_URL: browserTest.databaseUrl,
-      BETTER_AUTH_SECRET: 'browser-test-auth-secret-at-least-32-characters',
-      BETTER_AUTH_URL: browserTest.apiOrigin,
-      WEB_ORIGIN: browserTest.webOrigin,
-      REDIS_URL: process.env.E2E_REDIS_URL ?? 'redis://127.0.0.1:6379',
-      CREDENTIALS_ENCRYPTION_KEY:
-        'browser-test-encryption-key-at-least-32-characters',
-      ...extraEnv,
+const runApiScript = (
+  script: string | string[],
+  extraEnv: NodeJS.ProcessEnv = {},
+) => {
+  execFileSync(
+    'pnpm',
+    [
+      '--filter',
+      '@fleeterp/api',
+      ...(Array.isArray(script) ? script : [script]),
+    ],
+    {
+      cwd: repositoryRoot,
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+        DATABASE_URL: browserTest.databaseUrl,
+        BETTER_AUTH_SECRET: 'browser-test-auth-secret-at-least-32-characters',
+        BETTER_AUTH_URL: browserTest.apiOrigin,
+        WEB_ORIGIN: browserTest.webOrigin,
+        REDIS_URL: process.env.E2E_REDIS_URL ?? 'redis://127.0.0.1:6379',
+        CREDENTIALS_ENCRYPTION_KEY:
+          'browser-test-encryption-key-at-least-32-characters',
+        ...extraEnv,
+      },
+      stdio: 'inherit',
     },
-    stdio: 'inherit',
-  });
+  );
 };
 
 const recreateDatabase = async (maintenance: Sql, databaseName: string) => {
@@ -118,6 +129,11 @@ const setup = async (): Promise<void> => {
     ADMIN_EMAIL: browserTest.adminEmail,
     ADMIN_PASSWORD: browserTest.adminPassword,
     WORKSPACE_NAME: browserTest.workspaceName,
+  });
+
+  runApiScript(['exec', 'tsx', 'test/browserAuthenticator.ts'], {
+    ADMIN_EMAIL: browserTest.adminEmail,
+    ADMIN_PASSWORD: browserTest.adminPassword,
   });
 
   const client = postgres(browserTest.databaseUrl, { max: 1 });

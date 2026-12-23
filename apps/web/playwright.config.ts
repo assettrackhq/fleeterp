@@ -36,7 +36,11 @@ export default defineConfig({
       url: `${browserTest.apiOrigin}/health`,
     },
     {
-      command: `VITE_API_URL=${browserTest.apiOrigin} WEB_ORIGIN=${browserTest.webOrigin} pnpm build && pnpm exec vite preview --host 127.0.0.1 --port ${new URL(browserTest.webOrigin).port} --strictPort`,
+      command: `pnpm build && pnpm exec vite preview --host 127.0.0.1 --port ${new URL(browserTest.webOrigin).port} --strictPort`,
+      env: {
+        VITE_API_URL: browserTest.apiOrigin,
+        WEB_ORIGIN: browserTest.webOrigin,
+      },
       // The suite owns this database, so it must also own the app using it.
       reuseExistingServer: false,
       timeout: 120_000,
