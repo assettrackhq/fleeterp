@@ -26,27 +26,32 @@ merged.
 
 ## Set up
 
-You need Node 24, pnpm (Corepack picks the version pinned in
+You need Node 26, pnpm (Corepack picks the version pinned in
 `package.json`), and Docker for Postgres and Redis.
 
 ```bash
 git clone https://github.com/assettrackhq/fleeterp.git
 cd fleeterp
+npm install --global corepack  # Node 26 no longer bundles Corepack
 corepack enable
 pnpm install
-docker compose up -d              # Postgres 17 and Redis 8 on 127.0.0.1
-cp .env.example .env              # then set the two secrets, see the comments
-pnpm db:migrate
-ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='dev password' pnpm db:bootstrap
+pnpm bootstrap:dev
 pnpm dev                          # API on :3000, web on :5174
 ```
 
-`db:bootstrap` prints a `WORKSPACE_ID=… pnpm db:seed` line. Run it to fill the
-workspace with sample customers, assets and invoices. Mail and the nightly
-billing run are a separate process: `pnpm --filter @fleeterp/api worker`.
+`bootstrap:dev` creates a missing `.env` with generated secrets, starts
+Postgres and Redis, applies migrations, creates an administrator and loads
+sample data. It prints the generated development sign-in credentials. Existing
+configuration and records are kept, so it is safe to run again. Set
+`WORKSPACE_NAME` before the command to choose those values; an existing
+administrator's password is never changed. Without these values it creates an
+`admin@example.com` account in the `Local Development` workspace and generates
+its password.
 
 The API refuses to boot without a valid `.env`: `apps/api/src/lib/env.ts`
-parses it with zod at startup, so a missing variable is a startup error.
+parses it with zod at startup, so a missing variable is a startup error. Mail
+and the nightly billing run are a separate process:
+`pnpm --filter @fleeterp/api worker`.
 
 The repository's root `docker-compose.yml` is the development database only.
 To run the whole product in containers, see [docker/README.md](docker/README.md).
@@ -110,13 +115,11 @@ The testing rule is in [AGENTS.md](AGENTS.md#tests).
 - Run the checks locally first:
 
 ```bash
-pnpm check      # Biome, sherif and tsc across every workspace
-pnpm test       # needs `docker compose up -d`
-pnpm lint:deps  # knip: dead exports and unused dependencies
+pnpm verify    # all CI checks except the two Docker images, in order
 ```
 
-CI runs the same commands plus the build. A pull request with red CI is not
-reviewed.
+CI runs `pnpm verify` plus the Docker image builds. `verify` stops at the
+first failure and needs `pnpm install` and `pnpm bootstrap:dev` first.
 
 ## License
 

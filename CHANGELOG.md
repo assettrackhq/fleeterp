@@ -10,6 +10,11 @@ minor version may change behaviour.
 
 ## [Unreleased]
 
+### Added
+
+- One-command development setup and CI-equivalent local verification, using
+  Node 26, pnpm 12.27.0 and Biome 2.6.10.
+
 ## [0.1.0] - 2026-11-30
 
 The first public release.
