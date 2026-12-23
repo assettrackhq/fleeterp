@@ -1,7 +1,7 @@
 import { ORPCError } from '@orpc/server';
 
 import { db } from '#/db/client';
-import { recordActivity } from '#/metadata/activityService';
+import { recordActivityIn } from '#/metadata/activityService';
 import {
   requirePermission,
   requireRecord,
@@ -20,7 +20,7 @@ export const cancelBatch = async (
 
   const { workspaceId, userId } = context;
 
-  const from = await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     const { object, row } = await requireRecord(
       tx,
       workspaceId,
@@ -39,19 +39,19 @@ export const cancelBatch = async (
       updatedBy: userId,
     });
 
+    await recordActivityIn(tx, [
+      {
+        workspaceId,
+        objectName,
+        recordId: batchId,
+        action: 'updated',
+        changes: { status: { from: String(row.status), to: 'canceled' } },
+        actorId: userId,
+      },
+    ]);
+
     return String(row.status);
   });
-
-  await recordActivity([
-    {
-      workspaceId,
-      objectName,
-      recordId: batchId,
-      action: 'updated',
-      changes: { status: { from, to: 'canceled' } },
-      actorId: userId,
-    },
-  ]);
 
   return { status: 'canceled', simCards: 0 };
 };

@@ -3,7 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { db } from '#/db/client';
 import { simCard } from '#/db/schema/simCard';
-import { recordActivity } from '#/metadata/activityService';
+import { recordActivityIn } from '#/metadata/activityService';
 import {
   requirePermission,
   requireRecord,
@@ -80,19 +80,21 @@ const postRequest = async (
       updatedBy: userId,
     });
 
-    return { from: String(row.status), rows: updated };
-  });
+    await recordActivityIn(tx, [
+      {
+        workspaceId,
+        objectName: document.objectName,
+        recordId: batchId,
+        action: 'updated',
+        changes: {
+          status: { from: String(row.status), to: document.toStatus },
+        },
+        actorId: userId,
+      },
+    ]);
 
-  await recordActivity([
-    {
-      workspaceId,
-      objectName: document.objectName,
-      recordId: batchId,
-      action: 'updated',
-      changes: { status: { from: touched.from, to: document.toStatus } },
-      actorId: userId,
-    },
-  ]);
+    return { rows: updated };
+  });
 
   return { status: document.toStatus, simCards: touched.rows.length };
 };

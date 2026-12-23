@@ -2,7 +2,7 @@ import { ORPCError } from '@orpc/server';
 
 import { db } from '#/db/client';
 import { simCard } from '#/db/schema/simCard';
-import { recordActivity } from '#/metadata/activityService';
+import { recordActivityIn } from '#/metadata/activityService';
 import { getObject } from '#/metadata/metadataService';
 import { getTable } from '#/metadata/objectRegistry';
 import {
@@ -103,21 +103,21 @@ export const postReceive = async (
       updatedBy: userId,
     });
 
+    await recordActivityIn(tx, [
+      {
+        workspaceId,
+        objectName: 'sim-card-receives',
+        recordId: batchId,
+        action: 'updated',
+        changes: {
+          status: { from: 'unposted', to: 'posted' },
+        },
+        actorId: userId,
+      },
+    ]);
+
     return rows;
   });
-
-  await recordActivity([
-    {
-      workspaceId,
-      objectName: 'sim-card-receives',
-      recordId: batchId,
-      action: 'updated',
-      changes: {
-        status: { from: 'unposted', to: 'posted' },
-      },
-      actorId: userId,
-    },
-  ]);
 
   return { status: 'posted', simCards: created.length };
 };

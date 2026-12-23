@@ -5,7 +5,7 @@ import { db } from '#/db/client';
 import { simCardProvider } from '#/db/schema/masterData';
 import { simCard } from '#/db/schema/simCard';
 import type { MailAttachment } from '#/jobs/queues';
-import { recordActivity } from '#/metadata/activityService';
+import { recordActivityIn } from '#/metadata/activityService';
 import {
   requirePermission,
   requireRecord,
@@ -192,19 +192,19 @@ export const sendBatchRequest = async (
       updatedBy: userId,
     });
 
+    await recordActivityIn(tx, [
+      {
+        workspaceId,
+        objectName,
+        recordId: batchId,
+        action: 'updated',
+        changes: { status: { from: 'request', to: 'emailed' } },
+        actorId: userId,
+      },
+    ]);
+
     return { to, simCards: sims.length };
   });
-
-  await recordActivity([
-    {
-      workspaceId,
-      objectName,
-      recordId: batchId,
-      action: 'updated',
-      changes: { status: { from: 'request', to: 'emailed' } },
-      actorId: userId,
-    },
-  ]);
 
   return {
     status: 'emailed',

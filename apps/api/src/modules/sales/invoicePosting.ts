@@ -3,7 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { db } from '#/db/client';
 import { invoice } from '#/db/schema/invoice';
-import { recordActivity } from '#/metadata/activityService';
+import { recordActivityIn } from '#/metadata/activityService';
 import { requirePermission } from '#/metadata/recordGuards';
 import { create } from '#/metadata/recordMutationService';
 import type { WriteContext } from '#/metadata/recordRules';
@@ -103,23 +103,23 @@ const moveInvoice = async (
       await settleInvoice(tx, workspaceId, invoiceId);
     }
 
-    return { from: row.status, recordNumber: row.recordNumber };
-  });
+    await recordActivityIn(tx, [
+      {
+        workspaceId,
+        objectName: 'invoices',
+        recordId: invoiceId,
+        action: 'updated',
+        changes: { status: { from: row.status, to: transition.to } },
+        actorId: userId,
+      },
+    ]);
 
-  await recordActivity([
-    {
-      workspaceId,
-      objectName: 'invoices',
-      recordId: invoiceId,
-      action: 'updated',
-      changes: { status: { from: result.from, to: transition.to } },
-      actorId: userId,
-    },
-  ]);
+    return row.recordNumber;
+  });
 
   return {
     invoiceId,
-    recordNumber: result.recordNumber,
+    recordNumber: result,
     status: transition.to,
   };
 };
@@ -151,33 +151,42 @@ export const payInvoice = async (
 ): Promise<InvoiceResult> => {
   requirePermission(context, 'sales.pay', 'mark an invoice paid');
 
-  await create(context, { objectName: 'payments', values: { invoiceId } });
-
   const { workspaceId, userId } = context;
-  const [row] = await db
-    .select({ recordNumber: invoice.recordNumber, status: invoice.status })
-    .from(invoice)
-    .where(and(eq(invoice.workspaceId, workspaceId), eq(invoice.id, invoiceId)))
-    .limit(1);
 
-  if (row === undefined) {
-    throw new ORPCError('NOT_FOUND', {
-      message: `No invoice with id ${invoiceId}`,
-    });
-  }
+  return db.transaction(async (tx) => {
+    await create(
+      context,
+      { objectName: 'payments', values: { invoiceId } },
+      tx,
+    );
 
-  await recordActivity([
-    {
-      workspaceId,
-      objectName: 'invoices',
-      recordId: invoiceId,
-      action: 'updated',
-      changes: { status: { from: 'posted', to: row.status } },
-      actorId: userId,
-    },
-  ]);
+    const [row] = await tx
+      .select({ recordNumber: invoice.recordNumber, status: invoice.status })
+      .from(invoice)
+      .where(
+        and(eq(invoice.workspaceId, workspaceId), eq(invoice.id, invoiceId)),
+      )
+      .limit(1);
 
-  return { invoiceId, recordNumber: row.recordNumber, status: row.status };
+    if (row === undefined) {
+      throw new ORPCError('NOT_FOUND', {
+        message: `No invoice with id ${invoiceId}`,
+      });
+    }
+
+    await recordActivityIn(tx, [
+      {
+        workspaceId,
+        objectName: 'invoices',
+        recordId: invoiceId,
+        action: 'updated',
+        changes: { status: { from: 'posted', to: row.status } },
+        actorId: userId,
+      },
+    ]);
+
+    return { invoiceId, recordNumber: row.recordNumber, status: row.status };
+  });
 };
 
 export const cancelInvoice = (

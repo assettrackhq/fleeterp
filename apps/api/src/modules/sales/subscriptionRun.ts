@@ -4,7 +4,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import { db } from '#/db/client';
 import { product } from '#/db/schema/product';
 import { subscription, subscriptionLine } from '#/db/schema/subscription';
-import { recordActivity } from '#/metadata/activityService';
+import { recordActivityIn } from '#/metadata/activityService';
 import { requirePermission } from '#/metadata/recordGuards';
 import type { WriteContext } from '#/metadata/recordRules';
 import { periodBilledOn } from './billingPeriod';
@@ -178,24 +178,24 @@ export const runSubscription = async (
         ),
       );
 
-    return { ...raised, nextRunAt, previousRunAt: plan.nextRunAt };
-  });
-
-  await recordActivity([
-    {
-      workspaceId,
-      objectName: 'subscriptions',
-      recordId: subscriptionId,
-      action: 'updated',
-      changes: {
-        nextRunAt: {
-          from: result.previousRunAt.toISOString(),
-          to: result.nextRunAt.toISOString(),
+    await recordActivityIn(tx, [
+      {
+        workspaceId,
+        objectName: 'subscriptions',
+        recordId: subscriptionId,
+        action: 'updated',
+        changes: {
+          nextRunAt: {
+            from: plan.nextRunAt.toISOString(),
+            to: nextRunAt.toISOString(),
+          },
         },
+        actorId: userId,
       },
-      actorId: userId,
-    },
-  ]);
+    ]);
+
+    return { ...raised, nextRunAt };
+  });
 
   return {
     subscriptionId,
