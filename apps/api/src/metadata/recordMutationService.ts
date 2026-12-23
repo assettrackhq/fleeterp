@@ -177,6 +177,22 @@ export const remove = async (
   const rules = getRecordRules(object.namePlural);
 
   const deleted = await db.transaction(async (tx) => {
+    const current = (await tx
+      .select()
+      .from(table)
+      .where(
+        and(
+          ...scopeConditions(object, workspaceId),
+          inArray(idColumn, input.recordIds),
+        ),
+      )) as AnyRow[];
+
+    if (rules?.beforeDelete !== undefined) {
+      for (const row of current) {
+        await rules.beforeDelete({ object, current: row, context });
+      }
+    }
+
     const rows = (await tx
       .update(table)
       .set({ deletedAt: new Date(), deletedBy: userId } as never)

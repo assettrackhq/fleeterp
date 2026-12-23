@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { taskType } from '#/db/schema/taskType';
-import { update } from '#/metadata/recordMutationService';
+import { remove, update } from '#/metadata/recordMutationService';
 import { getById } from '#/metadata/recordService';
 import { lookupId, makeJobForm as makeAnyJobForm } from '../helpers/fixtures';
 import {
@@ -120,5 +120,52 @@ describe('job form lifecycle', () => {
     });
 
     expect(updated.technician).toBe('Mark Kila');
+  });
+
+  it('refuses single and bulk deletion of a completed form', async () => {
+    const completed = await makeJobForm(context);
+    const completedId = String(completed.id);
+
+    await moveTo(completedId, 'signed');
+    await moveTo(completedId, 'programmed');
+    await moveTo(completedId, 'completed');
+
+    await expect(
+      remove(context, {
+        objectName: 'job-forms',
+        recordIds: [completedId],
+      }),
+    ).rejects.toThrow(/closed record/i);
+
+    const draft = await makeJobForm(context);
+    const draftId = String(draft.id);
+
+    await expect(
+      remove(context, {
+        objectName: 'job-forms',
+        recordIds: [draftId, completedId],
+      }),
+    ).rejects.toThrow(/closed record/i);
+
+    // A rejected bulk write removes neither the closed form nor the draft.
+    await expect(
+      getById(workspaceId, 'job-forms', completedId),
+    ).resolves.toMatchObject({ id: completedId });
+    await expect(
+      getById(workspaceId, 'job-forms', draftId),
+    ).resolves.toMatchObject({
+      id: draftId,
+    });
+  });
+
+  it('deletes a draft form', async () => {
+    const form = await makeJobForm(context);
+
+    await expect(
+      remove(context, {
+        objectName: 'job-forms',
+        recordIds: [String(form.id)],
+      }),
+    ).resolves.toEqual({ deletedCount: 1 });
   });
 });
