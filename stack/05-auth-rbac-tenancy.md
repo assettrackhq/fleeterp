@@ -1,6 +1,6 @@
 # 5. Auth, RBAC and tenancy
 
-Better Auth 1.7.4 with the `organization`, `admin` and `twoFactor` plugins.
+Better Auth 1.7 with the `organization` and `twoFactor` plugins.
 
 ## Why not hand-rolled
 
@@ -29,7 +29,6 @@ export const auth = betterAuth({
   },
   plugins: [
     organization({ teams: { enabled: true } }),
-    admin(),
     twoFactor(),
   ],
 });
@@ -68,11 +67,13 @@ something a reviewer has to catch — it has no expression in the API.
 
 Two supporting rules:
 
-- Every query goes through `scopedFrom(table, workspaceId)`, which adds
-  `eq(table.workspaceId, …)` and `isNull(table.deletedAt)`. A forgotten scope is
-  a compile-time missing argument, not a data leak.
-- Option lists are scoped too: `listWorkspaces` returns the user's memberships
-  unless they hold the platform-admin role, never every tenant on the platform.
+- Generic record reads and writes go through
+  `scopeConditions(object, workspaceId)`, which adds
+  `eq(table.workspaceId, …)` and `isNull(table.deletedAt)`. Hand-written
+  service queries apply the same tenant and live-row predicates directly.
+- Workspace choices come from Better Auth's current-user organization
+  endpoints. Record option lists use the same tenant-scoped reads as the main
+  list; there is no platform-admin bypass.
 
 ## Permissions
 
@@ -187,8 +188,18 @@ else — the strongest statement the API can make about a credential.
 
 - Cookie sessions, 7-day expiry, 5-minute cookie cache so ordinary navigation
   does not hit the database.
-- `twoFactor()` enabled platform-wide; required for roles holding
+- `twoFactor()` provides authenticator-based TOTP and recovery codes. Setup
+  asks for the account password and a code from the authenticator, then shows
+  the recovery codes once. Later sign-ins ask for a six-digit code after the
+  email and password succeed.
+- TOTP is optional for ordinary members and required for roles holding
   `workspace.manageCredentials` or `workspace.manageRoles`.
-- Sessions are revoked on a password change. A role change or a deactivation
-  needs no revocation: roles are read on every request, so the next one already
-  sees the change.
+  `resolveAuthContext` checks the current roles and enrollment on every
+  request. Until an administrator enrolls, business permissions are empty and
+  a non-dismissible setup gate opens; `session.get` and Better Auth's
+  enrollment endpoints remain available so the account can complete setup.
+- Administrators whose roles require TOTP cannot disable it. Ordinary members
+  can opt out.
+- A password reset revokes all of the account's sessions. Deactivation revokes
+  the account's sessions for that workspace. Role changes take effect on the
+  next request because roles are read every time.

@@ -68,8 +68,9 @@ Three things are true of every procedure by construction:
    middleware on the procedure, so a route cannot be added without one — hiding a
    menu entry is never what stands between a user and a route.
 
-OpenAPI is generated from the same definitions via `@orpc/openapi` for the
-Wialon-side integration and any future mobile client.
+The HTTP surface currently serves the first-party web client. No OpenAPI
+document or other public API specification is generated or served; third-party
+API support requires a separate implementation.
 
 ## The generic record service
 
