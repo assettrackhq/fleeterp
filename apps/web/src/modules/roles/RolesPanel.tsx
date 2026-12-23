@@ -35,7 +35,7 @@ export const RolesPanel = () => {
         {roles.map((role) => (
           <li key={role.id}>
             <Link
-              className="group -mx-2 flex items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-accent/40"
+              className="group -mx-2 flex items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/40"
               search={{ tab: 'roles', roleId: role.id }}
               to="/settings"
             >

@@ -19,8 +19,8 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -51,10 +51,6 @@
   --color-tone-inactive: var(--tone-inactive);
   --color-tone-archived: var(--tone-archived);
   --color-tone-neutral: var(--tone-neutral);
-
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --font-serif: var(--font-serif);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -90,10 +86,6 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    /* 14px is the application's body size: text-sm everywhere is then the
-       default rather than an override, and the scale above it — 12px labels and
-       column headers, 16px section titles, 20px page titles — reads as steps
-       rather than as noise. */
     font-size: 0.875rem;
     line-height: 1.4286;
     /* A record table is read, not skimmed. Tabular figures on, so a column of
@@ -114,8 +106,8 @@
    virtualiser and the CSS must not disagree — a mismatch shows as drift when
    scrolling about 20,000 assets. */
 @theme {
-  --record-table-row-height: 40px;
-  --record-table-header-height: 40px;
+  --record-table-row-height: var(--spacing-row);
+  --record-table-header-height: var(--spacing-head);
 }
 
 /* The sidebar's submenus open and close on a height, which CSS cannot animate

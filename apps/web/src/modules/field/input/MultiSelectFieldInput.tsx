@@ -27,7 +27,7 @@ export const MultiSelectFieldInput = ({
 
         return (
           <div
-            className="flex items-center gap-2 rounded-sm px-1 py-1 hover:bg-accent"
+            className="flex items-center gap-2 rounded-sm px-1 py-1 hover:bg-muted"
             key={option.value}
           >
             <Checkbox

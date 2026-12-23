@@ -86,7 +86,7 @@ export const RelatedRecordList = ({
             key={record.id}
           >
             <button
-              className="flex w-full items-center gap-4 px-4 py-2 text-left text-sm hover:bg-accent/40"
+              className="flex w-full items-center gap-4 px-4 py-2 text-left text-sm hover:bg-muted/40"
               onClick={() =>
                 void navigate({
                   to: '/$objectSlug/$recordId',

@@ -38,7 +38,7 @@ export const ActivityFeedCard = ({
                 <span>{entry.recordLabel}</span>
               ) : (
                 <Link
-                  className="hover:text-primary"
+                  className="hover:text-accent"
                   params={{
                     objectSlug: entry.objectName,
                     recordId: entry.recordId,

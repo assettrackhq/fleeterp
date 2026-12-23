@@ -10,8 +10,8 @@ export const Checkbox = ({
   <CheckboxPrimitive.Root
     className={cn(
       'peer size-4 shrink-0 rounded-sm border border-input transition-colors',
-      'data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
-      'data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground',
+      'data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground',
+      'data-[state=indeterminate]:border-accent data-[state=indeterminate]:bg-accent data-[state=indeterminate]:text-accent-foreground',
       'disabled:cursor-not-allowed disabled:opacity-50',
       className,
     )}

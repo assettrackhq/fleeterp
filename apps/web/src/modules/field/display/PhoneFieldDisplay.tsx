@@ -9,7 +9,7 @@ export const PhoneFieldDisplay = ({ value }: FieldDisplayProps) => {
 
   return (
     <a
-      className="truncate font-mono text-xs text-primary hover:underline"
+      className="truncate font-mono text-xs text-accent hover:underline"
       href={`tel:${phone}`}
       onClick={(event) => event.stopPropagation()}
     >

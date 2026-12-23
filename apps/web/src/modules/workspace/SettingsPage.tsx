@@ -26,7 +26,7 @@ export const SettingsPage = () => {
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto">
       <header>
-        <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-xl font-medium tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
           The company, the people who work in it, and what each of them may do.
         </p>
@@ -39,7 +39,7 @@ export const SettingsPage = () => {
               className={cn(
                 'shrink-0 whitespace-nowrap border-b-2 px-2 py-1.5 text-sm',
                 tab === active
-                  ? 'border-primary text-foreground'
+                  ? 'border-accent text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
               key={tab}

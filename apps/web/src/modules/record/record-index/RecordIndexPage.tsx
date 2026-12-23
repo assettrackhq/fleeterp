@@ -80,7 +80,7 @@ export const RecordIndexPage = () => {
     <div className="flex h-full min-h-0 flex-col gap-3">
       <header className="space-y-3">
         <div className="flex items-baseline gap-2">
-          <h1 className="text-xl font-semibold tracking-tight">
+          <h1 className="text-title font-serif font-semibold tracking-tight">
             {object.labelPlural}
           </h1>
           <span className="text-sm text-muted-foreground">

@@ -18,7 +18,7 @@ import {
 // measures dynamically, but an accurate estimate is what keeps the scrollbar
 // from jumping on a 20,000-row list — and rows are given that exact height
 // below, so estimate and measurement agree.
-const ESTIMATED_ROW_HEIGHT = 40;
+const ESTIMATED_ROW_HEIGHT = 36;
 const OVERSCAN = 8;
 const PREFETCH_ROWS_BEFORE_END = 10;
 

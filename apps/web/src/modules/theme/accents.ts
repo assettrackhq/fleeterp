@@ -8,12 +8,15 @@
  * carrying its own `data-accent` rather than an inline style.
  */
 export const ACCENTS = [
-  { id: 'orange', label: 'Orange' },
+  { id: 'graphite', label: 'Graphite' },
   { id: 'green', label: 'Green' },
   { id: 'blue', label: 'Blue' },
+  { id: 'teal', label: 'Teal' },
+  { id: 'cyan', label: 'Cyan' },
+  { id: 'orange', label: 'Orange' },
+  { id: 'rose', label: 'Rose' },
   { id: 'violet', label: 'Violet' },
   { id: 'magenta', label: 'Magenta' },
-  { id: 'graphite', label: 'Graphite' },
 ] as const;
 
 export type Accent = (typeof ACCENTS)[number]['id'];

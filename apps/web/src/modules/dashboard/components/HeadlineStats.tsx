@@ -40,7 +40,7 @@ export const HeadlineStats = ({
 
       return (
         <Link
-          className="rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:border-primary/40"
+          className="rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:border-accent/40"
           key={headline.label}
           params={{ objectSlug: headline.objectName }}
           search={{

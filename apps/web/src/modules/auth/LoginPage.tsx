@@ -23,7 +23,7 @@ export const LoginPage = ({ redirect }: { redirect: string | undefined }) => (
       className="pointer-events-none absolute inset-0 overflow-hidden"
     >
       <div className="absolute inset-x-0 top-0 h-64 bg-[linear-gradient(180deg,color-mix(in_oklch,var(--sidebar)_86%,transparent),transparent)]" />
-      <div className="absolute -left-24 top-14 size-80 rounded-full bg-primary/10 blur-3xl" />
+      <div className="absolute -left-24 top-14 size-80 rounded-full bg-accent/10 blur-3xl" />
       <div className="absolute right-0 top-1/3 size-80 rounded-full bg-chart-1/10 blur-3xl" />
     </div>
 
@@ -49,7 +49,9 @@ export const LoginPage = ({ redirect }: { redirect: string | undefined }) => (
                   </p>
                 </div>
               </div>
-              <h1 className="text-xl font-semibold tracking-tight">Sign in</h1>
+              <h1 className="text-title font-serif font-semibold tracking-tight">
+                Sign in
+              </h1>
               <p className="text-sm text-muted-foreground">
                 Accounts are created by an administrator.
               </p>

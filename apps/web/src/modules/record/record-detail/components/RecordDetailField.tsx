@@ -80,7 +80,7 @@ export const RecordDetailField = ({
             className={cn(
               'flex min-h-8 w-full items-center rounded-md px-2 py-1 text-left',
               isEditable
-                ? 'hover:bg-accent/60'
+                ? 'hover:bg-muted/60'
                 : 'cursor-default text-muted-foreground',
             )}
             disabled={!isEditable}

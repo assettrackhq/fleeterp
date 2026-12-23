@@ -71,7 +71,7 @@ export const CommandMenu = () => {
             action={
               <button
                 aria-label="Close search"
-                className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 onClick={dismiss}
                 type="button"
               >

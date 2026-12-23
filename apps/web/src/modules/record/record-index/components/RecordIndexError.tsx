@@ -11,7 +11,7 @@ export const RecordIndexError = ({ error, reset }: ErrorComponentProps) => (
   <EmptyState
     action={
       <button
-        className="text-sm text-primary hover:underline"
+        className="text-sm text-accent hover:underline"
         onClick={reset}
         type="button"
       >

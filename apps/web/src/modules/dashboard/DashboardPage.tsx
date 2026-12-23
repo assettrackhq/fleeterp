@@ -34,7 +34,9 @@ export const DashboardPage = () => {
   return (
     <div className="space-y-3 overflow-y-auto pb-2">
       <header>
-        <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>
+        <h1 className="text-title font-serif font-semibold tracking-tight">
+          Dashboard
+        </h1>
         <p className="text-sm text-muted-foreground">
           Where the fleet stands this morning.
         </p>

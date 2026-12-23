@@ -43,7 +43,7 @@ export const UserMenu = ({ isCollapsed }: { isCollapsed: boolean }) => {
           isCollapsed && 'justify-center px-0',
         )}
       >
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
           {initials === '' ? <UserIcon className="size-3" /> : initials}
         </span>
         <span className={cn('min-w-0 flex-1', isCollapsed && 'sr-only')}>
