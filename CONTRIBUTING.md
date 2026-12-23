@@ -88,7 +88,7 @@ adding a file, check whether what you want is a metadata row instead:
 | A lookup catalogue           | a table and a catalogue object (`menuGroup: 'masterData'`) | `db/schema`, `metadata/objectRegistry.ts`, seed; it lists itself under Master data in Settings |
 | A menu branch                | one column value on each member (`menuParent: 'SIM cards'`) | seed; the sidebar folds them into a collapsible node                                       |
 | A saved view                 | a row, created by a user                                 | no code                                                                                     |
-| A business object            | a table, metadata rows and three schemas                 | `db/schema`, `contracts/domains`; no new routes and no new screens                          |
+| A business object            | a table, metadata rows and three schemas                 | `db/schema`, `packages/contracts/src/domains`; no new routes and no new screens                          |
 | A field type                 | four files                                               | `FieldType.ts`, `valueSchemas.ts`, `filterOperators.ts`, `field/{display,input}`            |
 | A verb on one object         | a procedure and one registry entry                       | `modules/<domain>/`, `router/`, `record-actions/objectActions.ts`                           |
 | A report                     | a definition and its query                               | `modules/report/`; it returns its columns as field metadata                                 |

@@ -12,14 +12,25 @@ import { dirname, normalize } from 'node:path';
 const ROOT_DOCS = ['AGENTS.md', 'CONTRIBUTING.md', 'README.md'];
 const DOC_FOLDERS = ['docs/', 'stack/'];
 
-/// Only what reads as a path: a file extension this repository holds, a known
-/// extensionless file, or a directory tail.
-const LOOKS_LIKE_A_PATH =
-  /(\.(ts|tsx|mjs|cjs|js|jsx|json|md|sh|yml|yaml|sql|css|html|txt|svg|png|ico|webmanifest|gif|mp4|toml)|[/\\])$/;
-const EXTENSIONLESS_FILES = new Set(['Dockerfile', 'LICENSE']);
+/// Only what reads as a path: a file extension, a known extensionless file, or
+/// a folder reference.
+const PATH_EXTENSIONS =
+  /\.(ts|tsx|mts|cts|mjs|cjs|js|jsx|json|jsonc|md|sh|yml|yaml|sql|css|html|txt|svg|png|ico|webmanifest|gif|mp4|toml|conf|example|lock)$/;
+const EXTENSIONLESS_FILES = new Set([
+  'Dockerfile',
+  'LICENSE',
+  '.npmrc',
+  '.gitignore',
+  '.dockerignore',
+]);
 /// A package name, a URL, an absolute path, a shell variable, a glob and a
 /// placeholder are not files on disk.
 const NOT_A_PATH = /^(https?:|mailto:|#|@|\/|~|\$)|\$|[ *?<>{}|]/;
+/// An e-mail address is not a file, even when its domain ends in `.example`.
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/// Local files a contributor creates and git ignores, so they cannot be
+/// expected in the tracked file list.
+const LOCAL_FILES = new Set(['.env']);
 /// Build output and generated files are never committed, so they cannot be
 /// expected in the tracked file list.
 const GENERATED_OUTPUT = /(^|\/)dist\/|\.gen\.[^/]+$/;
@@ -27,6 +38,13 @@ const GENERATED_OUTPUT = /(^|\/)dist\/|\.gen\.[^/]+$/;
 const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' })
   .split('\n')
   .filter(Boolean);
+/// Folder names this repository holds. A slash token that starts with one is
+/// a folder reference; other slash tokens are git refs, package names or
+/// references to other projects.
+const folderNames = new Set();
+for (const path of tracked) {
+  for (const part of path.split('/').slice(0, -1)) folderNames.add(part);
+}
 const docs = tracked.filter(
   (path) =>
     ROOT_DOCS.includes(path) ||
@@ -35,9 +53,15 @@ const docs = tracked.filter(
 );
 const missing = [];
 
-const isPathLike = (name) =>
-  EXTENSIONLESS_FILES.has(name) ||
-  (LOOKS_LIKE_A_PATH.test(name) && !NOT_A_PATH.test(name));
+const isPathLike = (name) => {
+  if (NOT_A_PATH.test(name) || EMAIL.test(name) || LOCAL_FILES.has(name)) {
+    return false;
+  }
+  if (EXTENSIONLESS_FILES.has(name) || PATH_EXTENSIONS.test(name)) return true;
+  if (!name.includes('/')) return false;
+  const [first] = name.split('/');
+  return folderNames.has(first);
+};
 
 const exists = (doc, name, allowTail = true) => {
   if (GENERATED_OUTPUT.test(name)) return true;
@@ -55,12 +79,21 @@ const exists = (doc, name, allowTail = true) => {
         (allowTail && path.includes(`/${name}`))
       );
     }
-    return roots.includes(path) || (allowTail && path.endsWith(`/${name}`));
+    if (roots.includes(path) || (allowTail && path.endsWith(`/${name}`))) {
+      return true;
+    }
+    // A folder named without a trailing slash: the document names a folder
+    // whose tracked files live under it.
+    return (
+      name.includes('/') &&
+      (roots.some((root) => path.startsWith(`${root}/`)) ||
+        (allowTail && path.includes(`/${name}/`)))
+    );
   });
 };
 
 const notInAUrlOrFragment = (target) =>
-  !/^(https?:|mailto:|#)/.test(target) && target.trim() !== '';
+  !/^(https?:|mailto:|#|\/)/.test(target) && target.trim() !== '';
 
 for (const doc of docs) {
   const text = readFileSync(doc, 'utf8');
