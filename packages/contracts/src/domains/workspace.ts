@@ -25,6 +25,11 @@ const isTimeZone = (value: string): boolean => {
   }
 };
 
+const companyLogoPathSchema = z
+  .string()
+  .regex(/^\/files\/[0-9a-f-]{36}$/i)
+  .refine((path) => z.uuid().safeParse(path.slice('/files/'.length)).success);
+
 export const workspaceProfileSchema = z.object({
   name: z.string(),
   slug: z.string(),
@@ -37,7 +42,7 @@ export const workspaceProfileSchema = z.object({
   currencyCode: z.string(),
   locale: z.string(),
   timeZone: z.string(),
-  logoPath: z.string().nullable(),
+  logoPath: companyLogoPathSchema.nullable(),
 });
 
 export type WorkspaceProfile = z.infer<typeof workspaceProfileSchema>;
@@ -63,7 +68,7 @@ export const workspaceProfileUpdateSchema = z.object({
   // Only an uploaded file can become a document logo. The API resolves this
   // path through workspace-scoped storage and never fetches an external URL.
   logoPath: optionalText(500).refine(
-    (value) => value === null || /^\/files\/[0-9a-f-]{36}$/i.test(value),
+    (value) => value === null || companyLogoPathSchema.safeParse(value).success,
     { message: 'Upload a PNG or JPEG company logo' },
   ),
 });

@@ -5,6 +5,7 @@ import {
   type EmailAccountUpsert,
   type WorkspaceProfile,
   type WorkspaceProfileUpdate,
+  workspaceProfileSchema,
 } from '@fleeterp/contracts';
 import { ORPCError } from '@orpc/server';
 import { and, asc, eq, sql } from 'drizzle-orm';
@@ -53,7 +54,10 @@ const toProfile = (
   currencyCode: row?.currencyCode ?? DEFAULTS.currencyCode,
   locale: row?.locale ?? DEFAULTS.locale,
   timeZone: row?.timeZone ?? DEFAULTS.timeZone,
-  logoPath: row?.logoUrl ?? DEFAULTS.logoPath,
+  // URL values from earlier releases are inert: saving the form clears them.
+  logoPath: workspaceProfileSchema.shape.logoPath
+    .catch(null)
+    .parse(row?.logoUrl ?? DEFAULTS.logoPath),
 });
 
 const requireOrganization = async (workspaceId: string) => {

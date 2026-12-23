@@ -18,13 +18,16 @@ export type Letterhead = {
 
 export const loadLetterhead = async (
   workspaceId: string,
+  includeLogo = true,
 ): Promise<Letterhead> => {
   const [profile, settings] = await Promise.all([
     getProfile(workspaceId),
     getDocumentSettings(workspaceId),
   ]);
 
-  const logo = await loadCompanyLogo(workspaceId, profile.logoPath);
+  const logo = includeLogo
+    ? await loadCompanyLogo(workspaceId, profile.logoPath)
+    : null;
 
   return { profile, settings, logo };
 };

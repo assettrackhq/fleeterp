@@ -13,5 +13,8 @@ describe('workspace logo', () => {
       false,
     );
     expect(schema.safeParse('/etc/passwd').success).toBe(false);
+    expect(
+      schema.safeParse('/files/------------------------------------').success,
+    ).toBe(false);
   });
 });

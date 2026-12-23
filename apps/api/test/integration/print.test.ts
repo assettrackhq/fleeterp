@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { db } from '#/db/client';
 import { organization } from '#/db/schema/auth';
+import { workspaceProfile } from '#/db/schema/workspaceProfile';
 import { create } from '#/metadata/recordMutationService';
 import { uploadAttachment } from '#/modules/attachment/attachmentService';
 import { emailDocument, printRecord } from '#/modules/print/printService';
@@ -202,20 +203,50 @@ describe('printed documents', () => {
     });
   });
 
-  it('refuses a corrupt image before it can break document printing', async () => {
-    const logo = await uploadAttachment(workspaceId, context.userId, {
-      name: 'corrupt.png',
-      type: 'image/png',
-      bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    });
+  it('refuses corrupt images before they can break document printing', async () => {
+    const cases = [
+      {
+        name: 'corrupt.png',
+        type: 'image/png',
+        bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      },
+      {
+        name: 'corrupt.jpg',
+        type: 'image/jpeg',
+        bytes: Buffer.from([0xff, 0xd8]),
+      },
+    ];
+
+    for (const file of cases) {
+      const logo = await uploadAttachment(workspaceId, context.userId, file);
+      const profile = await getProfile(workspaceId);
+
+      await expect(
+        updateProfile(workspaceId, context.userId, {
+          ...profile,
+          logoPath: logo.path,
+        }),
+      ).rejects.toThrow(/Upload a PNG or JPEG/);
+    }
+  });
+
+  it('treats a legacy external logo URL as no uploaded logo', async () => {
+    await updateProfile(
+      workspaceId,
+      context.userId,
+      await getProfile(workspaceId),
+    );
+    await db
+      .update(workspaceProfile)
+      .set({ logoUrl: 'https://example.com/legacy.png' })
+      .where(eq(workspaceProfile.workspaceId, workspaceId));
+
     const profile = await getProfile(workspaceId);
 
+    expect(profile.logoPath).toBeNull();
     await expect(
-      updateProfile(workspaceId, context.userId, {
-        ...profile,
-        logoPath: logo.path,
-      }),
-    ).rejects.toThrow(/Upload a PNG or JPEG/);
+      updateProfile(workspaceId, context.userId, profile),
+    ).resolves.toMatchObject({ logoPath: null });
   });
 
   it('refuses a print to someone who may not read the record', async () => {

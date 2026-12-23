@@ -156,7 +156,7 @@ const salesPrintLayout = (documentName: PrintedSalesDocument): PrintLayout => {
     envelope: async (workspaceId, recordId) => {
       const [data, { profile }] = await Promise.all([
         loadSalesPrint(workspaceId, documentName, recordId),
-        loadLetterhead(workspaceId),
+        loadLetterhead(workspaceId, false),
       ]);
       const recordNumber = String(data.row.recordNumber);
       const total = formatMoney(asMoney(data.row.total), profile.locale);
