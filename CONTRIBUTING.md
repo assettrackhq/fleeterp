@@ -39,9 +39,9 @@ pnpm bootstrap:dev
 pnpm dev                          # derived API and web ports
 ```
 
-`bootstrap:dev` creates a missing `.env` with generated secrets, starts
-Postgres and Redis, applies migrations, creates an administrator and loads
-sample data. It prints the generated development sign-in credentials. Existing
+`bootstrap:dev` creates a missing `.env` with generated secrets, installs the
+git hooks, starts Postgres and Redis, applies migrations, creates an
+administrator and loads sample data. It prints the generated development sign-in credentials. Existing
 configuration and records are kept, so it is safe to run again. Set
 `WORKSPACE_NAME` before the command to choose those values; an existing
 administrator's password is never changed. Without these values it creates an
