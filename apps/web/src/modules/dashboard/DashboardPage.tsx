@@ -4,6 +4,7 @@ import { Skeleton } from '@/ui/data-display/skeleton';
 import { ActivityFeedCard } from './components/ActivityFeedCard';
 import { HeadlineStats } from './components/HeadlineStats';
 import { InstallTrendChart } from './components/InstallTrendChart';
+import { OnboardingChecklist } from './components/OnboardingChecklist';
 import { StatusBreakdownCard } from './components/StatusBreakdownCard';
 import { TopCustomersCard } from './components/TopCustomersCard';
 
@@ -17,9 +18,12 @@ import { TopCustomersCard } from './components/TopCustomersCard';
  * rather than a second version of the truth.
  */
 export const DashboardPage = () => {
-  const { data, isPending } = useQuery(
-    orpc.dashboard.get.queryOptions({ input: {} }),
-  );
+  const { data, isPending } = useQuery({
+    ...orpc.dashboard.get.queryOptions({ input: {} }),
+    // Returning from a setup screen must recheck the real rows, not replay the
+    // dashboard's previous answer during the global stale-time window.
+    staleTime: 0,
+  });
 
   if (isPending || data === undefined) {
     return (
@@ -46,6 +50,10 @@ export const DashboardPage = () => {
       </header>
 
       <HeadlineStats breakdowns={data.breakdowns} />
+
+      {data.onboarding !== null && (
+        <OnboardingChecklist onboarding={data.onboarding} />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <InstallTrendChart installsByMonth={data.installsByMonth} />

@@ -1,0 +1,67 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { db } from '#/db/client';
+import {
+  workspaceEmailAccount,
+  workspaceProfile,
+} from '#/db/schema/workspaceProfile';
+import { getOnboarding } from '#/modules/dashboard/onboardingService';
+import { makeCustomer, makeProduct } from '../helpers/fixtures';
+import {
+  createTestWorkspace,
+  dropTestWorkspace,
+  writeContextFor,
+} from '../helpers/workspace';
+
+describe('first-time setup checklist', () => {
+  let workspaceId: string;
+
+  beforeAll(async () => {
+    workspaceId = await createTestWorkspace();
+  });
+
+  afterAll(async () => {
+    await dropTestWorkspace(workspaceId);
+  });
+
+  it('starts with nothing marked done', async () => {
+    const onboarding = await getOnboarding(workspaceId, Promise.resolve(false));
+
+    expect(onboarding.steps.map((step) => step.key)).toEqual([
+      'company',
+      'billing',
+      'branding',
+      'email',
+      'products',
+      'customer',
+    ]);
+    expect(onboarding.steps.every((step) => !step.isDone)).toBe(true);
+  });
+
+  it('marks steps from profile, email, priced product and customer data', async () => {
+    const context = writeContextFor(workspaceId);
+
+    await db.insert(workspaceProfile).values({
+      workspaceId,
+      address: '1 Harbour Way',
+      contactNo: '+675 7000 0000',
+      csEmail: 'support@example.com',
+      logoUrl: '/files/7ff7930d-e7b1-41e8-9475-a262f8055e32',
+      bankAccountName: 'Example Tracking Ltd',
+      bankAccountNumber: '123456789',
+      bankName: 'Example Bank',
+    });
+    await db.insert(workspaceEmailAccount).values({
+      workspaceId,
+      type: 'invoice',
+      email: 'invoices@example.com',
+      host: 'smtp.example.com',
+    });
+    await makeProduct(context);
+    await makeCustomer(context, { businessName: 'First Customer Ltd' });
+
+    const onboarding = await getOnboarding(workspaceId, Promise.resolve(true));
+
+    expect(onboarding.steps.every((step) => step.isDone)).toBe(true);
+  });
+});
