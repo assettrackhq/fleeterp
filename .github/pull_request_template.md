@@ -1,10 +1,19 @@
-## What and why
+## Why
 
-<!-- What this changes, and the problem it solves. Link the issue: Closes #… -->
+<!-- Link the issue with `Fixes #…` and explain the problem and why this change is needed. -->
 
-## How it was checked
+## What changes
 
-<!-- Tests added or changed, and anything you clicked through by hand. -->
+<!-- Summarize the implementation, tests and any user-visible behaviour. Keep this PR to the issue's one result. -->
 
-- [ ] `pnpm check` and `pnpm test` pass
-- [ ] A schema change ships with its migration
+## Not covered
+
+<!-- State deliberate exclusions and unchecked consequences. Write `None` when there are none. -->
+
+## Checked:
+
+<!--
+List each command or manual check and its concrete result, including test counts where applicable.
+Attach screenshots for UI evidence. Mark anything not run as **not checked** and explain why.
+- `pnpm verify` — passed; …
+-->
