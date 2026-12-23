@@ -26,7 +26,7 @@ export const InstallTrendChart = ({
   return (
     <DashboardCard
       action={
-        <span className="text-xs text-muted-foreground">
+        <span className="text-caption text-muted-foreground">
           {total} in 12 months
         </span>
       }
@@ -40,7 +40,7 @@ export const InstallTrendChart = ({
             className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5"
             key={entry.month}
           >
-            <span className="text-xs tabular-nums text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="text-caption tabular-nums text-muted-foreground opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
               {entry.count}
             </span>
             <span
@@ -50,7 +50,7 @@ export const InstallTrendChart = ({
                 height: `max(2px, ${String((entry.count / peak) * 100)}%)`,
               }}
             />
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-micro text-muted-foreground">
               {monthLabel(entry.month)}
             </span>
             <span className="sr-only">

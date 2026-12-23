@@ -45,12 +45,12 @@ export const ReportPage = () => {
   const statuses = first?.statuses ?? [];
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
-      <header className="flex items-baseline gap-2">
-        <h1 className="text-title font-serif font-semibold tracking-tight">
+    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto pb-2">
+      <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-1 py-3">
+        <h1 className="text-title font-semibold tracking-tight">
           {first?.label ?? 'Report'}
         </h1>
-        <span className="text-sm text-muted-foreground">
+        <span className="text-body text-muted-foreground">
           {rows.length}
           {hasNextPage ? '+' : ''} rows
         </span>
@@ -59,15 +59,15 @@ export const ReportPage = () => {
       {/* A report with no status column has nothing to filter by, and an
           "All" tab alone is a control that does nothing. */}
       {statuses.length > 0 && (
-        <div className="border-b border-border">
-          <div className="-mb-px flex items-center gap-1 overflow-x-auto">
+        <div className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-border px-1">
+          <div className="flex min-w-max items-center gap-1">
             {[{ value: undefined, label: 'All' }, ...statuses].map((status) => (
               <button
                 className={cn(
-                  'shrink-0 whitespace-nowrap border-b-2 px-2 py-1.5 text-sm',
+                  '-mb-px shrink-0 whitespace-nowrap rounded-t-lg border border-b-0 px-3 py-2 text-label font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                   status.value === search.status
-                    ? 'border-accent text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                    ? 'border-border bg-card text-foreground'
+                    : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
                 key={status.label}
                 onClick={() =>
@@ -87,7 +87,7 @@ export const ReportPage = () => {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
         <div className="relative w-full min-w-40 sm:w-auto sm:max-w-xs sm:flex-1">
           <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -119,7 +119,7 @@ export const ReportPage = () => {
           />
         )}
 
-        <div className="hidden flex-1 sm:block" />
+        <div className="ml-auto" />
 
         <ExportButton
           onExport={(options) =>
@@ -135,7 +135,7 @@ export const ReportPage = () => {
       </div>
 
       {isPending && (
-        <div className="space-y-2">
+        <div className="space-y-2 rounded-lg border border-border bg-card p-3">
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-full" />
           <Skeleton className="h-8 w-2/3" />
@@ -158,7 +158,7 @@ export const ReportPage = () => {
           disabled={isFetchingNextPage}
           onClick={() => void fetchNextPage()}
           size="sm"
-          variant="ghost"
+          variant="outline"
         >
           {isFetchingNextPage ? 'Loading…' : 'Load more'}
         </Button>

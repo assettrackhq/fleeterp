@@ -43,11 +43,12 @@ export const ReportScopePicker = ({
   });
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
       <Popover onOpenChange={setIsOpen} open={isOpen}>
         <PopoverTrigger asChild>
           <Button
-            className="w-56 justify-between font-normal"
+            className="min-w-0 flex-1 justify-between font-normal sm:w-56 sm:flex-none"
+            size="sm"
             variant="outline"
           >
             <span className="truncate">
@@ -60,7 +61,7 @@ export const ReportScopePicker = ({
             <ChevronsUpDownIcon className="opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="p-0">
+        <PopoverContent className="w-[min(20rem,var(--radix-popover-content-available-width))] p-0">
           <RecordPicker
             objectName={objectName}
             onSelect={(option) => {
@@ -78,7 +79,7 @@ export const ReportScopePicker = ({
           aria-label={`Clear ${inSentence(label)}`}
           onClick={() => onChange(undefined)}
           size="icon-sm"
-          variant="ghost"
+          variant="outline"
         >
           <XIcon />
         </Button>

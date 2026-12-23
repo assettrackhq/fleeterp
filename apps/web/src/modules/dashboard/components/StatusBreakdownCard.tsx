@@ -18,14 +18,14 @@ export const StatusBreakdownCard = ({
 }) => (
   <DashboardCard
     action={
-      <span className="text-xs text-muted-foreground tabular-nums">
+      <span className="text-caption text-muted-foreground tabular-nums">
         {breakdown.total}
       </span>
     }
     icon={breakdown.icon}
     title={breakdown.label}
   >
-    <ul className="space-y-2">
+    <ul className="space-y-3">
       {breakdown.statuses.map((status) => (
         <li key={status.value}>
           <Link
@@ -43,7 +43,10 @@ export const StatusBreakdownCard = ({
             }}
             to="/$objectSlug"
           >
-            <ToneBadge className="w-24 justify-center" tone={status.tone}>
+            <ToneBadge
+              className="w-24 shrink-0 justify-center"
+              tone={status.tone}
+            >
               {status.label}
             </ToneBadge>
 
@@ -56,7 +59,7 @@ export const StatusBreakdownCard = ({
               />
             </span>
 
-            <span className="w-12 shrink-0 text-right text-sm tabular-nums">
+            <span className="w-12 shrink-0 text-right text-body tabular-nums">
               {status.count}
             </span>
           </Link>

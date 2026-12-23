@@ -1,7 +1,9 @@
 import type { FieldMetadata, RecordRow } from '@fleeterp/contracts';
+import { Table2Icon } from 'lucide-react';
 import { useRef } from 'react';
 import { cn } from '@/lib/cn';
 import { getFieldTypeDefinition } from '@/modules/field/registry';
+import { EmptyState } from '@/ui/feedback/emptyState';
 import { textAlignClass } from '../../record/record-table/alignment';
 
 export type ReportTableProps = {
@@ -35,9 +37,12 @@ export const ReportTable = ({ fields, rows, onReachEnd }: ReportTableProps) => {
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-lg border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
-        Nothing matches
-      </p>
+      <EmptyState
+        description="Try a different search or filter."
+        framed
+        icon={Table2Icon}
+        title="Nothing matches"
+      />
     );
   }
 
@@ -56,18 +61,19 @@ export const ReportTable = ({ fields, rows, onReachEnd }: ReportTableProps) => {
       }}
       ref={scrollRef}
     >
-      <table className="w-max min-w-full border-collapse text-sm">
+      <table className="w-max min-w-full border-collapse text-label">
         <thead className="sticky top-0 z-20 bg-muted">
           <tr>
             {fields.map((field, column) => (
               <th
                 className={cn(
-                  'whitespace-nowrap border-b border-border px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground',
+                  'h-row whitespace-nowrap border-b border-border px-3 text-caption font-medium text-muted-foreground',
                   textAlignClass(getFieldTypeDefinition(field.type).align),
                   column === 0 &&
                     'sticky left-0 z-10 border-r border-border bg-muted',
                 )}
                 key={field.id}
+                scope="col"
               >
                 {field.label}
               </th>
@@ -77,7 +83,7 @@ export const ReportTable = ({ fields, rows, onReachEnd }: ReportTableProps) => {
         <tbody>
           {rows.map((row, index) => (
             <tr
-              className="border-b border-border/60 last:border-b-0 hover:bg-muted/30"
+              className="group border-b border-border last:border-b-0 hover:bg-muted"
               key={String(row.id ?? index)}
             >
               {fields.map((field, column) => {
@@ -86,10 +92,10 @@ export const ReportTable = ({ fields, rows, onReachEnd }: ReportTableProps) => {
                 return (
                   <td
                     className={cn(
-                      'max-w-56 truncate px-3 py-1.5',
+                      'h-row max-w-56 truncate px-3',
                       textAlignClass(align),
                       column === 0 &&
-                        'sticky left-0 z-10 max-w-40 border-r border-border bg-card sm:max-w-56',
+                        'sticky left-0 z-10 max-w-40 border-r border-border bg-card group-hover:bg-muted sm:max-w-56',
                     )}
                     key={field.id}
                   >

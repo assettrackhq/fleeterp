@@ -27,9 +27,9 @@ export const DashboardCard = ({
         className,
       )}
     >
-      <header className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+      <header className="flex items-center gap-2 border-b border-border px-4 py-3">
         <Icon className="size-4 text-muted-foreground" />
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="text-label font-semibold">{title}</h2>
         <div className="ml-auto">{action}</div>
       </header>
 
