@@ -1,4 +1,9 @@
-# Activate once per clone: pnpm hooks
+# Activated by pnpm bootstrap:dev, or manually with pnpm hooks.
+commit-msg:
+  jobs:
+    - name: commit-message
+      run: node scripts/commit-msg.mjs {1}
+
 pre-commit:
   parallel: true
   jobs:

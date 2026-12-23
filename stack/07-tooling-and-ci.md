@@ -50,7 +50,7 @@ From the repo root:
 | `pnpm lint` / `pnpm lint:fix` | Biome check / check --write |
 | `pnpm doc-paths` | every file named in the instructions and docs exists |
 | `pnpm max-lines` | source files stay at most 350 lines |
-| `pnpm test` | Vitest in every workspace |
+| `pnpm test` | commit-message unit tests, then Vitest in every workspace |
 | `pnpm bootstrap:dev` | create missing local config, start Postgres and Redis, migrate and load an administrator plus sample data |
 | `pnpm verify` | every CI check except the two Docker images, stopping at the first failure |
 | `pnpm db:generate` | Drizzle migration from the schema diff |
@@ -108,7 +108,7 @@ cannot:
 | Biome | formatting, lint rules, import order | `pnpm lint` |
 | sherif | workspace drift: two versions of one dependency, unordered or missing manifest fields | `pnpm lint:workspace` |
 | knip | unused files, unused exports, unlisted and unused dependencies | `pnpm lint:deps` |
-| lefthook | runs Biome and sherif on staged files before a commit, typecheck before a push | `pnpm hooks` once per clone |
+| lefthook | commit messages, Biome and sherif on staged files before a commit, typecheck before a push | installed by `pnpm bootstrap:dev`, or by `pnpm hooks` |
 
 `pnpm check` is the first three plus `pnpm typecheck` — the command to run
 before saying a task is done.
@@ -182,14 +182,18 @@ you the snapshot changed, not that anything is wrong.
 
 ## CI
 
-GitHub Actions, one workflow (`.github/workflows/ci.yml`), four jobs:
+GitHub Actions, one workflow (`.github/workflows/ci.yml`), five jobs:
 
 ```
 lint ───────┐
 test ───────┼─ build
 migrations ─┘
+commits     (independent)
 ```
 
+- `commits` — every commit added by a pull request, using the same validator
+  as the local `commit-msg` hook. Full git history is fetched; no application
+  dependencies are needed.
 - `lint` — `pnpm doc-paths`, `pnpm max-lines`, `pnpm check` (Biome, sherif,
   typecheck) and knip. The web build runs first: `routeTree.gen.ts` is
   generated, not committed, and the typecheck reads it.

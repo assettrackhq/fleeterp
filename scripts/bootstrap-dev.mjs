@@ -115,6 +115,9 @@ const bootstrapAdministrator = (adminEmail, adminPassword) => {
 
 try {
   createEnvironment();
+
+  say('Installing git hooks');
+  execute(pnpm, ['hooks']);
   checkDocker();
 
   say('Applying database migrations');

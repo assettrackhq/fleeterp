@@ -15,6 +15,28 @@ permissions:
   contents: read
 
 jobs:
+  # Local commit-msg hooks cannot cover commits made with --no-verify or on
+  # GitHub. Check source commits before merge; GitHub's squash adds (#N) on main.
+  commits:
+    if: github.event_name == 'pull_request'
+    name: Commit messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Check pull request commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/commit-msg.mjs --range "$BASE..$HEAD"
+
   lint:
     name: Lint and typecheck
     runs-on: ubuntu-latest
