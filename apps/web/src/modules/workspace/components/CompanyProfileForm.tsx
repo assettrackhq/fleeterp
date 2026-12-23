@@ -95,7 +95,7 @@ export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
       title="Company"
     >
       <form
-        className="space-y-5"
+        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           save.mutate(draft);
@@ -154,15 +154,17 @@ export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
             label="Company logo"
             span="full"
           >
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-background px-3 py-3">
               {draft.logoPath !== null &&
                 draft.logoPath === profile.logoPath &&
                 draft.logoPath.startsWith('/files/') && (
-                  <img
-                    alt="Company logo preview"
-                    className="h-16 max-w-48 object-contain object-left"
-                    src={fileUrl(draft.logoPath)}
-                  />
+                  <div className="grid size-16 shrink-0 place-items-center rounded-md bg-muted p-2">
+                    <img
+                      alt="Company logo preview"
+                      className="max-h-full max-w-full object-contain"
+                      src={fileUrl(draft.logoPath)}
+                    />
+                  </div>
                 )}
               <UploadButton
                 accept="image/png,image/jpeg"
@@ -193,7 +195,7 @@ export const CompanyProfileForm = ({ canEdit }: CompanyProfileFormProps) => {
         </div>
 
         {canEdit && (
-          <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
             <Button
               disabled={!isDirty || save.isPending}
               onClick={() => setDraft(toDraft(profile))}

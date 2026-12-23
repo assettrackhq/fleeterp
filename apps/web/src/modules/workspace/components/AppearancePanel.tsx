@@ -21,12 +21,12 @@ export const AppearancePanel = () => {
       description="How this browser draws the application. Saved on this device only."
       title="Appearance"
     >
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <fieldset>
-          <legend className="text-xs font-medium text-muted-foreground">
+          <legend className="text-label font-medium text-muted-foreground">
             Mode
           </legend>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             {THEMES.map(({ id, label, icon: Icon }) => (
               <Button
                 key={id}
@@ -42,7 +42,7 @@ export const AppearancePanel = () => {
         </fieldset>
 
         <fieldset>
-          <legend className="text-xs font-medium text-muted-foreground">
+          <legend className="text-label font-medium text-muted-foreground">
             Accent
           </legend>
           <AccentSwatches className="mt-2" />

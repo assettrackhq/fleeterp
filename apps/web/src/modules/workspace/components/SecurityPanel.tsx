@@ -46,12 +46,12 @@ export const SecurityPanel = () => {
       title="Two-factor authentication"
     >
       {user.twoFactorEnabled === true ? (
-        <div className="space-y-5">
-          <p className="text-sm">
+        <div className="space-y-4">
+          <p className="text-body text-muted-foreground">
             Enabled. Your recovery codes were shown when you set it up.
           </p>
           {!isAdministrator && (
-            <form className="max-w-sm space-y-3" onSubmit={disable}>
+            <form className="max-w-sm space-y-4" onSubmit={disable}>
               <div className="space-y-2">
                 <Label htmlFor="two-factor-disable-password">
                   Confirm your password to turn off two-factor authentication

@@ -34,12 +34,12 @@ export const MasterDataPanel = () => {
           return (
             <li key={object.id}>
               <Link
-                className="group flex items-center gap-3 rounded-md border border-border px-3 py-2.5 transition-colors hover:border-accent/50 hover:bg-muted/40"
+                className="group flex h-row items-center gap-3 rounded-md border border-border px-3 text-label transition-colors hover:bg-muted pointer-coarse:h-11"
                 params={{ objectSlug: object.namePlural }}
                 to="/$objectSlug"
               >
                 <Icon className="size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                <span className="min-w-0 flex-1 truncate font-medium">
                   {object.labelPlural}
                 </span>
                 <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-hover:translate-x-0.5" />

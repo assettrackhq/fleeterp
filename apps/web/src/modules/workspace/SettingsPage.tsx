@@ -1,7 +1,7 @@
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { Suspense } from 'react';
 import { cn } from '@/lib/cn';
-import { Skeleton } from '@/ui/data-display/skeleton';
+import { SettingsSectionSkeleton } from '@/ui/layout/settingsSectionSkeleton';
 import { MembersPanel } from '../members/MembersPanel';
 import { RoleEditor } from '../roles/RoleEditor';
 import { RolesPanel } from '../roles/RolesPanel';
@@ -24,10 +24,10 @@ export const SettingsPage = () => {
     tabs.find(({ tab }) => tab === search.tab)?.tab ?? tabs[0]?.tab;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto">
-      <header>
-        <h1 className="text-xl font-medium tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto pb-6">
+      <header className="space-y-1">
+        <h1 className="text-title font-semibold">Settings</h1>
+        <p className="text-body text-muted-foreground">
           The company, the people who work in it, and what each of them may do.
         </p>
       </header>
@@ -37,7 +37,7 @@ export const SettingsPage = () => {
           {tabs.map(({ tab, label }) => (
             <Link
               className={cn(
-                'shrink-0 whitespace-nowrap border-b-2 px-2 py-1.5 text-sm',
+                'flex h-row shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-label transition-colors',
                 tab === active
                   ? 'border-accent text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -52,8 +52,8 @@ export const SettingsPage = () => {
         </div>
       </nav>
 
-      <div className="max-w-4xl space-y-4 pb-6">
-        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <div className="w-full max-w-4xl space-y-4">
+        <Suspense fallback={<SettingsSectionSkeleton />}>
           {active === 'general' && <GeneralSettings />}
           {active === 'security' && <SecurityPanel />}
           {active === 'members' && <MembersPanel />}

@@ -27,14 +27,20 @@ export const CapabilityList = ({
   isReadOnly,
   onChange,
 }: CapabilityListProps) => (
-  <div className="grid gap-5 sm:grid-cols-2">
+  <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
     {GROUPS.map((group) => (
-      <fieldset className="space-y-2" key={group.label}>
-        <legend className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <fieldset className="divide-y divide-border" key={group.label}>
+        <legend className="mb-2 text-label font-semibold text-foreground">
           {group.label}
         </legend>
         {group.capabilities.map(({ key, description }) => (
-          <div className="flex items-start gap-3 text-sm" key={key}>
+          <div
+            className="flex min-h-row items-start gap-3 py-2 text-label"
+            key={key}
+          >
+            <label className="min-w-0 flex-1" htmlFor={`capability-${key}`}>
+              {description}
+            </label>
             <Switch
               checked={draft.permissions.includes(key)}
               className="mt-0.5"
@@ -44,9 +50,6 @@ export const CapabilityList = ({
                 onChange(toggleCapability(draft, key, isOn))
               }
             />
-            <label className="min-w-0 flex-1" htmlFor={`capability-${key}`}>
-              {description}
-            </label>
           </div>
         ))}
       </fieldset>

@@ -8,6 +8,7 @@ import { UserPlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { orpc } from '@/lib/orpc';
+import { EmptyState } from '@/ui/feedback/emptyState';
 import { Button } from '@/ui/input/button';
 import { SettingsSection } from '@/ui/layout/settingsSection';
 import { useSession } from '../permissions/hooks/usePermission';
@@ -61,32 +62,42 @@ export const MembersPanel = () => {
       description="Who can sign in to this workspace, and with which roles."
       title="Members"
     >
-      <div className="-mx-5 overflow-x-auto px-5">
-        <table className="w-full min-w-[36rem]">
-          <thead>
-            <tr className="border-b border-border text-left text-xs text-muted-foreground">
-              <th className="pb-2 pr-3 font-medium">Name</th>
-              <th className="px-3 pb-2 font-medium">Roles</th>
-              <th className="px-3 pb-2 font-medium">Status</th>
-              <th className="pb-2 pl-3" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {members.map((member) => (
-              <MemberRow
-                isSelf={member.userId === session.user.id}
-                key={member.id}
-                member={member}
-                onChangePassword={() => setPasswordFor(member)}
-                onEdit={() => setEditing(member)}
-                onSetActive={(isActive) =>
-                  setStatus.mutate({ memberId: member.id, isActive })
-                }
-                roleLabels={roleLabels}
-              />
-            ))}
-          </tbody>
-        </table>
+      <div className="-m-4 overflow-x-auto sm:-m-5">
+        {members.length === 0 ? (
+          <EmptyState
+            description="Add a member to give someone access to this workspace."
+            icon={UserPlusIcon}
+            title="No members yet"
+          />
+        ) : (
+          <table className="w-full min-w-full text-label sm:min-w-[36rem]">
+            <thead className="hidden sm:table-header-group">
+              <tr className="border-b border-border bg-muted text-left text-caption text-muted-foreground">
+                <th className="h-row px-4 font-medium">Name</th>
+                <th className="h-row px-3 font-medium">Roles</th>
+                <th className="h-row px-3 font-medium">Status</th>
+                <th className="h-row w-12 px-4">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {members.map((member) => (
+                <MemberRow
+                  isSelf={member.userId === session.user.id}
+                  key={member.id}
+                  member={member}
+                  onChangePassword={() => setPasswordFor(member)}
+                  onEdit={() => setEditing(member)}
+                  onSetActive={(isActive) =>
+                    setStatus.mutate({ memberId: member.id, isActive })
+                  }
+                  roleLabels={roleLabels}
+                />
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {editing !== undefined && (

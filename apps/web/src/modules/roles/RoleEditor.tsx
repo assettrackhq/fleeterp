@@ -5,10 +5,11 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeftIcon } from 'lucide-react';
+import { ArrowLeftIcon, ShieldCheckIcon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { orpc } from '@/lib/orpc';
+import { EmptyState } from '@/ui/feedback/emptyState';
 import { Button } from '@/ui/input/button';
 import { Input } from '@/ui/input/input';
 import { Textarea } from '@/ui/input/textarea';
@@ -67,12 +68,20 @@ export const RoleEditor = ({ roleId }: { roleId: string }) => {
 
   if (role === undefined || draft === undefined) {
     return (
-      <p className="text-sm text-muted-foreground">
-        This role no longer exists.{' '}
-        <Link className="underline" search={{ tab: 'roles' }} to="/settings">
-          Back to roles
-        </Link>
-      </p>
+      <EmptyState
+        action={
+          <Button asChild size="sm" variant="outline">
+            <Link search={{ tab: 'roles' }} to="/settings">
+              <ArrowLeftIcon />
+              Back to roles
+            </Link>
+          </Button>
+        }
+        description="This role no longer exists. Return to the list to choose another."
+        framed
+        icon={ShieldCheckIcon}
+        title="Role not found"
+      />
     );
   }
 
@@ -84,32 +93,31 @@ export const RoleEditor = ({ roleId }: { roleId: string }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Button asChild size="sm" variant="ghost">
           <Link search={{ tab: 'roles' }} to="/settings">
             <ArrowLeftIcon />
             Roles
           </Link>
         </Button>
-        <h2 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">
+        <h2 className="min-w-0 flex-1 basis-40 truncate text-title font-semibold">
           {role.label}
         </h2>
         {!isReadOnly && (
-          <>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <RoleDeleteButton onDeleted={backToList} role={role} />
             <Button
               disabled={!isDirty || save.isPending}
               onClick={() => save.mutate(toUpdate(role.id, draft))}
-              size="sm"
             >
-              {save.isPending ? 'Saving…' : 'Save'}
+              {save.isPending ? 'Saving…' : 'Save changes'}
             </Button>
-          </>
+          </div>
         )}
       </div>
 
       {isReadOnly && (
-        <p className="rounded-md border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+        <p className="rounded-lg border border-border bg-muted px-4 py-3 text-body text-muted-foreground">
           {role.label} is built in: it holds every permission on every object,
           including ones added later, and cannot be edited.
         </p>

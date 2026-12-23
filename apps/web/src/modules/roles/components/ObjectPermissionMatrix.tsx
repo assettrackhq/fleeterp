@@ -7,6 +7,7 @@ import {
 import { RotateCcwIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { resolveLucideIcon } from '@/ui/data-display/lucideIcon';
+import { Button } from '@/ui/input/button';
 import { Checkbox } from '@/ui/input/checkbox';
 import {
   effectiveActions,
@@ -35,7 +36,7 @@ const ActionCells = ({
   onToggle: (action: RecordAction, isOn: boolean) => void;
 }) =>
   RECORD_ACTIONS.map((action) => (
-    <td className="px-2 py-2 text-center" key={action}>
+    <td className="h-row px-3 py-2 text-center" key={action}>
       <Checkbox
         aria-label={`${RECORD_ACTION_LABELS[action]} ${label}`}
         checked={actions.includes(action)}
@@ -56,13 +57,13 @@ export const ObjectPermissionMatrix = ({
   isReadOnly,
   onChange,
 }: ObjectPermissionMatrixProps) => (
-  <div className="-mx-5 overflow-x-auto">
-    <table className="w-full min-w-[32rem] text-sm">
+  <div className="-m-4 overflow-x-auto sm:-m-5">
+    <table className="w-full min-w-[32rem] text-label">
       <thead>
-        <tr className="border-b border-border text-xs text-muted-foreground">
-          <th className="px-5 py-2 text-left font-medium">Object</th>
+        <tr className="border-b border-border bg-muted text-caption text-muted-foreground">
+          <th className="h-row px-4 text-left font-medium sm:px-5">Object</th>
           {RECORD_ACTIONS.map((action) => (
-            <th className="w-16 px-2 py-2 font-medium" key={action}>
+            <th className="h-row w-16 px-3 font-medium" key={action}>
               {RECORD_ACTION_LABELS[action]}
             </th>
           ))}
@@ -70,10 +71,10 @@ export const ObjectPermissionMatrix = ({
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
-        <tr className="bg-muted/40">
-          <td className="px-5 py-2 font-medium">
+        <tr className="bg-muted">
+          <td className="px-4 py-2 font-medium sm:px-5">
             All objects
-            <span className="block text-xs font-normal text-muted-foreground">
+            <span className="block text-caption font-normal text-muted-foreground">
               The default for every object below
             </span>
           </td>
@@ -96,12 +97,12 @@ export const ObjectPermissionMatrix = ({
               className={cn(isOverridden && 'bg-accent/5')}
               key={object.namePlural}
             >
-              <td className="px-5 py-2">
+              <td className="px-4 py-2 sm:px-5">
                 <span className="flex items-center gap-2">
                   <Icon className="size-4 shrink-0 text-muted-foreground" />
                   <span className="truncate">{object.labelPlural}</span>
                   {isOverridden && (
-                    <span className="text-xs text-accent">Custom</span>
+                    <span className="text-caption text-accent">Custom</span>
                   )}
                 </span>
               </td>
@@ -117,16 +118,17 @@ export const ObjectPermissionMatrix = ({
               />
               <td className="px-2 text-center">
                 {isOverridden && !isReadOnly && (
-                  <button
+                  <Button
                     aria-label={`Reset ${object.labelPlural} to the default`}
-                    className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     onClick={() =>
                       onChange(resetObject(draft, object.namePlural))
                     }
+                    size="icon-sm"
                     type="button"
+                    variant="ghost"
                   >
-                    <RotateCcwIcon className="size-3.5" />
-                  </button>
+                    <RotateCcwIcon />
+                  </Button>
                 )}
               </td>
             </tr>

@@ -60,7 +60,7 @@ export const DocumentSettingsForm = ({
       title="Documents"
     >
       <form
-        className="space-y-5"
+        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           save.mutate(draft);
@@ -117,7 +117,7 @@ export const DocumentSettingsForm = ({
         </div>
 
         {canEdit && (
-          <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
             <Button
               disabled={!isDirty || save.isPending}
               onClick={() => setDraft(settings)}

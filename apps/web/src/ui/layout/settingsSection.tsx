@@ -14,14 +14,16 @@ export const SettingsSection = ({
   action,
   children,
 }: SettingsSectionProps) => (
-  <section className="rounded-lg border border-border bg-card">
-    <header className="flex items-start gap-4 border-b border-border px-5 py-4">
+  <section className="overflow-hidden rounded-lg border border-border bg-card">
+    <header className="flex items-start gap-3 border-b border-border px-4 py-3.5 sm:px-5 sm:py-4">
       <div className="min-w-0 flex-1">
-        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+        <h2 className="text-field font-semibold">{title}</h2>
+        <p className="mt-1 text-label leading-relaxed text-muted-foreground">
+          {description}
+        </p>
       </div>
       {action}
     </header>
-    <div className="px-5 py-4">{children}</div>
+    <div className="px-4 py-4 sm:px-5">{children}</div>
   </section>
 );
