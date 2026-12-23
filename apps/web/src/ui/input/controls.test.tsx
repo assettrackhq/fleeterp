@@ -44,6 +44,13 @@ describe('Button', () => {
     expect(disabled).toContain('bg-destructive');
     expect(disabled).toContain('disabled:text-muted-foreground');
   });
+
+  it('keeps variant foregrounds with custom text sizes', () => {
+    const html = render(<Button>New customer</Button>);
+
+    expect(html).toContain('text-primary-foreground');
+    expect(html).toContain('text-body');
+  });
 });
 
 describe('Text fields', () => {
