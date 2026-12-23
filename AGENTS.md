@@ -50,8 +50,9 @@ the URL segment, router key and table name.
 ## Files and exports
 
 - Use one named export per file, matching the filename. Default exports are
-  allowed only where Biome exempts `vite.config.ts`, `drizzle.config.ts` and
-  TanStack Router's generated route tree.
+  allowed only where Biome exempts `*.config.ts` files and
+  `apps/api/test/globalSetup.ts`. The generated `routeTree.gen.ts` is excluded
+  from Biome checks entirely.
 - Keep source files to at most 350 lines. Split by responsibility into
   `components/`, `hooks/` and `utils/` before adding to an oversized file.
 - Do not create a module subfolder before it has two files.
