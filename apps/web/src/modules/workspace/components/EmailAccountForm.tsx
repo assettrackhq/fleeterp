@@ -35,7 +35,7 @@ export const EmailAccountForm = ({
   onSubmit: () => void;
 }) => (
   <form
-    className="grid gap-4 py-2 sm:grid-cols-2"
+    className="grid gap-4 sm:grid-cols-2"
     id={id}
     onSubmit={(event) => {
       event.preventDefault();

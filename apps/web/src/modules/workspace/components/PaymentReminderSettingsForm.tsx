@@ -65,16 +65,19 @@ export const PaymentReminderSettingsForm = ({
       title="Payment reminders"
       description="Email an unpaid invoice with its PDF attached. Reminders use the billing email account and stop when the invoice is settled or canceled. Each customer can also opt out on their own record."
       action={
-        <Switch
-          aria-label="Enable payment reminders"
-          checked={draft.enabled}
-          disabled={!canEdit}
-          onCheckedChange={(enabled) => set('enabled', enabled)}
-        />
+        <div className="flex shrink-0 items-center gap-2 pt-0.5">
+          <span className="text-label text-muted-foreground">Enabled</span>
+          <Switch
+            aria-label="Enable payment reminders"
+            checked={draft.enabled}
+            disabled={!canEdit}
+            onCheckedChange={(enabled) => set('enabled', enabled)}
+          />
+        </div>
       }
     >
       <form
-        className="space-y-5"
+        className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
           setError(null);
@@ -134,8 +137,10 @@ export const PaymentReminderSettingsForm = ({
             />
           </SettingsField>
         </div>
-        {error !== null && <p className="text-sm text-tone-danger">{error}</p>}
-        <div className="flex justify-end gap-2">
+        {error !== null && (
+          <p className="text-label text-tone-danger">{error}</p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
           <Button
             type="button"
             variant="outline"
@@ -160,7 +165,7 @@ export const PaymentReminderSettingsForm = ({
           </DialogHeader>
           <div className="rounded-md border border-border bg-muted/50 p-4">
             <p className="font-medium">{preview.subject}</p>
-            <pre className="mt-4 whitespace-pre-wrap font-sans text-sm">
+            <pre className="mt-4 whitespace-pre-wrap font-sans text-body">
               {preview.body}
             </pre>
           </div>

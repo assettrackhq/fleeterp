@@ -17,11 +17,11 @@ export const SettingsField = ({
   span = 'single',
   children,
 }: SettingsFieldProps) => (
-  <div className={cn('space-y-1.5', span === 'full' && 'sm:col-span-2')}>
+  <div className={cn('space-y-2', span === 'full' && 'sm:col-span-2')}>
     <Label htmlFor={htmlFor}>{label}</Label>
     {children}
     {hint !== undefined && (
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      <p className="text-label leading-relaxed text-muted-foreground">{hint}</p>
     )}
   </div>
 );

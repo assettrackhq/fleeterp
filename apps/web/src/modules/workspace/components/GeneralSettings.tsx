@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Skeleton } from '@/ui/data-display/skeleton';
+import { SettingsSectionSkeleton } from '@/ui/layout/settingsSectionSkeleton';
 import { usePermission } from '../../permissions/hooks/usePermission';
 import { AppearancePanel } from './AppearancePanel';
 import { CompanyProfileForm } from './CompanyProfileForm';
@@ -23,20 +23,20 @@ export const GeneralSettings = () => {
 
   return (
     <>
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<SettingsSectionSkeleton />}>
         <CompanyProfileForm canEdit={canEdit} />
       </Suspense>
 
-      <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+      <Suspense fallback={<SettingsSectionSkeleton fieldCount={4} />}>
         <DocumentSettingsForm canEdit={canEdit} />
       </Suspense>
 
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<SettingsSectionSkeleton />}>
         <PaymentReminderSettingsForm canEdit={canEdit} />
       </Suspense>
 
       {canManageCredentials && (
-        <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+        <Suspense fallback={<SettingsSectionSkeleton fieldCount={4} />}>
           <EmailAccountsPanel />
         </Suspense>
       )}

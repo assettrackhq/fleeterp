@@ -48,48 +48,53 @@ export const EmailAccountsPanel = () => {
       description="One outbound SMTP account per message type. Passwords are stored encrypted and are never read back."
       title="Outbound e-mail"
     >
-      <ul className="divide-y divide-border">
+      <ul className="-m-4 divide-y divide-border sm:-m-5">
         {EMAIL_ACCOUNT_TYPES.map((type) => {
           const account = byType.get(type);
 
           return (
-            <li className="flex items-center gap-4 py-3 first:pt-0" key={type}>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">
+            <li
+              className="flex min-h-row flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap sm:px-5"
+              key={type}
+            >
+              <div className="min-w-0 flex-1 basis-40">
+                <p className="text-label font-medium">
                   {EMAIL_ACCOUNT_TYPE_LABELS[type]}
                 </p>
-                <p className="truncate text-sm text-muted-foreground">
+                <p className="truncate text-label text-muted-foreground">
                   {account === undefined
                     ? 'Not configured'
                     : `${account.email} · ${account.host}:${account.port} · ${account.encryption.toUpperCase()}`}
                 </p>
               </div>
 
-              {account?.hasPassword === true && (
-                <Badge variant="outline">
-                  <LockIcon className="size-3" />
-                  Password set
-                </Badge>
-              )}
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {account?.hasPassword === true && (
+                  <Badge variant="outline">
+                    <LockIcon className="size-3" />
+                    Password set
+                  </Badge>
+                )}
 
-              {account !== undefined && (
+                {account !== undefined && (
+                  <Button
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate({ type })}
+                    size="sm"
+                    variant="ghost"
+                  >
+                    Remove
+                  </Button>
+                )}
+
                 <Button
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate({ type })}
+                  onClick={() => setEditing(type)}
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
                 >
-                  Remove
+                  {account === undefined ? 'Configure' : 'Edit'}
                 </Button>
-              )}
-
-              <Button
-                onClick={() => setEditing(type)}
-                size="sm"
-                variant="outline"
-              >
-                {account === undefined ? 'Configure' : 'Edit'}
-              </Button>
+              </div>
             </li>
           );
         })}

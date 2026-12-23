@@ -13,10 +13,10 @@ export const RoleChecklist = ({
   value,
   onChange,
 }: RoleChecklistProps) => (
-  <ul className="max-h-56 space-y-2 overflow-y-auto rounded-md border border-border p-3">
+  <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-background px-3">
     {roles.map((role) => (
       <li key={role.key}>
-        <div className="flex items-start gap-3 text-sm">
+        <div className="flex min-h-row items-start gap-3 py-2 text-label">
           <Checkbox
             checked={value.includes(role.key)}
             className="mt-0.5"
@@ -32,7 +32,7 @@ export const RoleChecklist = ({
           <label className="min-w-0 flex-1" htmlFor={`role-${role.key}`}>
             <span className="font-medium">{role.label}</span>
             {role.description !== null && (
-              <span className="block text-xs text-muted-foreground">
+              <span className="block text-caption text-muted-foreground">
                 {role.description}
               </span>
             )}
