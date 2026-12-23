@@ -4,10 +4,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '#/db/client';
 import { organization } from '#/db/schema/auth';
 import { create } from '#/metadata/recordMutationService';
+import { uploadAttachment } from '#/modules/attachment/attachmentService';
 import { emailDocument, printRecord } from '#/modules/print/printService';
+import { raiseCreditNote } from '#/modules/sales/creditNotes';
 import { postInvoice } from '#/modules/sales/invoicePosting';
 import { updateDocumentSettings } from '#/modules/workspace/documentSettingsService';
-import { upsertEmailAccount } from '#/modules/workspace/profileService';
+import {
+  getProfile,
+  updateProfile,
+  upsertEmailAccount,
+} from '#/modules/workspace/profileService';
 import {
   makeCustomer,
   makeInvoice,
@@ -27,7 +33,12 @@ const add = vi.fn();
 
 vi.mock('#/jobs/queues', () => ({ mailQueue: { add } }));
 
-const READ = ['quotations:read', 'invoices:read', 'job-forms:read'];
+const READ = [
+  'quotations:read',
+  'invoices:read',
+  'credit-notes:read',
+  'job-forms:read',
+];
 
 describe('printed documents', () => {
   let workspaceId: string;
@@ -139,6 +150,56 @@ describe('printed documents', () => {
     expect(text).toContain('30 days');
     expect(text).toContain('1000123456');
     expect(text).toContain('A 50% deposit is due on order.');
+  });
+
+  it('prints every document with an uploaded logo and without one', async () => {
+    const quotation = await makeQuotation(context, { customerId });
+    const { invoiceId } = await partPaidInvoice();
+    const creditNote = await raiseCreditNote(context, invoiceId);
+    const jobForm = await makeJobForm(context, {
+      customerId,
+      makeModel: 'Toyota Hilux',
+    });
+    const documents = [
+      ['quotations', String(quotation.id)],
+      ['invoices', invoiceId],
+      ['credit-notes', creditNote.creditNoteId],
+      ['job-forms', String(jobForm.id)],
+    ] as const;
+
+    for (const [objectName, recordId] of documents) {
+      const document = await printRecord(context, objectName, recordId);
+
+      expect(document.bytes.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(document.bytes.includes('/Subtype /Image')).toBe(false);
+    }
+
+    const profile = await getProfile(workspaceId);
+    const logo = await uploadAttachment(workspaceId, context.userId, {
+      name: 'company.png',
+      type: 'image/png',
+      bytes: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    });
+
+    await updateProfile(workspaceId, context.userId, {
+      ...profile,
+      logoPath: logo.path,
+    });
+
+    for (const [objectName, recordId] of documents) {
+      const document = await printRecord(context, objectName, recordId);
+
+      expect(document.bytes.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(document.bytes.includes('/Subtype /Image')).toBe(true);
+    }
+
+    await updateProfile(workspaceId, context.userId, {
+      ...profile,
+      logoPath: null,
+    });
   });
 
   it('refuses a print to someone who may not read the record', async () => {

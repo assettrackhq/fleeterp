@@ -52,7 +52,9 @@ attachmentRoutes.post(
     // some record — a read-only member has nothing to attach a file to.
     const canWrite = [...auth.permissions].some(
       (permission) =>
-        permission.endsWith(':create') || permission.endsWith(':update'),
+        permission === 'workspace.update' ||
+        permission.endsWith(':create') ||
+        permission.endsWith(':update'),
     );
 
     if (!canWrite) {

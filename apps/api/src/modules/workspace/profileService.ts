@@ -17,6 +17,8 @@ import {
 } from '#/db/schema/workspaceProfile';
 import { encryptSecret } from '#/lib/crypto';
 
+import { loadCompanyLogo } from './companyLogo';
+
 type Row = typeof workspaceProfile.$inferSelect;
 
 // A workspace exists as soon as Better Auth creates the organization; its
@@ -32,7 +34,7 @@ const DEFAULTS = {
   currencyCode: 'PGK',
   locale: 'en-PG',
   timeZone: 'Pacific/Port_Moresby',
-  logoUrl: null,
+  logoPath: null,
 } as const;
 
 const toProfile = (
@@ -51,7 +53,7 @@ const toProfile = (
   currencyCode: row?.currencyCode ?? DEFAULTS.currencyCode,
   locale: row?.locale ?? DEFAULTS.locale,
   timeZone: row?.timeZone ?? DEFAULTS.timeZone,
-  logoUrl: row?.logoUrl ?? DEFAULTS.logoUrl,
+  logoPath: row?.logoUrl ?? DEFAULTS.logoPath,
 });
 
 const requireOrganization = async (workspaceId: string) => {
@@ -98,7 +100,22 @@ export const updateProfile = async (
   userId: string,
   input: WorkspaceProfileUpdate,
 ): Promise<WorkspaceProfile> => {
-  const { name, ...profile } = input;
+  const { name, logoPath, ...profile } = input;
+
+  if (
+    logoPath !== null &&
+    logoPath !== undefined &&
+    (await loadCompanyLogo(workspaceId, logoPath)) === null
+  ) {
+    throw new ORPCError('BAD_REQUEST', {
+      message: 'Upload a PNG or JPEG logo from this workspace',
+    });
+  }
+
+  const values = {
+    ...profile,
+    ...(logoPath === undefined ? {} : { logoUrl: logoPath }),
+  };
 
   // The display name stays where Better Auth put it, so the organization
   // switcher and this form never disagree about what the workspace is called.
@@ -109,10 +126,10 @@ export const updateProfile = async (
 
   const [row] = await db
     .insert(workspaceProfile)
-    .values({ ...profile, workspaceId, createdBy: userId, updatedBy: userId })
+    .values({ ...values, workspaceId, createdBy: userId, updatedBy: userId })
     .onConflictDoUpdate({
       target: workspaceProfile.workspaceId,
-      set: { ...profile, updatedBy: userId },
+      set: { ...values, updatedBy: userId },
     })
     .returning();
 

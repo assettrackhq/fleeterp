@@ -37,7 +37,7 @@ export const workspaceProfileSchema = z.object({
   currencyCode: z.string(),
   locale: z.string(),
   timeZone: z.string(),
-  logoUrl: z.string().nullable(),
+  logoPath: z.string().nullable(),
 });
 
 export type WorkspaceProfile = z.infer<typeof workspaceProfileSchema>;
@@ -60,7 +60,12 @@ export const workspaceProfileUpdateSchema = z.object({
   timeZone: z.string().trim().min(1).max(64).refine(isTimeZone, {
     message: 'Enter an IANA time zone, e.g. Pacific/Port_Moresby',
   }),
-  logoUrl: optionalText(500),
+  // Only an uploaded file can become a document logo. The API resolves this
+  // path through workspace-scoped storage and never fetches an external URL.
+  logoPath: optionalText(500).refine(
+    (value) => value === null || /^\/files\/[0-9a-f-]{36}$/i.test(value),
+    { message: 'Upload a PNG or JPEG company logo' },
+  ),
 });
 
 export type WorkspaceProfileUpdate = z.infer<

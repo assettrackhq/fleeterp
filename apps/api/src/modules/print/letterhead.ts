@@ -2,6 +2,7 @@ import type { DocumentSettings, WorkspaceProfile } from '@fleeterp/contracts';
 import type { Content } from 'pdfmake/interfaces';
 
 import type { BillingParty } from '#/modules/customer/billingParty';
+import { loadCompanyLogo } from '#/modules/workspace/companyLogo';
 import { getDocumentSettings } from '#/modules/workspace/documentSettingsService';
 import { getProfile } from '#/modules/workspace/profileService';
 
@@ -12,6 +13,7 @@ import { getProfile } from '#/modules/workspace/profileService';
 export type Letterhead = {
   profile: WorkspaceProfile;
   settings: DocumentSettings;
+  logo: string | null;
 };
 
 export const loadLetterhead = async (
@@ -22,7 +24,9 @@ export const loadLetterhead = async (
     getDocumentSettings(workspaceId),
   ]);
 
-  return { profile, settings };
+  const logo = await loadCompanyLogo(workspaceId, profile.logoPath);
+
+  return { profile, settings, logo };
 };
 
 const present = (lines: (string | null | false)[]): string[] =>
@@ -30,8 +34,17 @@ const present = (lines: (string | null | false)[]): string[] =>
     (line): line is string => typeof line === 'string' && line !== '',
   );
 
-const companyBlock = ({ profile }: Letterhead): Content => ({
+const companyBlock = ({ profile, logo }: Letterhead): Content => ({
   stack: [
+    ...(logo === null
+      ? []
+      : [
+          {
+            image: logo,
+            fit: [160, 64] as [number, number],
+            margin: [0, 0, 0, 6] as [number, number, number, number],
+          },
+        ]),
     { text: profile.name, bold: true, fontSize: 12, margin: [0, 0, 0, 2] },
     ...present([
       profile.address,
