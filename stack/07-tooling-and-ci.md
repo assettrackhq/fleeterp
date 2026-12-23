@@ -1,6 +1,6 @@
 # 7. Tooling and CI
 
-pnpm 12 workspaces · Turborepo 2.10 · Biome 2.5 · knip 6 · sherif 1 ·
+pnpm 12 workspaces · Turborepo 2.10 · Biome 2.6 · knip 6 · sherif 1 ·
 lefthook 2 · Vitest 5 · Playwright · GitHub Actions.
 
 ## Monorepo
@@ -46,6 +46,8 @@ From the repo root:
 | `pnpm typecheck` | `tsc --noEmit` in every workspace |
 | `pnpm lint` / `pnpm lint:fix` | Biome check / check --write |
 | `pnpm test` | Vitest in every workspace |
+| `pnpm bootstrap:dev` | create missing local config, start Postgres and Redis, migrate and load an administrator plus sample data |
+| `pnpm verify` | every CI check except the two Docker images, stopping at the first failure |
 | `pnpm db:generate` | Drizzle migration from the schema diff |
 | `pnpm db:migrate` | apply migrations |
 | `pnpm db:studio` | Drizzle Studio |
@@ -202,23 +204,20 @@ change without its migration cannot merge.
 
 ```bash
 pnpm install
-cp .env.example .env
-docker compose up -d                      # postgres 17, redis 8
-pnpm db:migrate
-
-ADMIN_EMAIL='you@example.com' ADMIN_PASSWORD='…' \
-  WORKSPACE_NAME='Acme Tracking Ltd' pnpm db:bootstrap
-
-pnpm db:seed                              # catalogue, views, demo records
-pnpm dev                                  # web on 5174, api on 3000
+pnpm bootstrap:dev                 # config, postgres 17, redis 8, admin and data
+pnpm dev                           # web on 5174, api on 3000
 ```
 
-Sign in at `http://localhost:5174` with the address and password you passed to
-`db:bootstrap`. They are given on the command line rather than kept in `.env`
-deliberately: the first administrator's password is a one-time value, and a
-credential that is never written to a file cannot be committed by accident.
-Sign-up is disabled by design, so `db:bootstrap` is the only way an account
-comes into existence; it runs twice without complaint.
+With Node 26, install Corepack with `npm install --global corepack` and run
+`corepack enable` before the first `pnpm install`. The setup prints its generated
+development sign-in credentials. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD` or
+`WORKSPACE_NAME` beforehand to choose them instead.
+
+`bootstrap:dev` never replaces an existing `.env` or administrator password,
+and it forcibly disables the seed's destructive reset mode. It is safe to
+repeat. Running `db:bootstrap` and `db:seed` yourself remains useful for custom
+development setups: the first needs `ADMIN_EMAIL` and `ADMIN_PASSWORD`; the
+second needs the `WORKSPACE_ID` it prints.
 
 Both extra steps are there because of a rule stated elsewhere in this folder.
 `db:bootstrap` exists because [`disableSignUp`](05-auth-rbac-tenancy.md) means

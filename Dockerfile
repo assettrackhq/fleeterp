@@ -8,7 +8,7 @@
 #     --build-arg VITE_API_URL=…  the API lives is compiled in
 #     --build-arg WEB_ORIGIN=… .
 
-ARG NODE_VERSION=24
+ARG NODE_VERSION=26
 # Node, CA certificates and a user that is not root — no shell, no package
 # manager, nothing else to patch.
 ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs${NODE_VERSION}-debian13:nonroot
@@ -16,8 +16,9 @@ ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs${NODE_VERSION}-debian13:nonroot
 FROM node:${NODE_VERSION}-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
-# pnpm at the version `packageManager` pins, not whatever is newest.
-RUN corepack enable
+# Node 26 no longer bundles Corepack. It reads the pnpm version pinned by
+# `packageManager` in package.json, so the version is not repeated here.
+RUN npm install --global corepack && corepack enable
 WORKDIR /repo
 
 # The manifests alone, so editing source does not reinstall every dependency.
