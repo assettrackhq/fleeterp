@@ -1,9 +1,9 @@
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-const envFile = join(dirname(fileURLToPath(import.meta.url)), '../..', '.env');
+import {
+  applyWorktreeEnv,
+  worktreeDatabaseUrl,
+} from '../../scripts/worktreeEnv.mjs';
 
 /**
  * Tests run against a real Postgres, never a mock of one.
@@ -14,35 +14,15 @@ const envFile = join(dirname(fileURLToPath(import.meta.url)), '../..', '.env');
  * expects it to call, which is the same code twice and no evidence.
  *
  * The database is a separate one (`…_test`), created and migrated by
- * `test/globalSetup.ts`, so a test run cannot touch development data.
+ * `test/globalSetup.ts`, so a test run cannot touch development data. Its name
+ * also contains this worktree path's stable id. TEST_DATABASE_URL remains an
+ * explicit override for CI and for a deliberately chosen disposable database.
+ * Real environment variables and the repo-root .env still win over defaults.
  */
-// The repo-root `.env` — the same file the application reads, loaded here
-// because the test database has to live on the same server the developer's
-// does. Real environment variables still win; `loadEnvFile` does not overwrite.
-if (existsSync(envFile)) process.loadEnvFile(envFile);
-
-/**
- * The development database's server, with `_test` on the end of the name.
- *
- * Derived rather than hardcoded: whichever host `DATABASE_URL` reaches is the
- * one Postgres the machine actually has, and a test suite that guesses
- * `localhost` on a machine where something else holds 5432 fails with an error
- * that says nothing about why.
- */
-const testDatabaseFrom = (url: string | undefined): string | undefined => {
-  if (url === undefined) return undefined;
-
-  const parsed = new URL(url);
-
-  parsed.pathname = `/${parsed.pathname.slice(1).replace(/(_test)?$/, '_test')}`;
-
-  return parsed.toString();
-};
+applyWorktreeEnv();
 
 const testDatabaseUrl =
-  process.env.TEST_DATABASE_URL ??
-  testDatabaseFrom(process.env.DATABASE_URL) ??
-  'postgres://fleeterp:fleeterp@localhost:5432/fleeterp_test';
+  process.env.TEST_DATABASE_URL ?? worktreeDatabaseUrl(true);
 
 // Set on this process too, not only on the workers: `globalSetup` creates and
 // migrates the database from here, before a worker exists. Assigned rather than
@@ -56,6 +36,12 @@ export default defineConfig({
     environment: 'node',
     globalSetup: ['./test/globalSetup.ts'],
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    // Two worktrees share Postgres. Uncapped CPU-based pools can each open
+    // hundreds of connections and turn otherwise green suites into timeouts.
+    maxWorkers: 2,
+    // Fixtures and long workflows share one Postgres with other worktrees.
+    hookTimeout: 30_000,
+    testTimeout: 30_000,
     env: {
       NODE_ENV: 'test',
       DATABASE_URL: testDatabaseUrl,
@@ -64,7 +50,7 @@ export default defineConfig({
       BETTER_AUTH_SECRET: 'test'.repeat(8),
       BETTER_AUTH_URL: 'http://localhost:3000',
       WEB_ORIGIN: 'http://localhost:5174',
-      REDIS_URL: 'redis://localhost:6379',
+      REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
       CREDENTIALS_ENCRYPTION_KEY: 'key-'.repeat(8),
     },
   },

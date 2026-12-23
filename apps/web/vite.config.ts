@@ -4,14 +4,20 @@ import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 
+import { applyWorktreeEnv } from '../../scripts/worktreeEnv.mjs';
+
 import { demoBuild } from './demoBuild';
 
 // One .env at the repo root serves both apps; without this Vite would look in
 // apps/web and the development API target would silently be undefined.
 const envDir = fileURLToPath(new URL('../../', import.meta.url));
+// Load Vite's mode and local files before generating defaults. Assigning loadEnv
+// first also lets the API's root .env parser see exactly the same values.
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, envDir, '');
+  Object.assign(process.env, env);
+  applyWorktreeEnv({ allowProduction: true });
 
   return {
     envDir,
@@ -35,7 +41,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      port: Number(env.WEB_PORT ?? 5173),
+      port: Number(env.WEB_PORT),
       // The API's CORS origin and the auth cookie are pinned to this exact
       // port. Falling back to the next free one would break sign-in in a way
       // that looks intermittent, so fail loudly instead.

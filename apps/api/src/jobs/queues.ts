@@ -77,6 +77,7 @@ export const MAIL_ATTEMPTS = 3;
  */
 export const mailQueue = new Queue<MailJob>('mail', {
   connection,
+  prefix: env.BULLMQ_PREFIX,
   // An SMTP server that is down for a minute is the common failure; three
   // tries a few minutes apart ride it out before anyone is told.
   defaultJobOptions: {
@@ -87,7 +88,7 @@ export const mailQueue = new Queue<MailJob>('mail', {
 
 export const billingQueue = new Queue<BillingJob | Record<string, never>>(
   'billing',
-  { connection },
+  { connection, prefix: env.BULLMQ_PREFIX },
 );
 
 /** Who the nightly run writes as. Not a person, and it should not look like one. */

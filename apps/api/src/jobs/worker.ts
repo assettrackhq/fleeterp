@@ -1,5 +1,6 @@
 import { Worker } from 'bullmq';
 
+import { env } from '#/lib/env';
 import { logger } from '#/lib/logger';
 import { sendWithWorkspaceAccount } from '#/lib/mailer';
 import { billWorkspace, sweepWorkspaces } from './billing';
@@ -48,7 +49,7 @@ const mailWorker = new Worker<MailJob>(
 
     return result;
   },
-  { connection, concurrency: 5 },
+  { connection, concurrency: 5, prefix: env.BULLMQ_PREFIX },
 );
 
 mailWorker.on('failed', (job, error) => {
@@ -89,7 +90,7 @@ const billingWorker = new Worker<BillingJob | Record<string, never>>(
 
     return billWorkspace(workspaceId);
   },
-  { connection, concurrency: 1 },
+  { connection, concurrency: 1, prefix: env.BULLMQ_PREFIX },
 );
 
 billingWorker.on('failed', (job, error) => {

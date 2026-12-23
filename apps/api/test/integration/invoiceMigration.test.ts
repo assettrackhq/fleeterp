@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -7,8 +7,19 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-const name = 'fleeterp_issue74_migration_test';
-const url = `postgres://fleeterp:fleeterp@localhost:5432/${name}`;
+const configuredUrl = process.env.DATABASE_URL;
+if (configuredUrl === undefined) throw new Error('DATABASE_URL is required');
+const url = new URL(configuredUrl);
+const adminUrl = new URL(configuredUrl);
+adminUrl.pathname = '/postgres';
+// This test owns a separate database for destructive migration fixtures.
+// Derive it from the suite URL so equal suites in different worktrees differ.
+const suffix = createHash('sha256')
+  .update(configuredUrl)
+  .digest('hex')
+  .slice(0, 10);
+url.pathname = `/fleeterp_${suffix}_invoice_migration_test`;
+const name = url.pathname.slice(1);
 const folder = fileURLToPath(
   new URL('../../src/db/migrations/', import.meta.url),
 );
@@ -34,10 +45,10 @@ const markMigrated = async (index: number) => {
 
 describe('invoice source indexes', () => {
   beforeAll(async () => {
-    admin = postgres('postgres://fleeterp:fleeterp@localhost:5432/postgres');
+    admin = postgres(adminUrl.toString());
     await admin.unsafe(`drop database if exists "${name}" with (force)`);
     await admin.unsafe(`create database "${name}"`);
-    sql = postgres(url, { onnotice: () => undefined });
+    sql = postgres(url.toString(), { onnotice: () => undefined });
   });
 
   beforeEach(async () => {

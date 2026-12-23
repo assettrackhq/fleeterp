@@ -12,6 +12,8 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.url(),
   WEB_ORIGIN: z.url(),
   REDIS_URL: z.url(),
+  BULLMQ_PREFIX: z.string().min(1).default('bull'),
+  AUTH_REDIS_PREFIX: z.string().min(1).default('fleeterp:auth:'),
   CREDENTIALS_ENCRYPTION_KEY: z.string().min(32),
   // A job form photo from a phone camera, with room to spare. Enforced on the
   // way in, because a stream that is only checked afterwards has already been

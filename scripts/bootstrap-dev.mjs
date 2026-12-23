@@ -5,9 +5,16 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  applyWorktreeEnv,
+  isGeneratedWorktreeDatabase,
+} from './worktreeEnv.mjs';
+
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = join(repoRoot, '.env');
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+
+applyWorktreeEnv();
 
 const say = (message) => process.stdout.write(`${message}\n`);
 
@@ -111,6 +118,14 @@ try {
   checkDocker();
 
   say('Applying database migrations');
+  if (isGeneratedWorktreeDatabase()) {
+    // The child below inherits DATABASE_URL, so preserve the local-generated
+    // distinction here before prepareDevelopment sees an explicit URL.
+    const { ensureDatabase } = await import(
+      '../apps/api/src/db/ensureDatabase.ts'
+    );
+    await ensureDatabase(process.env.DATABASE_URL);
+  }
   execute(pnpm, ['db:migrate']);
 
   const adminEmail = process.env.ADMIN_EMAIL ?? 'admin@example.com';
@@ -133,7 +148,7 @@ try {
 
   if (created) {
     say(
-      `\nDevelopment sign-in at http://localhost:5174:\n  Email: ${adminEmail}`,
+      `\nDevelopment sign-in at ${process.env.WEB_ORIGIN}:\n  Email: ${adminEmail}`,
     );
     if (process.env.ADMIN_PASSWORD === undefined) {
       say(`  Password: ${generatedPassword}`);

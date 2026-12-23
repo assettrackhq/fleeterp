@@ -6,7 +6,7 @@ import { env } from '#/lib/env';
  * processes cannot both admit the last request, and a restart loses nothing.
  */
 export const createAuthStorage = () => {
-  const redis = new Redis(env.REDIS_URL, { keyPrefix: 'fleeterp:auth:' });
+  const redis = new Redis(env.REDIS_URL, { keyPrefix: env.AUTH_REDIS_PREFIX });
 
   return {
     get: (key: string) => redis.get(key),
