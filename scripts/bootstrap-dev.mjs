@@ -5,9 +5,13 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { applyWorktreeEnv } from './worktreeEnv.mjs';
+
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = join(repoRoot, '.env');
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+
+applyWorktreeEnv();
 
 const say = (message) => process.stdout.write(`${message}\n`);
 
@@ -133,7 +137,7 @@ try {
 
   if (created) {
     say(
-      `\nDevelopment sign-in at http://localhost:5174:\n  Email: ${adminEmail}`,
+      `\nDevelopment sign-in at ${process.env.WEB_ORIGIN}:\n  Email: ${adminEmail}`,
     );
     if (process.env.ADMIN_PASSWORD === undefined) {
       say(`  Password: ${generatedPassword}`);

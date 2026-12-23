@@ -1,6 +1,21 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
+  "globalPassThroughEnv": [
+    "WORKTREE_PATH",
+    "BULLMQ_PREFIX",
+    "BETTER_AUTH_SECRET",
+    "CREDENTIALS_ENCRYPTION_KEY",
+    "DATABASE_URL",
+    "TEST_DATABASE_URL",
+    "REDIS_URL",
+    "PORT",
+    "WEB_PORT",
+    "BETTER_AUTH_URL",
+    "WEB_ORIGIN",
+    "VITE_API_URL"
+  ],
+  "globalDependencies": ["scripts/worktreeEnv.mjs", ".env"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -14,8 +29,7 @@
       "dependsOn": ["^build"]
     },
     "test": {
-      "dependsOn": ["^build"],
-      "passThroughEnv": ["DATABASE_URL", "TEST_DATABASE_URL"]
+      "dependsOn": ["^build"]
     }
   }
 }

@@ -36,7 +36,7 @@ npm install --global corepack  # Node 26 no longer bundles Corepack
 corepack enable
 pnpm install
 pnpm bootstrap:dev
-pnpm dev                          # API on :3000, web on :5174
+pnpm dev                          # derived API and web ports
 ```
 
 `bootstrap:dev` creates a missing `.env` with generated secrets, starts
@@ -47,6 +47,13 @@ configuration and records are kept, so it is safe to run again. Set
 administrator's password is never changed. Without these values it creates an
 `admin@example.com` account in the `Local Development` workspace and generates
 its password.
+
+Each worktree gets a stable id from its path. Development defaults give it
+separate Postgres and Redis databases and application ports while both
+containers remain shared. `pnpm db:migrate` creates that worktree's development
+database when using the derived URL; explicit URLs are never created
+automatically. Set `DATABASE_URL`, `REDIS_URL`, `PORT`, `WEB_PORT`,
+`BETTER_AUTH_URL`, `WEB_ORIGIN` or `VITE_API_URL` to override a default.
 
 The API refuses to boot without a valid `.env`: `apps/api/src/lib/env.ts`
 parses it with zod at startup, so a missing variable is a startup error. Mail
@@ -108,11 +115,17 @@ choices were made rather than maintaining another copy of the rules.
 
 ## Tests
 
-API tests run against a real Postgres database, `fleeterp_test`. Each test
-file gets a workspace of its own, seeded from `db/catalogue.ts`, so a query
-that forgets its `workspaceId` finds a neighbouring file's rows and fails.
+API tests run against a real Postgres database whose name ends in `_test` and
+contains the worktree id. `TEST_DATABASE_URL` can select an explicit disposable
+database instead. Each test file gets a workspace of its own, seeded from
+`db/catalogue.ts`, so a query that forgets its `workspaceId` finds a
+neighbouring file's rows and fails.
 
 The testing rule is in [AGENTS.md](AGENTS.md#tests).
+
+Run `pnpm db:cleanup` when a worktree is no longer needed. It drops only the
+two databases derived from that worktree's path, on the configured Postgres
+server. It never drops an explicit `DATABASE_URL` or `TEST_DATABASE_URL`.
 
 ## Opening the pull request
 

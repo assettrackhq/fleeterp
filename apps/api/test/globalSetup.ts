@@ -2,6 +2,8 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 
+import { ensureDatabase } from '../src/db/ensureDatabase';
+
 /**
  * Creates the test database if it is not there and brings it up to the current
  * migration, once per run.
@@ -25,22 +27,7 @@ const setup = async (): Promise<void> => {
     );
   }
 
-  const maintenanceUrl = new URL(url);
-  maintenanceUrl.pathname = '/postgres';
-
-  const maintenance = postgres(maintenanceUrl.toString(), { max: 1 });
-
-  try {
-    const existing = await maintenance`
-      select 1 from pg_database where datname = ${databaseName}
-    `;
-
-    if (existing.length === 0) {
-      await maintenance.unsafe(`create database "${databaseName}"`);
-    }
-  } finally {
-    await maintenance.end();
-  }
+  await ensureDatabase(url);
 
   const client = postgres(url, { max: 1 });
 

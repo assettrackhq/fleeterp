@@ -44,7 +44,7 @@ From the repo root:
 
 | Command | Does |
 | --- | --- |
-| `pnpm dev` | web (5174) and api (3000) together, via Turbo |
+| `pnpm dev` | web and api together on their worktree-specific ports, via Turbo |
 | `pnpm build` | builds every workspace in dependency order |
 | `pnpm typecheck` | `tsc --noEmit` in every workspace |
 | `pnpm lint` / `pnpm lint:fix` | Biome check / check --write |
@@ -52,7 +52,8 @@ From the repo root:
 | `pnpm bootstrap:dev` | create missing local config, start Postgres and Redis, migrate and load an administrator plus sample data |
 | `pnpm verify` | every CI check except the two Docker images, stopping at the first failure |
 | `pnpm db:generate` | Drizzle migration from the schema diff |
-| `pnpm db:migrate` | apply migrations |
+| `pnpm db:migrate` | create the derived development database and apply migrations |
+| `pnpm db:cleanup` | drop only this worktree's derived development and test databases |
 | `pnpm db:studio` | Drizzle Studio |
 | `pnpm db:bootstrap` | the first administrator and their workspace — idempotent |
 | `pnpm db:seed` | metadata catalogue, default views, demo records — idempotent |
@@ -142,10 +143,11 @@ Three levels, and the boundary between them is what gets tested where:
 | Integration | Vitest + a real Postgres | services end to end: writes, rules, permission, tenancy scoping, pagination, the activity log, SIM batch posting, reports |
 | E2E | Playwright | the flows that would cost money to break |
 
-**Isolation is by tenant, not by truncation.** `test/globalSetup.ts` creates
-`fleeterp_test` (and refuses any database name that does not end in `_test`) and
-migrates it once; each test file then calls `createTestWorkspace()`, which seeds
-a fresh workspace from `db/catalogue.ts` — the same definitions the deployment
+**Isolation is by worktree and tenant, not by truncation.** `test/globalSetup.ts`
+creates a worktree-specific database ending in `_test` (and refuses any database
+name without that suffix) and migrates it once; each test file then calls
+`createTestWorkspace()`, which seeds a fresh workspace from `db/catalogue.ts` —
+the same definitions the deployment
 ships, so a test cannot pass against a catalogue the application does not have.
 Running that way is also the tenancy assertion: a query that forgets its
 `workspaceId` finds a neighbouring test's rows and fails.
@@ -188,8 +190,8 @@ migrations ─┘
   first: `routeTree.gen.ts` is generated, not committed, and the typecheck
   reads it.
 - `test` — every workspace's Vitest, the API's against a Postgres service
-  container; the suite creates and migrates `fleeterp_test` itself, the same
-  path it takes on a laptop.
+  container; the suite creates and migrates a worktree-specific `_test`
+  database itself, the same path it takes on a laptop.
 - `migrations` — see below.
 - `build` — both apps, then both Docker images, so a Dockerfile that no longer
   builds fails the change that broke it rather than the next deploy.
@@ -215,7 +217,7 @@ change without its migration cannot merge.
 ```bash
 pnpm install
 pnpm bootstrap:dev                 # config, postgres 17, redis 8, admin and data
-pnpm dev                           # web on 5174, api on 3000
+pnpm dev                           # derived web and api ports
 ```
 
 With Node 26, install Corepack with `npm install --global corepack` and run
@@ -235,9 +237,10 @@ the application cannot make its own first user. `db:seed` is split from it
 because the catalogue is workspace-scoped: there must be a workspace before
 there is metadata to put in it.
 
-The web port is pinned with `strictPort`. A port shift would leave the browser
-on an origin that is not `WEB_ORIGIN`, so auth rejects the mismatch. Failing at
-startup surfaces the misconfiguration instead of a session error.
+The derived ports are stable for a worktree path, and the web port is pinned
+with `strictPort`. A port shift would leave the browser on an origin that is
+not `WEB_ORIGIN`, so auth rejects the mismatch. Failing at startup surfaces
+the misconfiguration instead of a session error.
 
 The seed generates `SEED_CUSTOMERS` customers (250 by default) with three assets
 each, from a fixed-seed PRNG: the same names and numbers every time, which makes
