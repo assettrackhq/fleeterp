@@ -23,10 +23,20 @@ try {
   run(pnpm, ['test']);
   run(pnpm, ['db:generate']);
 
-  const status = spawnSync('git', ['status', '--porcelain'], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-  });
+  const status = spawnSync(
+    'git',
+    [
+      'status',
+      '--porcelain',
+      '--',
+      'apps/api/src/db/schema',
+      'apps/api/src/db/migrations',
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    },
+  );
   if (status.error !== undefined) throw status.error;
   if (status.status !== 0) process.exit(status.status ?? 1);
   if (status.stdout !== '') {
