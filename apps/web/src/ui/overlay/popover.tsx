@@ -1,6 +1,8 @@
 import { Popover as PopoverPrimitive } from 'radix-ui';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useContext } from 'react';
 import { cn } from '@/lib/cn';
+import { OverlayLayer } from './layer';
+import { OVERLAY_STYLES } from './overlayStyles';
 
 export const Popover = PopoverPrimitive.Root;
 export const PopoverTrigger = PopoverPrimitive.Trigger;
@@ -11,16 +13,18 @@ export const PopoverContent = ({
   align = 'start',
   sideOffset = 4,
   ...props
-}: ComponentProps<typeof PopoverPrimitive.Content>) => (
-  <PopoverPrimitive.Portal>
-    <PopoverPrimitive.Content
-      align={align}
-      className={cn(
-        'z-50 w-72 rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-md outline-none',
-        className,
-      )}
-      sideOffset={sideOffset}
-      {...props}
-    />
-  </PopoverPrimitive.Portal>
-);
+}: ComponentProps<typeof PopoverPrimitive.Content>) => {
+  const layer = useContext(OverlayLayer);
+
+  return (
+    <PopoverPrimitive.Portal container={layer}>
+      <PopoverPrimitive.Content
+        align={align}
+        className={cn(OVERLAY_STYLES.popup, 'w-72 p-3 outline-none', className)}
+        collisionPadding={8}
+        sideOffset={sideOffset}
+        {...props}
+      />
+    </PopoverPrimitive.Portal>
+  );
+};

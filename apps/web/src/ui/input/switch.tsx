@@ -1,20 +1,50 @@
-import { Switch as SwitchPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
+type SwitchProps = Omit<
+  ComponentProps<'input'>,
+  'checked' | 'defaultChecked' | 'onChange' | 'size' | 'type'
+> & {
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+};
+
 export const Switch = ({
   className,
+  checked,
+  defaultChecked,
+  disabled,
+  onCheckedChange,
   ...props
-}: ComponentProps<typeof SwitchPrimitive.Root>) => (
-  <SwitchPrimitive.Root
+}: SwitchProps) => (
+  <label
     className={cn(
-      'peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors',
-      'data-[state=checked]:bg-accent data-[state=unchecked]:bg-input',
-      'disabled:cursor-not-allowed disabled:opacity-50',
+      'relative inline-flex shrink-0 items-center rounded-full',
+      disabled ? 'cursor-not-allowed' : 'cursor-pointer',
       className,
     )}
-    {...props}
   >
-    <SwitchPrimitive.Thumb className="pointer-events-none block size-4 rounded-full bg-background shadow-sm transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0" />
-  </SwitchPrimitive.Root>
+    <input
+      aria-checked={checked}
+      checked={checked}
+      className="peer sr-only"
+      defaultChecked={defaultChecked}
+      disabled={disabled}
+      onChange={(event) => onCheckedChange?.(event.currentTarget.checked)}
+      role="switch"
+      type="checkbox"
+      {...props}
+    />
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex h-4.5 w-8 shrink-0 items-center rounded-full bg-muted-foreground/35 p-0.5 transition-colors',
+        'peer-checked:bg-accent [&>span]:peer-checked:translate-x-3.5 peer-disabled:opacity-50',
+        'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring',
+      )}
+    >
+      <span className="size-3.5 rounded-full bg-background shadow-sm transition-transform duration-150" />
+    </span>
+  </label>
 );

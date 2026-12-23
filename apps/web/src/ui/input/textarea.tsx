@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
+import { CONTROL_STYLES } from './controlStyles';
 
 export const Textarea = ({
   className,
@@ -7,8 +8,10 @@ export const Textarea = ({
 }: ComponentProps<'textarea'>) => (
   <textarea
     className={cn(
-      'flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm',
-      'placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
+      CONTROL_STYLES.base,
+      CONTROL_STYLES.fill,
+      CONTROL_STYLES.fillDisabled,
+      'h-auto min-h-20 py-2 text-base leading-5 md:text-field',
       className,
     )}
     {...props}
