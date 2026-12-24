@@ -25,7 +25,7 @@ export const JsonFieldDisplay = ({ field, value }: FieldDisplayProps) => {
 
   if (flat === null) {
     return (
-      <span className="truncate font-mono text-xs text-muted-foreground">
+      <span className="truncate font-mono text-caption text-muted-foreground">
         {JSON.stringify(value)}
       </span>
     );
@@ -39,7 +39,7 @@ export const JsonFieldDisplay = ({ field, value }: FieldDisplayProps) => {
     <span className="flex min-w-0 flex-wrap gap-1">
       {entries.map(([key, item]) => (
         <span
-          className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-xs"
+          className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 px-1.5 py-0.5 text-caption"
           key={key}
         >
           {typeof item === 'boolean' ? (

@@ -28,12 +28,12 @@ export const FilesFieldInput = ({
     <div className="space-y-2">
       {files.map((file) => (
         <div
-          className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-body"
+          className="flex min-h-row flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-body sm:flex-nowrap"
           key={file.id}
         >
           <PaperclipIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <a
-            className="flex-1 truncate hover:underline"
+            className="min-w-0 flex-1 basis-40 truncate hover:underline"
             href={fileUrl(file.path)}
             rel="noreferrer"
             target="_blank"
@@ -61,7 +61,7 @@ export const FilesFieldInput = ({
         </div>
       ))}
       {files.length === 0 && (
-        <p className="text-body text-muted-foreground">No files</p>
+        <p className="text-label text-muted-foreground">No files</p>
       )}
 
       {!isReadOnly && (

@@ -35,6 +35,29 @@ describe('Routly design tokens', () => {
     expect(registered).toContain('--spacing-menu:');
   });
 
+  it('uses only registered type tokens on My jobs', () => {
+    const registered = new Set(
+      Array.from(
+        theme.matchAll(/--text-([a-z][a-z0-9-]*):/g),
+        ([, name]) => `text-${name}`,
+      ),
+    );
+    const page = readSource('../modules/my-jobs/MyJobsPage.tsx');
+    // These are colour utilities, not members of the type scale.
+    const colours = new Set(['text-accent', 'text-muted-foreground']);
+    const types = [...new Set(page.match(/\btext-[a-z-]+\b/g) ?? [])].filter(
+      (utility) => !colours.has(utility),
+    );
+
+    expect(types.length).toBeGreaterThan(0);
+    for (const type of types) {
+      expect(
+        registered.has(type),
+        `${type} is not a registered type token`,
+      ).toBe(true);
+    }
+  });
+
   it('keeps the primary action distinct from the brand accent', () => {
     expect(index).toContain('--color-accent: hsl(var(--accent))');
     expect(index).toContain(

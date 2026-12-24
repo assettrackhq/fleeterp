@@ -23,8 +23,8 @@ export const SignatureFieldInput = ({
 
   if (file === null) {
     return (
-      <div className="space-y-2">
-        <p className="text-sm text-muted-foreground">Not signed</p>
+      <div className="space-y-3">
+        <p className="text-label text-muted-foreground">Not signed</p>
         {!isReadOnly && (
           <UploadButton
             accept="image/*"
@@ -40,10 +40,10 @@ export const SignatureFieldInput = ({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <img
         alt={field.label}
-        className="h-20 w-auto rounded-md border border-border bg-background object-contain p-1"
+        className="max-h-24 max-w-full rounded-md border border-border bg-muted object-contain object-left p-2"
         src={fileUrl(file.path)}
       />
       {!isReadOnly && (
