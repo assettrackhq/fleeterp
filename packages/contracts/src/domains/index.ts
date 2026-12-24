@@ -1,6 +1,7 @@
 export * from './dashboard';
 export * from './export';
 export * from './import';
+export * from './jobForm';
 export * from './members';
 export * from './notification';
 export * from './onboarding';

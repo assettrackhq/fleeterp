@@ -11,14 +11,28 @@ import {
 } from './filterBuilder';
 import { getField, getObject } from './metadataService';
 import { getTable } from './objectRegistry';
-import { getColumn, scopeConditions, selectionFor } from './objectTable';
+import { getColumn, selectionFor } from './objectTable';
+import { isAssignedOnly, readScopeConditions } from './readScope';
+import type { ActorContext } from './recordRules';
 import { resolveRelations } from './relationLabels';
 import type { AnyRow } from './row';
 import { toWireRows } from './wireRow';
 
+type WireRows = Awaited<ReturnType<typeof resolveRelations>>;
+
+const visibleRows = (
+  object: Awaited<ReturnType<typeof getObject>>,
+  rows: WireRows,
+  actor?: ActorContext,
+): WireRows =>
+  object.namePlural === 'job-forms' && isAssignedOnly(actor)
+    ? rows.map((row) => ({ ...row, details: null }))
+    : rows;
+
 export const list = async (
   workspaceId: string,
   query: RecordQuery,
+  actor?: ActorContext,
 ): Promise<RecordPage> => {
   const object = await getObject(workspaceId, query.objectName);
   const table = getTable(object.tableName);
@@ -36,7 +50,7 @@ export const list = async (
     .map((field) => getColumn(object, field.name));
 
   const conditions: (SQL | undefined)[] = [
-    ...scopeConditions(object, workspaceId),
+    ...readScopeConditions(object, workspaceId, actor),
     ...query.filters.map((filter) =>
       buildFilterCondition(
         getColumn(object, filter.fieldName),
@@ -77,7 +91,11 @@ export const list = async (
   return {
     records: toWireRows(
       object,
-      await resolveRelations(workspaceId, object, records),
+      visibleRows(
+        object,
+        await resolveRelations(workspaceId, object, records),
+        actor,
+      ),
     ),
     nextCursor:
       hasMore && lastRecord !== undefined
@@ -97,6 +115,7 @@ export const getById = async (
   workspaceId: string,
   objectName: string,
   recordId: string,
+  actor?: ActorContext,
 ): Promise<AnyRow> => {
   const object = await getObject(workspaceId, objectName);
 
@@ -105,7 +124,7 @@ export const getById = async (
     .from(getTable(object.tableName))
     .where(
       combine([
-        ...scopeConditions(object, workspaceId),
+        ...readScopeConditions(object, workspaceId, actor),
         eq(getColumn(object, 'id'), recordId),
       ]),
     )
@@ -121,5 +140,8 @@ export const getById = async (
 
   const [resolved] = await resolveRelations(workspaceId, object, [record]);
 
-  return toWireRows(object, [resolved ?? record])[0] ?? record;
+  return (
+    toWireRows(object, visibleRows(object, [resolved ?? record], actor))[0] ??
+    record
+  );
 };

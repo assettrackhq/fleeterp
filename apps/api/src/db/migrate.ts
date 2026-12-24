@@ -4,7 +4,9 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 
+import { closeDatabase } from '#/db/client';
 import { env } from '#/lib/env';
+import { upgradeWorkspaceDefaults } from '#/modules/role/upgradeWorkspaceDefaults';
 
 /**
  * Brings the database up to the latest migration — what a deploy runs before
@@ -19,6 +21,8 @@ try {
     migrationsFolder: fileURLToPath(new URL('./migrations', import.meta.url)),
   });
   console.log('Migrations applied.');
+  await upgradeWorkspaceDefaults();
+  console.log('Catalogue fields and default role capabilities upgraded.');
 } finally {
-  await client.end();
+  await Promise.all([client.end(), closeDatabase()]);
 }

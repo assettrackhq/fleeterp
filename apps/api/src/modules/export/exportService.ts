@@ -8,6 +8,8 @@ import { ORPCError } from '@orpc/server';
 
 import { isTimeZone } from '#/lib/format';
 import { getField, getObject } from '#/metadata/metadataService';
+import { isAssignedOnly } from '#/metadata/readScope';
+import type { ActorContext } from '#/metadata/recordRules';
 import { list } from '#/metadata/recordService';
 import type { AnyRow } from '#/metadata/row';
 import { type ReportReader, runReport } from '#/modules/report/registry';
@@ -68,18 +70,28 @@ const zoneOf = (timeZone: string | undefined): string => {
 export const exportRecords = async (
   workspaceId: string,
   { format, timeZone, fieldNames, ...query }: RecordExport,
+  actor?: ActorContext,
 ): Promise<File> => {
   const object = await getObject(workspaceId, query.objectName);
   const fields: FieldMetadata[] =
     fieldNames?.map((name) => getField(object, name)) ??
     object.fields.filter((field) => !field.isSystem);
 
-  const rows = await everyRow(async (cursor) => {
-    const page = await list(workspaceId, {
-      ...query,
-      cursor,
-      limit: PAGE_SIZE,
+  if (query.objectName === 'job-forms' && isAssignedOnly(actor)) {
+    throw new ORPCError('FORBIDDEN', {
+      message: 'Ask a job dispatcher to export job forms.',
     });
+  }
+  const rows = await everyRow(async (cursor) => {
+    const page = await list(
+      workspaceId,
+      {
+        ...query,
+        cursor,
+        limit: PAGE_SIZE,
+      },
+      actor,
+    );
 
     return { rows: page.records, nextCursor: page.nextCursor };
   });

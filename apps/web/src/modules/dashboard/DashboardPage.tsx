@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { Navigate } from '@tanstack/react-router';
 import { orpc } from '@/lib/orpc';
 import { Skeleton } from '@/ui/data-display/skeleton';
+import { useSession } from '../permissions/hooks/usePermission';
 import { ActivityFeedCard } from './components/ActivityFeedCard';
 import { HeadlineStats } from './components/HeadlineStats';
 import { InstallTrendChart } from './components/InstallTrendChart';
@@ -18,12 +20,20 @@ import { TopCustomersCard } from './components/TopCustomersCard';
  * rather than a second version of the truth.
  */
 export const DashboardPage = () => {
+  const { permissions } = useSession();
+  const isTechnicianOnly =
+    permissions.includes('jobForm.myJobs') &&
+    permissions.includes('job-forms:read') &&
+    !permissions.includes('jobForm.readAll');
   const { data, isPending } = useQuery({
     ...orpc.dashboard.get.queryOptions({ input: {} }),
     // Returning from a setup screen must recheck the real rows, not replay the
     // dashboard's previous response during the global stale-time window.
     staleTime: 0,
+    enabled: !isTechnicianOnly,
   });
+
+  if (isTechnicianOnly) return <Navigate replace to="/my-jobs" />;
 
   if (isPending || data === undefined) {
     return (

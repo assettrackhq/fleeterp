@@ -86,6 +86,17 @@ export const jobForm = pgTable(
     // and laminate level live here rather than as columns a tracking form
     // would carry empty.
     details: jsonb().notNull().default({}),
+    // Uploaded installation evidence, using the same descriptors as signatures.
+    photos:
+      jsonb().$type<
+        {
+          id: string;
+          name: string;
+          path: string;
+          mimeType: string;
+          sizeBytes: number;
+        }[]
+      >(),
     authorizationName: text(),
     // SIGNATURE values are file descriptors, so the column is JSONB.
     authorizationSignature: jsonb(),

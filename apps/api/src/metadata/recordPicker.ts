@@ -5,7 +5,9 @@ import { db } from '#/db/client';
 import { buildSearchCondition, combine } from './filterBuilder';
 import { getObject } from './metadataService';
 import { getTable } from './objectRegistry';
-import { getColumn, scopeConditions } from './objectTable';
+import { getColumn } from './objectTable';
+import { readScopeConditions } from './readScope';
+import type { ActorContext } from './recordRules';
 
 /**
  * Pickers get their own query and their own payload: an id, a label and one
@@ -15,6 +17,7 @@ import { getColumn, scopeConditions } from './objectTable';
 export const picker = async (
   workspaceId: string,
   query: RecordPickerQuery,
+  actor?: ActorContext,
 ): Promise<PickerPage> => {
   const object = await getObject(workspaceId, query.objectName);
   const table = getTable(object.tableName);
@@ -27,7 +30,11 @@ export const picker = async (
     ? getColumn(object, 'recordNumber')
     : null;
 
-  const conditions: (SQL | undefined)[] = scopeConditions(object, workspaceId);
+  const conditions: (SQL | undefined)[] = readScopeConditions(
+    object,
+    workspaceId,
+    actor,
+  );
 
   // A scoped picker offers only the rows that belong with the value the form
   // already holds — a customer's divisions rather than every division in the
@@ -82,7 +89,7 @@ export const picker = async (
           .from(table)
           .where(
             combine([
-              ...scopeConditions(object, workspaceId),
+              ...readScopeConditions(object, workspaceId, actor),
               inArray(idColumn, missingIds),
             ]),
           );

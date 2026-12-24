@@ -1,6 +1,7 @@
 import { dashboardRouter } from './dashboard';
 import { exportsRouter } from './exports';
 import { importsRouter } from './imports';
+import { jobFormRouter } from './jobForms';
 import { membersRouter } from './members';
 import { metadataRouter } from './metadata';
 import { notificationsRouter } from './notifications';
@@ -19,6 +20,7 @@ import { workspaceRouter } from './workspace';
 export const router = {
   session: sessionRouter,
   dashboard: dashboardRouter,
+  jobForm: jobFormRouter,
   metadata: metadataRouter,
   records: recordsRouter,
   views: viewsRouter,

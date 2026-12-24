@@ -9,11 +9,8 @@ import { workspaceProfile } from '#/db/schema/workspaceProfile';
 import { env } from '#/lib/env';
 import { listObjects } from '#/metadata/metadataService';
 import { getTable } from '#/metadata/objectRegistry';
-import {
-  getColumn,
-  requireColumn,
-  scopeConditions,
-} from '#/metadata/objectTable';
+import { getColumn, requireColumn } from '#/metadata/objectTable';
+import { readScopeConditions } from '#/metadata/readScope';
 import { fileStorage, storageKeyFor } from '#/modules/file-storage/fileStorage';
 
 /**
@@ -84,7 +81,11 @@ export const uploadAttachment = async (
 };
 
 export const canReadAttachment = async (
-  context: { workspaceId: string; permissions: ReadonlySet<string> },
+  context: {
+    workspaceId: string;
+    userId: string;
+    permissions: ReadonlySet<string>;
+  },
   attachmentId: string,
 ): Promise<boolean> => {
   if (context.permissions.has('workspace.read')) {
@@ -127,7 +128,7 @@ export const canReadAttachment = async (
       .from(getTable(object.tableName))
       .where(
         and(
-          ...scopeConditions(object, context.workspaceId),
+          ...readScopeConditions(object, context.workspaceId, context),
           or(...containsFile),
         ),
       )

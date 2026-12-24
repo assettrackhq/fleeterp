@@ -1,6 +1,7 @@
 import type { ObjectMetadata } from '@fleeterp/contracts';
 import { Link } from '@tanstack/react-router';
 import { resolveLucideIcon } from '@/ui/data-display/lucideIcon';
+import { useSession } from '../../permissions/hooks/usePermission';
 import { groupMenuEntries } from '../utils/groupMenuEntries';
 import { MenuGroupNode } from './MenuGroupNode';
 import {
@@ -20,7 +21,13 @@ export const MenuSection = ({
   objects: ObjectMetadata[];
   isCollapsed: boolean;
 }) => {
-  if (objects.length === 0) return null;
+  const { permissions } = useSession();
+  if (
+    objects.length === 0 &&
+    !(label === 'Records' && permissions.includes('jobForm.myJobs'))
+  ) {
+    return null;
+  }
 
   return (
     <NavigationSection isCollapsed={isCollapsed} label={label}>
@@ -53,6 +60,21 @@ export const MenuSection = ({
           </NavigationTooltip>
         ),
       )}
+      {label === 'Records' && permissions.includes('jobForm.myJobs') ? (
+        <NavigationTooltip isCollapsed={isCollapsed} label="My jobs">
+          <Link
+            activeProps={NAV_LINK_ACTIVE}
+            className={navLinkClass({ isCollapsed })}
+            to="/my-jobs"
+          >
+            <NavigationLabel
+              icon={resolveLucideIcon('ClipboardCheck')}
+              isCollapsed={isCollapsed}
+              label="My jobs"
+            />
+          </Link>
+        </NavigationTooltip>
+      ) : null}
     </NavigationSection>
   );
 };

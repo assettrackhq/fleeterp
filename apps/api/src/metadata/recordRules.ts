@@ -16,11 +16,13 @@ import type { AnyRow } from './row';
  * business rule can be stated as "this transition needs this permission"
  * instead of being split between a router and a service.
  */
-export type WriteContext = {
+export type ActorContext = {
   workspaceId: string;
   userId: string;
   permissions: ReadonlySet<string>;
 };
+
+export type WriteContext = ActorContext;
 
 export type RecordRuleArgs = {
   tx: Tx;

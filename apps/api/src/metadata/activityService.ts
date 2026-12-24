@@ -6,7 +6,9 @@ import { activityLog } from '#/db/schema/activityLog';
 import { user } from '#/db/schema/auth';
 import { decodeCursor, encodeCursor } from './cursor';
 import { getObject, type ObjectDefinition } from './metadataService';
+import { isAssignedOnly, requireReadableRecord } from './readScope';
 import type { Tx } from './recordNumbering';
+import type { ActorContext } from './recordRules';
 import { resolveRelations } from './relationLabels';
 
 export type ActivityWrite = {
@@ -137,10 +139,14 @@ const olderThan = (cursor: string) => {
 export const listActivity = async (
   workspaceId: string,
   query: ActivityQuery,
+  actor?: ActorContext,
 ): Promise<{ entries: ActivityEntry[]; nextCursor: string | null }> => {
   // Validates the object exists and is readable in this workspace before the
   // log is queried by name.
   const object = await getObject(workspaceId, query.objectName);
+  if (actor !== undefined) {
+    await requireReadableRecord(actor, query.objectName, query.recordId);
+  }
 
   const rows = await db
     .select({
@@ -174,7 +180,16 @@ export const listActivity = async (
     page.map((row) => ({
       id: row.id,
       action: row.action,
-      changes: (row.changes ?? {}) as ActivityEntry['changes'],
+      // Private job JSON is absent from every assigned-technician read,
+      // including the before/after payloads in this record's history.
+      changes: Object.fromEntries(
+        Object.entries((row.changes ?? {}) as ActivityEntry['changes']).filter(
+          ([name]) =>
+            name !== 'details' ||
+            object.namePlural !== 'job-forms' ||
+            !isAssignedOnly(actor),
+        ),
+      ),
       at: row.at.toISOString(),
       actorId: row.actorId,
       actorName: row.actorName,

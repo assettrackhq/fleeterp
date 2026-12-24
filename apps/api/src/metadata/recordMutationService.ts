@@ -7,10 +7,12 @@ import { ORPCError } from '@orpc/server';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { db } from '#/db/client';
+import { preserveAssignmentIds } from '#/modules/job-form/assignmentProtection';
 import { recordActivityIn } from './activityService';
 import { getObject } from './metadataService';
 import { getTable } from './objectRegistry';
-import { requireColumn, scopeConditions } from './objectTable';
+import { requireColumn } from './objectTable';
+import { readScopeConditions, requireReadableRecord } from './readScope';
 import { diffOf } from './recordDiff';
 import {
   lockNumbering,
@@ -32,6 +34,16 @@ export const create = async (
   const object = await getObject(workspaceId, input.objectName);
   const table = getTable(object.tableName);
   const values = parseValues(object, input.values);
+  if (input.objectName === 'job-forms' && 'details' in values) {
+    values.details = preserveAssignmentIds(undefined, values.details);
+  }
+  if (input.objectName === 'job-form-devices') {
+    const parentId = values.jobFormId;
+    if (typeof parentId === 'string') {
+      await requireReadableRecord(context, 'job-forms', parentId);
+    }
+  }
+
   await assertRelationsInWorkspace(workspaceId, object, values);
 
   const rules = getRecordRules(object.namePlural);
@@ -114,7 +126,14 @@ export const update = async (
   const { workspaceId, userId } = context;
   const object = await getObject(workspaceId, input.objectName);
   const table = getTable(object.tableName);
+  await requireReadableRecord(context, input.objectName, input.recordId);
   const values = parseValues(object, input.values);
+  if (input.objectName === 'job-form-devices') {
+    const parentId = values.jobFormId;
+    if (typeof parentId === 'string') {
+      await requireReadableRecord(context, 'job-forms', parentId);
+    }
+  }
   await assertRelationsInWorkspace(workspaceId, object, values);
 
   const [, updated] = await db.transaction(async (tx) => {
@@ -129,6 +148,20 @@ export const update = async (
     );
 
     const rules = getRecordRules(object.namePlural);
+    if (input.objectName === 'job-forms' && 'details' in values) {
+      values.details = preserveAssignmentIds(current.details, values.details);
+    }
+    if (
+      input.objectName === 'job-forms' &&
+      context.permissions.has('jobForm.myJobs') &&
+      !context.permissions.has('jobForm.readAll') &&
+      'technician' in values
+    ) {
+      throw new ORPCError('FORBIDDEN', {
+        message:
+          'Legacy technician names are read-only for assigned technicians',
+      });
+    }
     const stamped =
       rules?.beforeUpdate === undefined
         ? {}
@@ -139,7 +172,7 @@ export const update = async (
       .set({ ...values, ...stamped, updatedBy: userId } as never)
       .where(
         and(
-          ...scopeConditions(object, workspaceId),
+          ...readScopeConditions(object, workspaceId, context),
           eq(requireColumn(object, 'id'), input.recordId),
         ),
       )
@@ -175,7 +208,7 @@ export const update = async (
     return [current, updated] as const;
   });
 
-  return asReadRow(workspaceId, object, updated);
+  return asReadRow(workspaceId, object, updated, context);
 };
 
 /**
@@ -198,7 +231,7 @@ export const remove = async (
       .from(table)
       .where(
         and(
-          ...scopeConditions(object, workspaceId),
+          ...readScopeConditions(object, workspaceId, context),
           inArray(idColumn, input.recordIds),
         ),
       )) as AnyRow[];
@@ -214,7 +247,7 @@ export const remove = async (
       .set({ deletedAt: new Date(), deletedBy: userId } as never)
       .where(
         and(
-          ...scopeConditions(object, workspaceId),
+          ...readScopeConditions(object, workspaceId, context),
           inArray(idColumn, input.recordIds),
         ),
       )

@@ -1,8 +1,12 @@
 import type { RecordRow } from '@fleeterp/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { UserPlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { orpc } from '@/lib/orpc';
+import { JobFormAssignmentDialog } from '@/modules/domains/job-form-assignment/JobFormAssignmentDialog';
+import { JobFormWorkflowAction } from '@/modules/domains/job-form-assignment/JobFormWorkflowAction';
+import { asRecord } from '@/modules/field/utils/valueGuards';
 import { Button } from '@/ui/input/button';
 import { useSession } from '../../../permissions/hooks/usePermission';
 import { type ObjectAction, objectActionsFor } from '../objectActions';
@@ -137,15 +141,50 @@ export const RecordDetailActions = ({
 }: RecordDetailActionsProps) => {
   const { permissions } = useSession();
 
+  const [assignmentOpen, setAssignmentOpen] = useState(false);
+  const recordDetails = asRecord(record.details);
+  const assigneeIds = recordDetails?.assigneeIds;
+  const assigned = Array.isArray(assigneeIds)
+    ? assigneeIds.filter((id): id is string => typeof id === 'string')
+    : [];
+
   const actions = objectActionsFor(objectName).filter(
     (action) =>
       action.isAvailable(record) && permissions.includes(action.permission),
   );
 
-  if (actions.length === 0) return null;
+  const canAssign =
+    objectName === 'job-forms' && permissions.includes('jobForm.assign');
+  const hasWorkflowAction =
+    objectName === 'job-forms' &&
+    permissions.includes('jobForm.myJobs') &&
+    permissions.includes('jobForm.complete') &&
+    !permissions.includes('jobForm.readAll');
+  if (actions.length === 0 && !canAssign && !hasWorkflowAction) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&_button]:min-h-11">
+      {hasWorkflowAction ? <JobFormWorkflowAction record={record} /> : null}
+      {canAssign ? (
+        <>
+          <Button
+            onClick={() => setAssignmentOpen(true)}
+            size="sm"
+            variant="outline"
+          >
+            <UserPlusIcon className="size-4" />
+            Assign
+          </Button>
+          {assignmentOpen ? (
+            <JobFormAssignmentDialog
+              assigneeIds={assigned}
+              onClose={() => setAssignmentOpen(false)}
+              open={assignmentOpen}
+              recordId={String(record.id)}
+            />
+          ) : null}
+        </>
+      ) : null}
       {actions.map((action) =>
         action.unlessLinkedFrom === undefined ? (
           <ActionButton

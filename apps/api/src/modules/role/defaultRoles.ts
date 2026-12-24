@@ -62,7 +62,14 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     description:
       'Quotes the work and books it: customers, quotations, job forms.',
     // Legacy: job-form.export and sim-card-on-asset.export.
-    permissions: ['jobForm.changeStatus', 'jobForm.print', 'record.export'],
+    permissions: [
+      'jobForm.readAll',
+      'jobForm.myJobs',
+      'jobForm.assign',
+      'jobForm.changeStatus',
+      'jobForm.print',
+      'record.export',
+    ],
     recordActions: READ,
     objects: grant(
       EDIT,
@@ -77,7 +84,13 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     label: 'Admin Billing',
     description:
       'Keeps customers, assets, contracts, subscriptions and SIM cards current.',
-    permissions: ['sales.convert', 'simCard.post', 'jobForm.changeStatus'],
+    permissions: [
+      'sales.convert',
+      'simCard.post',
+      'jobForm.readAll',
+      'jobForm.myJobs',
+      'jobForm.changeStatus',
+    ],
     recordActions: READ,
     objects: grant(
       EDIT,
@@ -141,7 +154,12 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     key: 'systemSupport',
     label: 'System Support',
     description: 'Keeps the trackers and SIM cards working.',
-    permissions: ['jobForm.changeStatus', 'jobForm.print'],
+    permissions: [
+      'jobForm.readAll',
+      'jobForm.myJobs',
+      'jobForm.changeStatus',
+      'jobForm.print',
+    ],
     recordActions: [],
     objects: {
       ...grant(
@@ -163,8 +181,8 @@ export const DEFAULT_ROLES: DefaultRole[] = [
   {
     key: 'technician',
     label: 'Technician',
-    description: 'Works the job forms in the field.',
-    permissions: ['jobForm.print'],
+    description: 'Completes only assigned job forms in the field.',
+    permissions: ['jobForm.complete', 'jobForm.changeStatus', 'jobForm.myJobs'],
     recordActions: [],
     objects: {
       ...grant(

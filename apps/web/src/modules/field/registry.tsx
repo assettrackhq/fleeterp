@@ -296,7 +296,7 @@ export const FIELD_TYPE_REGISTRY = {
     Display: JsonFieldDisplay,
     Input: JsonFieldInput,
     defaultColumnWidth: 240,
-    supportsInlineEdit: false,
+    supportsInlineEdit: true,
     rendersInPlace: false,
     align: 'left',
     formSpan: 'full',

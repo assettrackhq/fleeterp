@@ -11,6 +11,7 @@ import {
  * kind added there does not compile here until it has an icon.
  */
 export const NOTIFICATION_ICON: Record<NotificationKind, LucideIcon> = {
+  jobFormAssigned: ClipboardCheckIcon,
   jobFormCompleted: ClipboardCheckIcon,
   invoicesRaised: ReceiptTextIcon,
   mailFailed: MailWarningIcon,

@@ -29,6 +29,7 @@ export const sessionRouter = {
         workspace: z.object({
           currencyCode: z.string(),
           locale: z.string(),
+          timeZone: z.string(),
         }),
       }),
     )
@@ -37,6 +38,7 @@ export const sessionRouter = {
         .select({
           currencyCode: workspaceProfile.currencyCode,
           locale: workspaceProfile.locale,
+          timeZone: workspaceProfile.timeZone,
         })
         .from(workspaceProfile)
         .where(eq(workspaceProfile.workspaceId, context.workspaceId))
@@ -56,6 +58,7 @@ export const sessionRouter = {
         workspace: {
           currencyCode: profile?.currencyCode ?? '',
           locale: profile?.locale ?? '',
+          timeZone: profile?.timeZone ?? 'UTC',
         },
       };
     }),

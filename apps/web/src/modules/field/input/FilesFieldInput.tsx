@@ -5,6 +5,7 @@ import { Button } from '@/ui/input/button';
 import type { FieldInputProps } from '../types';
 import { formatFileSize } from '../utils/format';
 import { asFiles } from '../utils/valueGuards';
+import { fileUploadCapabilities } from './fileUploadCapabilities';
 
 /**
  * Attach, open, detach.
@@ -18,8 +19,10 @@ export const FilesFieldInput = ({
   onChange,
   onCommit,
   isReadOnly,
+  field,
 }: FieldInputProps) => {
   const files = asFiles(value);
+  const upload = fileUploadCapabilities(field.name);
 
   return (
     <div className="space-y-2">
@@ -63,7 +66,8 @@ export const FilesFieldInput = ({
 
       {!isReadOnly && (
         <UploadButton
-          label="Attach file"
+          {...upload}
+          label={upload.capture === undefined ? 'Attach file' : 'Capture photo'}
           onUploaded={(uploaded) => {
             const next = [...files, uploaded];
 

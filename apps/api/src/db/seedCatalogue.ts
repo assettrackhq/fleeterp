@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 
 import { db } from '#/db/client';
 import { fieldMetadata, objectMetadata, view } from '#/db/schema/metadata';
-import { SEED_OBJECTS, type SeedView } from './catalogue';
+import { SEED_OBJECTS, type SeedObject, type SeedView } from './catalogue';
 
 /**
  * A seeded view narrows on its status list, on one explicit clause, or on
@@ -29,6 +29,34 @@ const viewFilters = (seedView: SeedView) => {
   ];
 };
 
+type SeedField = SeedObject['fields'][number];
+
+const fieldRows = (
+  workspaceId: string,
+  objectId: string,
+  fields: SeedField[],
+  positions: Map<string, number>,
+) =>
+  fields.map((field) => ({
+    workspaceId,
+    objectMetadataId: objectId,
+    name: field.name,
+    label: field.label,
+    type: field.type,
+    isNullable: field.isNullable ?? true,
+    isSystem: field.isSystem ?? false,
+    isReadOnly: field.isReadOnly ?? false,
+    isSearchable: field.isSearchable ?? false,
+    defaultValue: field.defaultValue ?? null,
+    options:
+      field.options?.map((option, optionPosition) => ({
+        ...option,
+        position: optionPosition,
+      })) ?? null,
+    relation: field.relation ?? null,
+    position: positions.get(field.name) ?? 0,
+  }));
+
 /**
  * Per object, not per workspace: adding an object to the catalogue has to be a
  * re-run of the seed, or every new module would need a migration of its own.
@@ -47,7 +75,39 @@ export const seedCatalogue = async (workspaceId: string): Promise<void> => {
       .limit(1);
 
     if (existing !== undefined) {
-      console.log(`The ${seedObject.namePlural} catalogue is already seeded`);
+      const existingFields = await db
+        .select({ name: fieldMetadata.name })
+        .from(fieldMetadata)
+        .where(
+          and(
+            eq(fieldMetadata.workspaceId, workspaceId),
+            eq(fieldMetadata.objectMetadataId, existing.id),
+          ),
+        );
+      const known = new Set(existingFields.map((field) => field.name));
+      const missing = seedObject.fields.filter(
+        (field) => !known.has(field.name),
+      );
+      if (missing.length === 0) {
+        console.log(`The ${seedObject.namePlural} catalogue is already seeded`);
+        continue;
+      }
+
+      // Shipping a field adds it to every existing workspace. Other fields,
+      // views and the field's known customisations remain precisely as stored.
+      await db
+        .insert(fieldMetadata)
+        .values(
+          fieldRows(
+            workspaceId,
+            existing.id,
+            missing,
+            new Map(
+              seedObject.fields.map((field, index) => [field.name, index]),
+            ),
+          ),
+        );
+      console.log(`Upgraded the ${seedObject.namePlural} catalogue`);
       continue;
     }
 
@@ -72,27 +132,16 @@ export const seedCatalogue = async (workspaceId: string): Promise<void> => {
 
     if (object === undefined) throw new Error('Insert returned no object');
 
-    await db.insert(fieldMetadata).values(
-      seedObject.fields.map((field, position) => ({
-        workspaceId,
-        objectMetadataId: object.id,
-        name: field.name,
-        label: field.label,
-        type: field.type,
-        isNullable: field.isNullable ?? true,
-        isSystem: field.isSystem ?? false,
-        isReadOnly: field.isReadOnly ?? false,
-        isSearchable: field.isSearchable ?? false,
-        defaultValue: field.defaultValue ?? null,
-        options:
-          field.options?.map((option, optionPosition) => ({
-            ...option,
-            position: optionPosition,
-          })) ?? null,
-        relation: field.relation ?? null,
-        position,
-      })),
-    );
+    await db
+      .insert(fieldMetadata)
+      .values(
+        fieldRows(
+          workspaceId,
+          object.id,
+          seedObject.fields,
+          new Map(seedObject.fields.map((field, index) => [field.name, index])),
+        ),
+      );
 
     const views: SeedView[] = seedObject.views ?? [
       { name: `All ${seedObject.labelPlural.toLowerCase()}` },
