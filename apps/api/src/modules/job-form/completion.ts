@@ -11,6 +11,7 @@ import { requireRecord, updateRecord } from '#/metadata/recordGuards';
 import type { Queryable, Tx } from '#/metadata/recordNumbering';
 import type { WriteContext } from '#/metadata/recordRules';
 import type { AnyRow } from '#/metadata/row';
+import { assertAssetLifecycle } from '#/modules/asset/assetRules';
 import { notifyHolders } from '#/modules/notification/notify';
 import {
   type AssetAction,
@@ -19,6 +20,7 @@ import {
   type CompletedForm,
 } from './assetWriteBack';
 import { loadJobDevices } from './devices';
+import { prepareAssetChanges } from './prepareAssetChanges';
 
 const idOrNull = (value: unknown): string | null =>
   typeof value === 'string' ? value : null;
@@ -116,9 +118,10 @@ export const applyCompletion = async (
   };
   const history: ActivityWrite[] = [];
 
-  for (const { assetId, values } of assetChangesFor(
-    task.assetAction,
-    completed,
+  for (const { assetId, values } of await prepareAssetChanges(
+    tx,
+    workspaceId,
+    assetChangesFor(task.assetAction, completed),
   )) {
     const { object, row } = await requireRecord(
       tx,
@@ -127,10 +130,10 @@ export const applyCompletion = async (
       assetId,
     );
 
-    await updateRecord(tx, workspaceId, object, assetId, {
-      ...values,
-      updatedBy: userId,
-    });
+    const next = { ...values, updatedBy: userId };
+
+    assertAssetLifecycle({ ...row, ...next });
+    await updateRecord(tx, workspaceId, object, assetId, next);
 
     history.push({
       workspaceId,

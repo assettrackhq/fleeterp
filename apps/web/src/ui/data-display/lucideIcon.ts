@@ -29,6 +29,7 @@ import {
   Table,
   Tags,
   Truck,
+  Warehouse,
   Wrench,
 } from 'lucide-react';
 
@@ -76,6 +77,7 @@ export const LUCIDE_ICONS = {
   Table,
   Tags,
   Truck,
+  Warehouse,
   Wrench,
 } satisfies Record<string, LucideIcon>;
 

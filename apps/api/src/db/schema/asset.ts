@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { index, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 
+import { ASSET_STATUSES } from '#/modules/asset/assetStatus';
 import { auditColumns, instant, liveRows, tenantColumns } from './_shared';
 import { customer, customerDivision } from './customer';
 import {
@@ -57,10 +58,16 @@ export const asset = pgTable(
       onDelete: 'set null',
     }),
     status: text({
-      enum: ['active', 'nonactive', 'idle', 'damage', 'lost', 'disposed'],
+      enum: ASSET_STATUSES,
     })
       .notNull()
-      .default('active'),
+      .default('installed'),
+    purchaseDate: instant(),
+    lastStockLocationId: uuid('last_stock_location_id').references(
+      () => assetLocation.id,
+      { onDelete: 'set null' },
+    ),
+    warrantyEndDate: instant(),
     installedAt: instant(),
     lastServiceAt: instant(),
     notes: text(),

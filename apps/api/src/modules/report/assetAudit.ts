@@ -1,4 +1,5 @@
 import { and, eq, isNull, or, type SQL, sql } from 'drizzle-orm';
+import { z } from 'zod';
 
 import { db } from '#/db/client';
 import { asset } from '#/db/schema/asset';
@@ -16,6 +17,7 @@ import {
   encodeCursor,
   keysetPage,
 } from '#/metadata/cursor';
+import { ASSET_STATUSES } from '#/modules/asset/assetStatus';
 import type { ReportDefinition } from './registry';
 import type { ReportColumn } from './reportColumns';
 
@@ -136,7 +138,8 @@ const runAssetAudit = async (
   }
 
   if (query.status !== undefined && query.status !== '') {
-    conditions.push(eq(asset.status, query.status as 'active'));
+    const status = z.enum(ASSET_STATUSES).parse(query.status);
+    conditions.push(eq(asset.status, status));
   }
 
   if (query.search !== undefined && query.search !== '') {

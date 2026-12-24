@@ -15,12 +15,19 @@ const form: CompletedForm = {
   doneAt,
 };
 const fitted = {
-  status: 'active',
+  status: 'installed',
   customerId: 'customer',
+  customerDivisionId: null,
+  assetLocationId: null,
   vehicleRefName: 'PNG 123',
   installedAt: doneAt,
 };
-const removed = { status: 'nonactive', vehicleRefName: null };
+const removed = {
+  status: 'in_stock',
+  customerId: null,
+  customerDivisionId: null,
+  vehicleRefName: null,
+};
 
 describe('what completing a job form does to its assets', () => {
   it.each<[AssetAction, Partial<CompletedForm>, unknown]>([

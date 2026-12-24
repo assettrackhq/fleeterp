@@ -51,7 +51,7 @@ describe('asset audit report', () => {
         serialNumber: `002B00087${String(index)}`,
         imei: `35674108134500${String(index)}`,
         simCardIccid: `896750310007152215${String(index)}`,
-        status: index === 2 ? 'disposed' : 'active',
+        status: index === 2 ? 'disposed' : 'installed',
         installedAt: '2026-06-22',
       });
     }

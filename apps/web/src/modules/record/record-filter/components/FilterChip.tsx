@@ -79,12 +79,14 @@ export const FilterChip = ({
           </span>
           {hasValue && (
             <span className="max-w-48 truncate">
-              {filterValueLabel(
-                field,
-                filter.value,
-                labelsById,
-                filter.operator === 'between' ? ' – ' : ', ',
-              )}
+              {filter.operator === 'inNextDays'
+                ? `${String(filter.value)} days`
+                : filterValueLabel(
+                    field,
+                    filter.value,
+                    labelsById,
+                    filter.operator === 'between' ? ' – ' : ', ',
+                  )}
             </span>
           )}
           <button

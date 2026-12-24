@@ -40,7 +40,7 @@ describe('reports', () => {
       customerId: String(customer.id),
       assetNameId: String(assetName.id),
       vehicleRefName: 'BHI 830',
-      status: 'active',
+      status: 'installed',
       installedAt: '2026-06-22',
     });
 
@@ -113,7 +113,7 @@ describe('reports', () => {
       providerName: 'Digicel',
       simTypeName: '50MB Tracking',
       iccid: expect.stringMatching(/^89675031\d{11}$/),
-      assetStatus: 'active',
+      assetStatus: 'installed',
     });
   });
 

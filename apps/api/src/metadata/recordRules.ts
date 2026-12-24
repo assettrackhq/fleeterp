@@ -1,3 +1,4 @@
+import { assetRules } from '#/modules/asset/assetRules';
 import { jobFormDeviceRules } from '#/modules/job-form/deviceRules';
 import { jobFormRules } from '#/modules/job-form/rules';
 import { salesRules } from '#/modules/sales/rules';
@@ -77,6 +78,7 @@ export type RecordRules = {
  * Keyed by `namePlural`, which is also the object's API name and its URL.
  */
 const RULES: Record<string, RecordRules> = {
+  assets: assetRules,
   'job-forms': jobFormRules,
   'job-form-devices': jobFormDeviceRules,
   'sim-card-receives': simCardReceiveRules,

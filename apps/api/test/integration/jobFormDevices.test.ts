@@ -2,8 +2,10 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { db } from '#/db/client';
+import { asset } from '#/db/schema/asset';
 import { organization } from '#/db/schema/auth';
 import { invoiceLine } from '#/db/schema/invoice';
+import { assetLocation } from '#/db/schema/masterData';
 import { taskType } from '#/db/schema/taskType';
 import { listActivity } from '#/metadata/activityService';
 import { create, remove, update } from '#/metadata/recordMutationService';
@@ -55,7 +57,13 @@ describe('job form devices', () => {
 
   const newAsset = async (values: Record<string, unknown> = {}) =>
     String(
-      (await makeAsset(context, { assetNameId, customerId, ...values })).id,
+      (
+        await makeAsset(context, {
+          assetNameId,
+          customerId: values.status === 'in_stock' ? null : customerId,
+          ...values,
+        })
+      ).id,
     );
   const formIdForNewInstallation = async () => {
     const form = await makeJobForm(context, {
@@ -76,16 +84,29 @@ describe('job form devices', () => {
 
   const multiDeviceVisit = async () => {
     const recorderId = await newAsset({
-      status: 'idle',
+      status: 'in_stock',
       serialNumber: 'REC-MULTI-82',
       imei: '123456789012345',
     });
     const cameraId = await newAsset({
-      status: 'idle',
+      status: 'in_stock',
       serialNumber: 'CAM-MULTI-82',
     });
-    const replacedId = await newAsset({ status: 'active' });
-    const removedId = await newAsset({ status: 'active' });
+    const restorationBay = `Restoration bay ${crypto.randomUUID()}`;
+    const restoredStockId = String(
+      (
+        await create(context, {
+          objectName: 'asset-locations',
+          values: { name: restorationBay },
+        })
+      ).id,
+    );
+    const replacedId = await newAsset({ status: 'installed' });
+    await db
+      .update(asset)
+      .set({ lastStockLocationId: restoredStockId })
+      .where(eq(asset.id, replacedId));
+    const removedId = await newAsset({ status: 'installed' });
     const simId = String(
       (
         await makeSimCard(context, {
@@ -122,7 +143,15 @@ describe('job form devices', () => {
       values: { status: 'completed' },
     });
 
-    return { formId, recorderId, cameraId, replacedId, removedId, simId };
+    return {
+      formId,
+      recorderId,
+      cameraId,
+      replacedId,
+      removedId,
+      simId,
+      restoredStockId,
+    };
   };
 
   it('updates every device and its history in a multi-device visit', async () => {
@@ -131,22 +160,39 @@ describe('job form devices', () => {
     expect(
       await getById(workspaceId, 'assets', visit.recorderId),
     ).toMatchObject({
-      status: 'active',
+      status: 'installed',
       vehicleRefName: 'MULTI 82',
       vehiclePosition: 'Dashboard recorder bay',
       simCardIccid: '89012600000000000001',
     });
     expect(await getById(workspaceId, 'assets', visit.cameraId)).toMatchObject({
-      status: 'active',
+      status: 'installed',
       vehiclePosition: 'Rear left camera',
     });
-    for (const assetId of [visit.replacedId, visit.removedId]) {
+    for (const assetId of [visit.recorderId, visit.cameraId]) {
       expect(await getById(workspaceId, 'assets', assetId)).toMatchObject({
-        status: 'nonactive',
-        vehicleRefName: null,
-        vehiclePosition: null,
+        assetLocationId: null,
+        customerId: { id: customerId },
       });
     }
+    expect(
+      await getById(workspaceId, 'assets', visit.replacedId),
+    ).toMatchObject({
+      status: 'in_stock',
+      assetLocationId: { id: visit.restoredStockId },
+      vehicleRefName: null,
+      vehiclePosition: null,
+    });
+    expect(await getById(workspaceId, 'assets', visit.removedId)).toMatchObject(
+      {
+        status: 'in_stock',
+        assetLocationId: {
+          id: await lookupId(workspaceId, assetLocation, 'Unassigned stock'),
+        },
+        vehicleRefName: null,
+        vehiclePosition: null,
+      },
+    );
 
     for (const assetId of [
       visit.recorderId,
@@ -213,8 +259,8 @@ describe('job form devices', () => {
   });
 
   it('rolls the whole multi-device completion back when one asset fails', async () => {
-    const installedId = await newAsset({ status: 'idle' });
-    const missingId = await newAsset({ status: 'active' });
+    const installedId = await newAsset({ status: 'in_stock' });
+    const missingId = await newAsset({ status: 'installed' });
     const formId = await formIdForNewInstallation();
     for (const values of [
       { deviceAction: 'install', newAssetId: installedId },
@@ -238,13 +284,13 @@ describe('job form devices', () => {
       'programmed',
     );
     expect(await getById(workspaceId, 'assets', installedId)).toMatchObject({
-      status: 'idle',
+      status: 'in_stock',
     });
   });
 
   it('validates each replacement has two distinct assets', async () => {
     const formId = String((await makeJobForm(context, { customerId })).id);
-    const oldAssetId = await newAsset({ status: 'active' });
+    const oldAssetId = await newAsset({ status: 'installed' });
     await expect(
       create(context, {
         objectName: 'job-form-devices',

@@ -209,21 +209,6 @@ const ASSET_TYPES = [
   'Standard Tracker',
   ...ASSET_TYPE_NAMES,
 ];
-// 12,061 active against 6,088 disposed in the live tenant.
-const ASSET_STATUSES = [
-  'active',
-  'active',
-  'active',
-  'active',
-  'active',
-  'active',
-  'nonactive',
-  'disposed',
-  'disposed',
-  'idle',
-  'damage',
-  'lost',
-] as const;
 const TECHNICIANS = [
   'John Paul Awabu',
   'Mark Kila',
@@ -620,9 +605,12 @@ const buildAssetRow = (
   customerId: string,
   divisionIds: string[],
   sequence: number,
-) => {
+): typeof asset.$inferInsert => {
   const { master, random, now } = context;
-  const installedAt = new Date(now - Math.floor(random() * 900) * 86400000);
+  const isStock = sequence % 4 === 0;
+  const installedAt = isStock
+    ? null
+    : new Date(now - Math.floor(random() * 900) * 86400000);
   // Not every asset carries a SIM: a laminate job and a personal tracker do
   // not, and that is what makes the SIM-on-asset report show gaps.
   const hasSim = random() > 0.15;
@@ -632,12 +620,17 @@ const buildAssetRow = (
     workspaceId,
     recordNumber: `TP-A${pad(sequence, 6)}`,
     assetTypeId: lookupId(master.assetTypes, pick(ASSET_TYPES, random)),
-    customerId,
+    customerId: isStock ? null : customerId,
     assetNameId: pick(master.assetNames, random).id,
-    vehicleRefName: `${plate(random)} ${pick(VEHICLES, random)}`,
-    assetLocationId: pick(master.assetLocations, random).id,
+    vehicleRefName: isStock
+      ? null
+      : `${plate(random)} ${pick(VEHICLES, random)}`,
+    assetLocationId: isStock
+      ? lookupId(master.assetLocations, 'Port Moresby')
+      : null,
+    lastStockLocationId: pick(master.assetLocations, random).id,
     customerDivisionId:
-      divisionIds.length > 0 && random() > 0.4
+      !isStock && divisionIds.length > 0 && random() > 0.4
         ? pick(divisionIds, random)
         : null,
     imei: `35${pad(Math.floor(random() * 1000000000000) + 1, 13)}`,
@@ -648,10 +641,12 @@ const buildAssetRow = (
       : null,
     mobileNo: hasSim ? `675${pad(70000000 + sequence, 8)}` : null,
     simProviderId: hasSim ? lookupId(master.providers, provider) : null,
-    status: pick(ASSET_STATUSES, random),
+    status: isStock ? 'in_stock' : 'installed',
+    purchaseDate: new Date(now - Math.floor(random() * 1200) * 86400000),
+    warrantyEndDate: new Date(now + Math.floor(random() * 240 - 30) * 86400000),
     installedAt,
     lastServiceAt:
-      random() > 0.4
+      random() > 0.4 && installedAt !== null
         ? new Date(installedAt.getTime() + 86400000 * (30 + random() * 400))
         : null,
     notes: null,

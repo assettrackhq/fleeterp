@@ -27,7 +27,9 @@ import {
 } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
-import { asList, asPair, asText, boundsFor } from './filterValues';
+import { asDayCount, asList, asPair, asText, boundsFor } from './filterValues';
+
+const DAY_MS = 86_400_000;
 
 /**
  * A filter becomes SQL here, and nowhere else.
@@ -114,6 +116,20 @@ export const buildFilterCondition = (
       return and(
         gte(target, bounds(from).lower),
         lte(target, bounds(to).upper),
+      );
+    }
+    case 'inNextDays': {
+      const today = new Date();
+
+      today.setUTCHours(0, 0, 0, 0);
+      return and(
+        gte(target, today),
+        lte(
+          target,
+          new Date(
+            today.getTime() + (asDayCount(filter.value) + 1) * DAY_MS - 1,
+          ),
+        ),
       );
     }
     case 'isEmpty':

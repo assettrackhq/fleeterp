@@ -14,7 +14,7 @@ import { headlineTotal } from '../utils/headlineTotal';
  */
 const HEADLINES = [
   { objectName: 'customers', label: 'Active customers', statuses: ['active'] },
-  { objectName: 'assets', label: 'Assets installed', statuses: ['active'] },
+  { objectName: 'assets', label: 'Assets installed', statuses: ['installed'] },
   {
     objectName: 'job-forms',
     label: 'Open job forms',

@@ -59,7 +59,17 @@ export const FilterValueInput = ({
       : filter.value;
 
   const inputProps = {
-    field,
+    // A relative-date comparison stores a day count, never an ISO date. Only
+    // its input needs a different field; the chip still names the date field.
+    field:
+      filter.operator === 'inNextDays'
+        ? {
+            ...field,
+            type: 'NUMBER' as const,
+            label: 'days',
+            isNullable: false,
+          }
+        : field,
     isReadOnly: false,
     onCancel: () => undefined,
     onCommit: () => undefined,

@@ -1,3 +1,4 @@
+import { ASSET_STATUS_META } from '#/modules/asset/assetStatus';
 import type { SeedObject } from './fields';
 import {
   auditFields,
@@ -40,6 +41,8 @@ export const assetObjects: SeedObject[] = [
       { name: 'installedAt', label: 'Install date', type: 'DATE' },
       { name: 'vehiclePosition', label: 'Position in vehicle', type: 'TEXT' },
       { name: 'lastServiceAt', label: 'Last service', type: 'DATE' },
+      { name: 'purchaseDate', label: 'Purchase date', type: 'DATE' },
+      { name: 'warrantyEndDate', label: 'Warranty end date', type: 'DATE' },
       {
         ...lookupRelation(
           'assetNameId',
@@ -58,7 +61,16 @@ export const assetObjects: SeedObject[] = [
         ),
         isNullable: false,
       },
-      lookupRelation('assetLocationId', 'Asset location', 'asset-locations'),
+      lookupRelation('assetLocationId', 'Storage location', 'asset-locations'),
+      {
+        ...lookupRelation(
+          'lastStockLocationId',
+          'Last stock location',
+          'asset-locations',
+        ),
+        isSystem: true,
+        isReadOnly: true,
+      },
       {
         name: 'serialNumber',
         label: 'Asset serial',
@@ -79,21 +91,7 @@ export const assetObjects: SeedObject[] = [
       },
       { name: 'mobileNo', label: 'Mobile no.', type: 'MSISDN' },
       lookupRelation('simProviderId', 'SIM provider', 'sim-card-providers'),
-      {
-        name: 'status',
-        label: 'Status',
-        type: 'SELECT',
-        isNullable: false,
-        defaultValue: 'active',
-        options: [
-          { value: 'active', label: 'Active', tone: 'active' },
-          { value: 'nonactive', label: 'Nonactive', tone: 'inactive' },
-          { value: 'idle', label: 'Idle', tone: 'pending' },
-          { value: 'damage', label: 'Damage', tone: 'danger' },
-          { value: 'lost', label: 'Lost', tone: 'danger' },
-          { value: 'disposed', label: 'Disposed', tone: 'archived' },
-        ],
-      },
+      { name: 'status', ...ASSET_STATUS_META.status, type: 'SELECT' },
       { name: 'notes', label: 'Notes', type: 'LONG_TEXT' },
       // The EAV case: per-asset-type properties, described by metadata rows and
       // stored in one JSONB column. See stack/04-data-and-metadata.md.
@@ -117,14 +115,23 @@ export const assetObjects: SeedObject[] = [
       'simProviderId',
       'assetTypeId',
       'assetLocationId',
+      'purchaseDate',
+      'warrantyEndDate',
     ],
     views: [
-      { name: 'Active', status: ['active'], isDefault: true },
-      { name: 'Nonactive', status: ['nonactive'] },
-      { name: 'Idle', status: ['idle'] },
-      { name: 'Damage', status: ['damage'] },
+      { name: 'In stock', status: ['in_stock'], isDefault: true },
+      { name: 'Installed', status: ['installed'] },
+      { name: 'Under repair', status: ['under_repair'] },
       { name: 'Lost', status: ['lost'] },
       { name: 'Disposed', status: ['disposed'] },
+      {
+        name: 'Warranty ending within 90 days',
+        filter: {
+          fieldName: 'warrantyEndDate',
+          operator: 'inNextDays',
+          value: 90,
+        },
+      },
       { name: 'All assets' },
     ],
   },
