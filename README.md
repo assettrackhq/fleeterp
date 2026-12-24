@@ -38,7 +38,7 @@ fictional integrator, Harbour Telematics, with made-up data, so nothing you
 change there is saved on a server.
 
 <p align="center">
-  <img src="docs/assets/screen-dashboard.png" alt="The dashboard of Harbour Telematics: 151 active customers, 356 assets installed, 68 open job forms, 53 SIM cards in stock, installations by month and the largest fleets" width="100%">
+  <img src="docs/assets/screen-dashboard.png" alt="The dashboard of Harbour Telematics: 151 active customers, 563 assets installed, 68 open job forms, 53 SIM cards in stock, the company setup checklist, installations by month and the largest fleets" width="100%">
 </p>
 
 ## Questions
@@ -122,10 +122,11 @@ version over a network, you must offer them its source code.
 | --- | --- |
 | <img src="docs/assets/screen-customers.png" alt="Customers: active customers by number, business name, contact and e-mail, with status tabs, saved filters, columns, import and export"> | <img src="docs/assets/screen-customer.png" alt="A customer record: contact and address details, tax number, payment terms and reminders, and its linked assets"> |
 | <img src="docs/assets/screen-assets.png" alt="Assets: installed trackers with their customer, division, vehicle and install date, filtered by status"> | <img src="docs/assets/screen-asset.png" alt="An asset record: the tracker model and IMEI, the SIM card, the customer and the vehicle it is installed in"> |
-| <img src="docs/assets/screen-job-forms.png" alt="Job forms: installations, removals and service visits by status, date, time and technician"> | <img src="docs/assets/screen-job-form.png" alt="A signed job form: vehicle and tracker details, the checklist, tracker ML number and the signature blocks"> |
+| <img src="docs/assets/screen-job-forms.png" alt="Job forms: completed installations, removals and service visits by date, time, customer, technician and task"> | <img src="docs/assets/screen-job-form.png" alt="A completed job form: vehicle and tracker details, the checklist, tracker ML number, job photos and the signature fields"> |
 | <img src="docs/assets/screen-invoices.png" alt="Invoices: a list of invoices with their status, customer, dates and totals"> | <img src="docs/assets/screen-invoice.png" alt="An invoice: line totals, tax, balance due and the actions to post, cancel, print or e-mail it"> |
 | <img src="docs/assets/screen-report-overdue.png" alt="The overdue invoices report: invoice, customer, due date, days overdue, total, paid and balance"> | <img src="docs/assets/screen-report-sales.png" alt="The sales by month report: invoices, sales excluding tax, tax, total, credited, paid and outstanding per month"> |
-| <img src="docs/assets/screen-settings.png" alt="Settings: company name, address, tax number, currency, locale, time zone and the company logo"> | <img src="docs/assets/screen-report-aging.png" alt="The receivables aging report: what customers owe by age of the debt"> |
+| <img src="docs/assets/screen-report-aging.png" alt="The receivables aging report: what customers owe by age of the debt"> | <img src="docs/assets/screen-report-device-stock.png" alt="The device stock report: devices in stock by model and storage location"> |
+| <img src="docs/assets/screen-settings.png" alt="Settings: company name, address, tax number, currency, locale, time zone, tax name, default tax rate, inclusive pricing and the company logo"> | |
 
 The same screens in motion, about twenty seconds: [tour GIF](.github/media/fleeterp-tour.gif) · [WebM video](.github/media/fleeterp-tour.webm).
 
