@@ -4,7 +4,9 @@ import type { PgTable } from 'drizzle-orm/pg-core';
 
 import type { ObjectDefinition } from './metadataService';
 import { requireColumn, scopeConditions } from './objectTable';
+import { isAssignedOnly } from './readScope';
 import type { Queryable } from './recordNumbering';
+import type { ActorContext } from './recordRules';
 import { resolveRelations } from './relationLabels';
 import type { AnyRow } from './row';
 import { toWireRow } from './wireRow';
@@ -50,8 +52,13 @@ export const asReadRow = async (
   workspaceId: string,
   object: ObjectDefinition,
   row: AnyRow,
+  actor?: ActorContext,
 ): Promise<AnyRow> => {
   const [resolved] = await resolveRelations(workspaceId, object, [row]);
+  const projected =
+    object.namePlural === 'job-forms' && isAssignedOnly(actor)
+      ? { ...(resolved ?? row), details: null }
+      : (resolved ?? row);
 
-  return toWireRow(object, resolved ?? row);
+  return toWireRow(object, projected);
 };

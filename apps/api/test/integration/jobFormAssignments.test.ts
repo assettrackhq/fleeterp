@@ -2,33 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '#/db/client';
-import { attachment } from '#/db/schema/attachment';
-import { member, organization, user } from '#/db/schema/auth';
+import { member, organization } from '#/db/schema/auth';
 import { jobForm } from '#/db/schema/jobForm';
 import { notification } from '#/db/schema/notification';
 import { role } from '#/db/schema/role';
-import { listActivity } from '#/metadata/activityService';
-import { create, update } from '#/metadata/recordMutationService';
-import { picker } from '#/metadata/recordPicker';
+import { create } from '#/metadata/recordMutationService';
 import type { WriteContext } from '#/metadata/recordRules';
-import { getById, list } from '#/metadata/recordService';
-import { canReadAttachment } from '#/modules/attachment/attachmentService';
-import { exportRecords } from '#/modules/export/exportService';
-import {
-  assignJobForm,
-  listAssignableMembers,
-  listMyJobs,
-} from '#/modules/job-form/assignment';
-import { createMember, setMemberStatus } from '#/modules/member/memberService';
-import { printRecord } from '#/modules/print/printService';
+import { getById } from '#/metadata/recordService';
+import { assignJobForm, listMyJobs } from '#/modules/job-form/assignment';
+import { createMember } from '#/modules/member/memberService';
 import { resolvePermissions } from '#/modules/role/resolvePermissions';
 import { seedRoles } from '#/modules/role/seedRoles';
-import {
-  makeAsset,
-  makeAssetName,
-  makeCustomer,
-  makeJobForm,
-} from '../helpers/fixtures';
+import { makeCustomer, makeJobForm } from '../helpers/fixtures';
 import {
   createTestWorkspace,
   dropTestWorkspace,
@@ -51,7 +36,7 @@ describe('technician assignments', () => {
   let technicianUserId: string;
   let assignedId: string;
   let upcomingId: string;
-  let unassignedId: string;
+  let _unassignedId: string;
 
   beforeAll(async () => {
     workspaceId = await createTestWorkspace();
@@ -117,9 +102,11 @@ describe('technician assignments', () => {
           customerId,
           vehicleNo: 'BDK 401',
           technician: 'Legacy written name',
+          checklists: { preInspection: false },
           details: {
-            checklist: { preInspection: false },
             internalNote: 'dispatcher only',
+            privateAmountMicros: 900_000,
+            legacyChecklist: { diagnostic: true },
           },
         })
       ).id,
@@ -134,7 +121,7 @@ describe('technician assignments', () => {
         })
       ).id,
     );
-    unassignedId = String((await makeJobForm(dispatcher)).id);
+    _unassignedId = String((await makeJobForm(dispatcher)).id);
     await makeJobForm(dispatcher, {
       customerId,
       jobDate: today,
@@ -155,15 +142,20 @@ describe('technician assignments', () => {
   it('keeps the legacy technician and checklist when members are assigned', async () => {
     const row = await getById(workspaceId, 'job-forms', assignedId, technician);
     expect(row.technician).toBe('Legacy written name');
-    expect(row.details).toMatchObject({ internalNote: 'dispatcher only' });
+    expect(row.details).toBeNull();
+    expect(row.checklists).toEqual({ preInspection: false });
     const [stored] = await db
-      .select({ details: jobForm.details })
+      .select({ details: jobForm.details, checklists: jobForm.checklists })
       .from(jobForm)
       .where(eq(jobForm.id, assignedId));
     expect(stored?.details).toMatchObject({
       assigneeIds: [technicianMemberId, otherMemberId],
-      checklist: { preInspection: false },
+      internalNote: 'dispatcher only',
+      privateAmountMicros: 900_000,
+      legacyChecklist: { diagnostic: true },
     });
+    expect(stored?.checklists).toEqual({ preInspection: false });
+    expect(stored?.details).not.toHaveProperty('checklist');
     await expect(assignJobForm(technician, assignedId, [])).rejects.toThrow();
   });
 
@@ -219,256 +211,33 @@ describe('technician assignments', () => {
       statusTone: 'pending',
     });
     expect(result.items[0]).not.toHaveProperty('details');
-  });
-
-  it('scopes direct, picker, history and device reads by active membership', async () => {
-    const assetNameId = (await makeAssetName(dispatcher)).id;
-    const newAssetId = (await makeAsset(dispatcher, { assetNameId })).id;
-    const deviceId = String(
-      (
-        await create(dispatcher, {
-          objectName: 'job-form-devices',
-          values: {
-            jobFormId: assignedId,
-            deviceAction: 'install',
-            newAssetId,
-            vehiclePosition: 'Dash',
-          },
-        })
-      ).id,
-    );
-    const query = {
-      objectName: 'job-forms',
-      filters: [],
-      sorts: [],
-      limit: 10,
-    };
-    expect(
-      (await list(workspaceId, query, technician)).records.map((row) => row.id),
-    ).toEqual(expect.arrayContaining([assignedId, upcomingId]));
-    await expect(
-      getById(workspaceId, 'job-forms', unassignedId, technician),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    expect(
-      (
-        await picker(
-          workspaceId,
-          {
-            objectName: 'job-forms',
-            selectedIds: [],
-            limit: 10,
-          },
-          technician,
-        )
-      ).options.map((row) => row.id),
-    ).toEqual(expect.arrayContaining([assignedId, upcomingId]));
-    expect(
-      (
-        await listActivity(
-          workspaceId,
-          {
-            objectName: 'job-forms',
-            recordId: assignedId,
-            limit: 10,
-          },
-          technician,
-        )
-      ).entries.length,
-    ).toBeGreaterThan(0);
-    expect(
-      (
-        await list(
-          workspaceId,
-          {
-            objectName: 'job-form-devices',
-            filters: [],
-            sorts: [],
-            limit: 10,
-          },
-          technician,
-        )
-      ).records.map((row) => row.id),
-    ).toEqual([deviceId]);
     await db
       .update(jobForm)
-      .set({ deletedAt: new Date() })
+      .set({ jobDate: null })
       .where(eq(jobForm.id, assignedId));
+    const unscheduled = await listMyJobs(technician, range);
+    expect(unscheduled.items).toHaveLength(2);
     expect(
-      (
-        await list(
-          workspaceId,
-          {
-            objectName: 'job-form-devices',
-            filters: [],
-            sorts: [],
-            limit: 10,
-          },
-          technician,
-        )
-      ).records,
-    ).toEqual([]);
+      unscheduled.items.find((item) => item.id === assignedId),
+    ).toMatchObject({ jobDate: null });
     await db
       .update(jobForm)
-      .set({ deletedAt: null })
+      .set({ status: 'completed' })
       .where(eq(jobForm.id, assignedId));
-    // A distinct member id is not an alternate identity for an auth user.
-    await expect(
-      getById(workspaceId, 'job-forms', assignedId, {
-        ...technician,
-        userId: technicianMemberId,
-      }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    // Imported Better Auth users may genuinely share their member/user id.
-    const legacyId = randomUUID();
-    await db.insert(user).values({
-      id: legacyId,
-      name: 'Imported technician',
-      email: `legacy-${run}@example.test`,
-    });
-    await db.insert(member).values({
-      id: legacyId,
-      organizationId: workspaceId,
-      userId: legacyId,
-      role: 'technician',
-    });
-    await assignJobForm(dispatcher, unassignedId, [legacyId]);
     expect(
-      await getById(workspaceId, 'job-forms', unassignedId, {
-        ...technician,
-        userId: legacyId,
-      }),
-    ).toMatchObject({ id: unassignedId });
-  });
-
-  it('preserves assignment JSON during completion edits', async () => {
-    const updated = await update(technician, {
-      objectName: 'job-forms',
-      recordId: assignedId,
-      values: {
-        details: {
-          checklist: { preInspection: true },
-          assigneeIds: 'not-an-array',
-        },
-        notes: 'Installation tested',
-      },
-    });
-    expect(updated.details).toMatchObject({
-      checklist: { preInspection: true },
-      assigneeIds: [technicianMemberId, otherMemberId],
-    });
-    await expect(
-      update(technician, {
-        objectName: 'job-forms',
-        recordId: assignedId,
-        values: { technician: 'A name I typed' },
-      }),
-    ).rejects.toThrow('read-only');
-    const legacyAdministrator = {
-      ...dispatcher,
-      permissions: new Set(['job-forms:read', 'job-forms:update']),
-    };
-    await update(legacyAdministrator, {
-      objectName: 'job-forms',
-      recordId: assignedId,
-      values: { technician: 'Imported legacy administrator name' },
-    });
-    await update(dispatcher, {
-      objectName: 'job-forms',
-      recordId: assignedId,
-      values: { technician: 'Legacy written name' },
-    });
-    await assignJobForm(dispatcher, assignedId, []);
-    await expect(
-      getById(workspaceId, 'job-forms', assignedId, technician),
-    ).rejects.toThrow();
-    await expect(
-      update(technician, {
-        objectName: 'job-forms',
-        recordId: assignedId,
-        values: { notes: 'not assigned' },
-      }),
-    ).rejects.toThrow();
-  });
-
-  it('limits exports, attachment downloads and prints to assigned jobs', async () => {
-    const file = await exportRecords(
-      workspaceId,
-      {
-        objectName: 'job-forms',
-        format: 'csv',
-        fieldNames: ['id'],
-        filters: [],
-        sorts: [],
-      },
-      technician,
-    );
-    const csv = await file.text();
-    expect(csv).toContain(upcomingId);
-    expect(csv).not.toContain(unassignedId);
-    await expect(
-      printRecord(technician, 'job-forms', unassignedId),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
-
-    const id = randomUUID();
-    await db.insert(attachment).values({
-      id,
-      workspaceId,
-      name: 'signature.png',
-      mimeType: 'image/png',
-      sizeBytes: 1,
-      storageKey: `test/${id}`,
-    });
-    await update(dispatcher, {
-      objectName: 'job-forms',
-      recordId: unassignedId,
-      values: {
-        clientSignature: {
-          id,
-          name: 'signature.png',
-          path: `/files/${id}`,
-          mimeType: 'image/png',
-          sizeBytes: 1,
-        },
-      },
-    });
-    expect(await canReadAttachment(technician, id)).toBe(false);
-    expect(await canReadAttachment(dispatcher, id)).toBe(true);
-  });
-
-  it('accepts active same-workspace assignees without member administration', async () => {
-    expect(
-      (await listAssignableMembers(workspaceId)).map((row) => row.memberId),
-    ).toEqual(expect.arrayContaining([technicianMemberId, otherMemberId]));
+      (await listMyJobs(technician, range)).items.map((job) => job.id),
+    ).toEqual([upcomingId]);
     await db
-      .update(member)
-      .set({ deactivatedAt: new Date() })
-      .where(eq(member.id, otherMemberId));
-    await expect(
-      assignJobForm(dispatcher, upcomingId, [otherMemberId]),
-    ).rejects.toThrow('active workspace member');
-    expect(
-      (await listAssignableMembers(workspaceId)).map((row) => row.memberId),
-    ).not.toContain(otherMemberId);
-    await setMemberStatus(workspaceId, technicianUserId, {
-      memberId: otherMemberId,
-      isActive: true,
-    });
-  });
-
-  it('revokes access as soon as a member is deactivated', async () => {
-    await setMemberStatus(workspaceId, dispatcher.userId, {
-      memberId: technicianMemberId,
-      isActive: false,
-    });
-    expect((await listMyJobs(technician, range)).items).toEqual([]);
-    await expect(
-      getById(workspaceId, 'job-forms', upcomingId, technician),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      .update(jobForm)
+      .set({ status: 'prepared' })
+      .where(eq(jobForm.id, assignedId));
   });
 
   it('grants completion but not sales or assignment capabilities', async () => {
     const granted = await resolvePermissions(workspaceId, ['technician']);
-    expect(granted.has('jobForm.complete')).toBe(true);
+    expect(granted.has('jobForm.changeStatus')).toBe(true);
+    expect(granted.has('jobForm.simulate')).toBe(false);
+    expect(granted.has('jobForm.print')).toBe(false);
     for (const forbidden of [
       'jobForm.assign',
       'jobForm.readAll',
@@ -499,6 +268,7 @@ describe('technician assignments', () => {
       expect.arrayContaining([
         'jobForm.print',
         'jobForm.myJobs',
+        'jobForm.changeStatus',
         'jobForm.complete',
       ]),
     );

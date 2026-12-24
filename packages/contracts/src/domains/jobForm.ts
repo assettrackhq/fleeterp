@@ -29,7 +29,7 @@ export const myJobsInputSchema = z
 export const myJobSchema = z.object({
   id: z.uuid(),
   recordNumber: z.string(),
-  jobDate: z.iso.date(),
+  jobDate: z.iso.date().nullable(),
   type: z.string(),
   status: z.string(),
   statusLabel: z.string(),

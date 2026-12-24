@@ -22,7 +22,12 @@ export const MenuSection = ({
   isCollapsed: boolean;
 }) => {
   const { permissions } = useSession();
-  if (objects.length === 0) return null;
+  if (
+    objects.length === 0 &&
+    !(label === 'Records' && permissions.includes('jobForm.myJobs'))
+  ) {
+    return null;
+  }
 
   return (
     <NavigationSection isCollapsed={isCollapsed} label={label}>
@@ -55,7 +60,7 @@ export const MenuSection = ({
           </NavigationTooltip>
         ),
       )}
-      {label === 'Operations' && permissions.includes('jobForm.myJobs') ? (
+      {label === 'Records' && permissions.includes('jobForm.myJobs') ? (
         <NavigationTooltip isCollapsed={isCollapsed} label="My jobs">
           <Link
             activeProps={NAV_LINK_ACTIVE}

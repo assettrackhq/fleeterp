@@ -8,6 +8,8 @@ import { combine } from '#/metadata/filterBuilder';
 import { getField, getObject } from '#/metadata/metadataService';
 import { getTable } from '#/metadata/objectRegistry';
 import { getColumn, scopeConditions } from '#/metadata/objectTable';
+import { isAssignedOnly, readScopeConditions } from '#/metadata/readScope';
+import type { ActorContext } from '#/metadata/recordRules';
 import { recentActivity } from './activityFeed';
 import { getOnboarding } from './onboardingService';
 
@@ -33,6 +35,7 @@ const TOP_CUSTOMER_COUNT = 5;
 const breakdownFor = async (
   workspaceId: string,
   objectName: string,
+  actor?: ActorContext,
 ): Promise<ObjectBreakdown> => {
   const object = await getObject(workspaceId, objectName);
   const statusColumn = getColumn(object, 'status');
@@ -40,7 +43,13 @@ const breakdownFor = async (
   const rows = await db
     .select({ value: statusColumn, total: count() })
     .from(getTable(object.tableName))
-    .where(combine(scopeConditions(object, workspaceId)))
+    .where(
+      combine(
+        actor === undefined
+          ? scopeConditions(object, workspaceId)
+          : readScopeConditions(object, workspaceId, actor),
+      ),
+    )
     .groupBy(statusColumn);
 
   const counted = new Map(rows.map((row) => [String(row.value), row.total]));
@@ -140,7 +149,20 @@ const topCustomers = async (
 export const getDashboard = async (
   workspaceId: string,
   canRead: (objectName: string) => boolean,
+  actor?: ActorContext,
 ): Promise<Dashboard> => {
+  // Field work does not include the business-wide setup or activity feed.
+  if (isAssignedOnly(actor)) {
+    return {
+      onboarding: { steps: [] },
+      breakdowns: canRead('job-forms')
+        ? [await breakdownFor(workspaceId, 'job-forms', actor)]
+        : [],
+      installsByMonth: [],
+      topCustomers: [],
+      recentActivity: [],
+    };
+  }
   const [onboarding, breakdowns, installs, customers, activity] =
     await Promise.all([
       getOnboarding(workspaceId),

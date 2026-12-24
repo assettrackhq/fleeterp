@@ -3,14 +3,19 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { CalendarDaysIcon, MapPinIcon, PhoneIcon } from 'lucide-react';
 import { orpc } from '@/lib/orpc';
+import { useSession } from '@/modules/permissions/hooks/usePermission';
 import { ToneBadge } from '@/ui/data-display/toneBadge';
 import { EmptyState } from '@/ui/feedback/emptyState';
 import { myJobsDateRange } from './myJobsDateRange';
 
 export function MyJobsPage() {
-  const today = new Date().toISOString().slice(0, 10);
+  const { workspace } = useSession();
+  const formattedRange = myJobsDateRange(new Date(), workspace.timeZone);
+  const today = formattedRange.from;
   const { data, isPending, error } = useQuery(
-    orpc.jobForm.list.queryOptions({ input: myJobsDateRange(new Date()) }),
+    orpc.jobForm.list.queryOptions({
+      input: formattedRange,
+    }),
   );
   return (
     <main
@@ -42,7 +47,15 @@ export function MyJobsPage() {
       />
       <JobGroup
         title="Upcoming"
-        jobs={data?.items.filter((job) => job.jobDate !== today) ?? []}
+        jobs={
+          data?.items.filter(
+            (job) => job.jobDate !== null && job.jobDate !== today,
+          ) ?? []
+        }
+      />
+      <JobGroup
+        title="Unscheduled"
+        jobs={data?.items.filter((job) => job.jobDate === null) ?? []}
       />
     </main>
   );
@@ -62,7 +75,9 @@ function JobGroup({ title, jobs }: { title: string; jobs: MyJob[] }) {
           title={
             title === 'Today'
               ? 'Nothing scheduled today'
-              : 'No upcoming jobs assigned'
+              : title === 'Unscheduled'
+                ? 'No unscheduled jobs assigned'
+                : 'No upcoming jobs assigned'
           }
         />
       ) : null}
@@ -76,12 +91,13 @@ function JobGroup({ title, jobs }: { title: string; jobs: MyJob[] }) {
 }
 
 function JobCard({ job }: { job: MyJob }) {
-  const date = new Date(`${job.jobDate}T00:00:00.000Z`);
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address ?? '')}`;
   const displayDate = new Intl.DateTimeFormat(undefined, {
     dateStyle: 'medium',
     timeZone: 'UTC',
-  }).format(date);
+  }).format(
+    job.jobDate === null ? undefined : new Date(`${job.jobDate}T00:00:00.000Z`),
+  );
   return (
     <article
       className="min-w-0 rounded-lg border border-border bg-card p-4"
@@ -93,7 +109,7 @@ function JobCard({ job }: { job: MyJob }) {
             aria-hidden="true"
             className="mr-2 inline size-5 shrink-0"
           />
-          {displayDate}
+          {job.jobDate === null ? 'Not scheduled' : displayDate}
         </p>
         <ToneBadge tone={job.statusTone}>{job.statusLabel}</ToneBadge>
       </div>

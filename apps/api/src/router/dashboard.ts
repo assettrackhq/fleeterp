@@ -14,8 +14,15 @@ export const dashboardRouter = {
     .input(z.object({}))
     .output(dashboardSchema)
     .handler(({ context }) =>
-      getDashboard(context.workspaceId, (objectName) =>
-        context.permissions.has(recordPermission(objectName, 'read')),
+      getDashboard(
+        context.workspaceId,
+        (objectName) =>
+          context.permissions.has(recordPermission(objectName, 'read')),
+        {
+          workspaceId: context.workspaceId,
+          userId: context.user.id,
+          permissions: context.permissions,
+        },
       ),
     ),
 };

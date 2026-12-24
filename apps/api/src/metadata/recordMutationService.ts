@@ -208,7 +208,7 @@ export const update = async (
     return [current, updated] as const;
   });
 
-  return asReadRow(workspaceId, object, updated);
+  return asReadRow(workspaceId, object, updated, context);
 };
 
 /**

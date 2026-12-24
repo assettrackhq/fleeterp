@@ -6,7 +6,7 @@ import { activityLog } from '#/db/schema/activityLog';
 import { user } from '#/db/schema/auth';
 import { decodeCursor, encodeCursor } from './cursor';
 import { getObject, type ObjectDefinition } from './metadataService';
-import { requireReadableRecord } from './readScope';
+import { isAssignedOnly, requireReadableRecord } from './readScope';
 import type { Tx } from './recordNumbering';
 import type { ActorContext } from './recordRules';
 import { resolveRelations } from './relationLabels';
@@ -180,7 +180,16 @@ export const listActivity = async (
     page.map((row) => ({
       id: row.id,
       action: row.action,
-      changes: (row.changes ?? {}) as ActivityEntry['changes'],
+      // Private job JSON is absent from every assigned-technician read,
+      // including the before/after payloads in this record's history.
+      changes: Object.fromEntries(
+        Object.entries((row.changes ?? {}) as ActivityEntry['changes']).filter(
+          ([name]) =>
+            name !== 'details' ||
+            object.namePlural !== 'job-forms' ||
+            !isAssignedOnly(actor),
+        ),
+      ),
       at: row.at.toISOString(),
       actorId: row.actorId,
       actorName: row.actorName,

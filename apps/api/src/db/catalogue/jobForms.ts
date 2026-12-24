@@ -91,6 +91,7 @@ export const jobFormObjects: SeedObject[] = [
       { name: 'assetNote', label: 'Asset note', type: 'LONG_TEXT' },
       { name: 'checklists', label: 'Checklists', type: 'JSON' },
       { name: 'details', label: 'Variant details', type: 'JSON' },
+      { name: 'photos', label: 'Job photos', type: 'FILES' },
       { name: 'trackerMl', label: 'Tracker ML', type: 'TEXT' },
       {
         name: 'stickerSupplied',

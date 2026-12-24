@@ -98,7 +98,7 @@ describe('members and roles', () => {
 
     expect(granted.has('job-forms:update')).toBe(true);
     expect(granted.has('assets:read')).toBe(true);
-    expect(granted.has('jobForm.print')).toBe(true);
+    expect(granted.has('jobForm.changeStatus')).toBe(true);
     expect(granted.has('invoices:read')).toBe(false);
     expect(granted.has('jobForm.complete')).toBe(true);
   });

@@ -16,9 +16,13 @@ const assignedTo = (userId: string): SQL => sql`
       and m.deactivated_at is null
       and (coalesce(${jobForm.details}, '{}'::jsonb) -> 'assigneeIds') @> jsonb_build_array(m.id))`;
 
+export const isAssignedOnly = (actor?: ActorContext): boolean =>
+  actor?.permissions.has('jobForm.myJobs') === true &&
+  actor.permissions.has('job-forms:read') &&
+  !actor.permissions.has('jobForm.readAll');
+
 const hasJobFormScope = (actor?: ActorContext) =>
-  actor?.permissions.has('jobForm.readAll') === true ||
-  actor?.permissions.has('jobForm.myJobs') === true;
+  actor?.permissions.has('jobForm.readAll') === true || isAssignedOnly(actor);
 
 const needsAssignments = (object: ObjectDefinition, actor?: ActorContext) =>
   hasJobFormScope(actor) &&

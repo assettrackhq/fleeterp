@@ -1,6 +1,6 @@
 import type { MyJobsInput, MyJobsPage } from '@fleeterp/contracts';
 import { ORPCError } from '@orpc/server';
-import { and, asc, eq, gte, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '#/db/client';
 import { member } from '#/db/schema/auth';
 import { customer, customerContact } from '#/db/schema/customer';
@@ -48,7 +48,13 @@ export async function listMyJobs(
         sql`${member.organizationId} = ${jobForm.workspaceId}::text`,
         eq(member.userId, context.userId),
         isNull(member.deactivatedAt),
-        sql`${jobForm.details} -> 'assigneeIds' @> jsonb_build_array(${member.id})`,
+        or(
+          sql`${jobForm.details} -> 'assigneeIds' @> jsonb_build_array(${member.id})`,
+          and(
+            eq(member.id, member.userId),
+            sql`${jobForm.details} -> 'assigneeIds' @> jsonb_build_array(${context.userId}::text)`,
+          ),
+        ),
       ),
     )
     .leftJoin(
@@ -71,24 +77,27 @@ export async function listMyJobs(
       and(
         eq(jobForm.workspaceId, context.workspaceId),
         isNull(jobForm.deletedAt),
-        gte(jobForm.jobDate, new Date(`${input.from}T00:00:00.000Z`)),
-        lte(jobForm.jobDate, new Date(`${input.to}T23:59:59.999Z`)),
+        ne(jobForm.status, 'completed'),
+        or(
+          isNull(jobForm.jobDate),
+          and(
+            sql`${jobForm.jobDate} >= ${input.from}::date`,
+            sql`${jobForm.jobDate} < ${input.to}::date + interval '1 day'`,
+          ),
+        ),
       ),
     )
     .orderBy(asc(jobForm.jobDate), asc(jobForm.recordNumber));
 
   const object = await getObject(context.workspaceId, 'job-forms');
-  const scheduled = rows.filter(
-    (row): row is typeof row & { jobDate: Date } => row.jobDate !== null,
-  );
   const options =
     object.fields.find((field) => field.name === 'status')?.options ?? [];
   return {
-    items: scheduled.map((row) => {
+    items: rows.map((row) => {
       const status = options.find((option) => option.value === row.status);
       return {
         ...row,
-        jobDate: row.jobDate.toISOString().slice(0, 10),
+        jobDate: row.jobDate?.toISOString().slice(0, 10) ?? null,
         statusLabel: status?.label ?? row.status,
         statusTone: status?.tone ?? 'neutral',
       };

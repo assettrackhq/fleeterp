@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { orpc } from '@/lib/orpc';
 import { JobFormAssignmentDialog } from '@/modules/domains/job-form-assignment/JobFormAssignmentDialog';
+import { JobFormWorkflowAction } from '@/modules/domains/job-form-assignment/JobFormWorkflowAction';
 import { asRecord } from '@/modules/field/utils/valueGuards';
 import { Button } from '@/ui/input/button';
 import { useSession } from '../../../permissions/hooks/usePermission';
@@ -154,10 +155,16 @@ export const RecordDetailActions = ({
 
   const canAssign =
     objectName === 'job-forms' && permissions.includes('jobForm.assign');
-  if (actions.length === 0 && !canAssign) return null;
+  const hasWorkflowAction =
+    objectName === 'job-forms' &&
+    permissions.includes('jobForm.myJobs') &&
+    permissions.includes('jobForm.complete') &&
+    !permissions.includes('jobForm.readAll');
+  if (actions.length === 0 && !canAssign && !hasWorkflowAction) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&_button]:min-h-11">
+      {hasWorkflowAction ? <JobFormWorkflowAction record={record} /> : null}
       {canAssign ? (
         <>
           <Button

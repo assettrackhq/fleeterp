@@ -182,7 +182,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     key: 'technician',
     label: 'Technician',
     description: 'Completes only assigned job forms in the field.',
-    permissions: ['jobForm.complete', 'jobForm.myJobs', 'jobForm.print'],
+    permissions: ['jobForm.complete', 'jobForm.changeStatus', 'jobForm.myJobs'],
     recordActions: [],
     objects: {
       ...grant(

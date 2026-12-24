@@ -1,6 +1,14 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { db } from '#/db/client';
+import { organization } from '#/db/schema/auth';
+import { fieldMetadata } from '#/db/schema/metadata';
+import { seedCatalogue } from '#/db/seedCatalogue';
+import { getObject } from '#/metadata/metadataService';
 import { getDashboard } from '#/modules/dashboard/dashboardService';
+import { createMember } from '#/modules/member/memberService';
+import { resolvePermissions } from '#/modules/role/resolvePermissions';
 import {
   makeAsset,
   makeAssetName,
@@ -150,5 +158,69 @@ describe('dashboard', () => {
     expect(recentActivity).toEqual([]);
 
     await dropTestWorkspace(otherWorkspaceId);
+  });
+
+  it('hides operational aggregates from a technician without a job', async () => {
+    const temporaryWorkspace = await createTestWorkspace();
+    const userEmail = `dashboard-tech-${crypto.randomUUID()}@example.test`;
+    try {
+      await db.insert(organization).values({
+        id: temporaryWorkspace,
+        name: 'Field dashboard',
+        slug: userEmail,
+      });
+      const person = await createMember(temporaryWorkspace, {
+        name: 'Field dashboard',
+        email: userEmail,
+        password: 'irreversible-test-secret',
+        roleKeys: ['technician'],
+      });
+      const fieldContext = writeContextFor(temporaryWorkspace, [
+        ...(await resolvePermissions(temporaryWorkspace, ['technician'])),
+      ]);
+      fieldContext.userId = person.userId;
+      const result = await getDashboard(
+        temporaryWorkspace,
+        everything,
+        fieldContext,
+      );
+      expect(result.breakdowns).toEqual([
+        expect.objectContaining({ objectName: 'job-forms', total: 0 }),
+      ]);
+      expect(result.topCustomers).toEqual([]);
+      expect(result.installsByMonth).toEqual([]);
+      expect(result.recentActivity).toEqual([]);
+    } finally {
+      await dropTestWorkspace(temporaryWorkspace);
+      await db
+        .delete(organization)
+        .where(eq(organization.id, temporaryWorkspace));
+    }
+  });
+
+  it('adds a shipped field without resetting customisations', async () => {
+    const jobObject = await getObject(workspaceId, 'job-forms');
+    const notesId = jobObject.fields.find(
+      (field) => field.name === 'notes',
+    )?.id;
+    const photosId = jobObject.fields.find(
+      (field) => field.name === 'photos',
+    )?.id;
+    expect(notesId).toBeDefined();
+    expect(photosId).toBeDefined();
+    if (notesId === undefined || photosId === undefined) return;
+    await db
+      .update(fieldMetadata)
+      .set({ description: 'Workspace wording' })
+      .where(eq(fieldMetadata.id, notesId));
+    await db.delete(fieldMetadata).where(eq(fieldMetadata.id, photosId));
+    await seedCatalogue(workspaceId);
+    const upgraded = await getObject(workspaceId, 'job-forms');
+    expect(
+      upgraded.fields.find((field) => field.name === 'notes')?.description,
+    ).toBe('Workspace wording');
+    expect(upgraded.fields.find((field) => field.name === 'photos')?.type).toBe(
+      'FILES',
+    );
   });
 });

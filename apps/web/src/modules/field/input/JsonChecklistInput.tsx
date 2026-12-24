@@ -24,12 +24,17 @@ export const JsonChecklistInput = ({
   autoFocus,
 }: Props) => {
   const idPrefix = useId();
-  const full = asRecord(value) ?? {};
-  const checklist = asRecord(full.checklist) ?? full;
+  const raw = asRecord(value);
+  const checklist = raw === null ? {} : (asRecord(raw.checklist) ?? raw);
+  const shouldUseChecklist =
+    (raw !== null && asRecord(raw.checklist) !== null) ||
+    Object.values(raw === null ? {} : raw).some(
+      (entry) => typeof entry === 'boolean',
+    );
   const steps = Object.entries(checklist).filter(
     (entry): entry is [string, boolean] => typeof entry[1] === 'boolean',
   );
-  if (steps.length === 0) return null;
+  if (!shouldUseChecklist || steps.length === 0) return null;
   return (
     <fieldset
       className="space-y-1 min-w-0"

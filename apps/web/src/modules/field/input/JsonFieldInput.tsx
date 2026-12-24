@@ -9,11 +9,8 @@ import { JsonChecklistInput } from './JsonChecklistInput';
 
 export const JsonFieldInput = (props: FieldInputProps) => {
   const value = asRecord(props.value);
-  if (value !== null) {
-    const checklist = asRecord(value.checklist) ?? value;
-    if (Object.values(checklist).some((step) => typeof step === 'boolean')) {
-      return <JsonChecklistInput {...props} />;
-    }
+  if (props.field.name === 'checklists' && value !== null) {
+    return <JsonChecklistInput {...props} />;
   }
   return <JsonTextarea {...props} />;
 };
