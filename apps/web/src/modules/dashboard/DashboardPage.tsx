@@ -51,9 +51,7 @@ export const DashboardPage = () => {
 
       <HeadlineStats breakdowns={data.breakdowns} />
 
-      {data.onboarding !== null && (
-        <OnboardingChecklist onboarding={data.onboarding} />
-      )}
+      <OnboardingChecklist onboarding={data.onboarding} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <InstallTrendChart installsByMonth={data.installsByMonth} />

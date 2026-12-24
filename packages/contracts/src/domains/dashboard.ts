@@ -28,9 +28,9 @@ export const objectBreakdownSchema = z.object({
 });
 
 export const dashboardSchema = z.object({
-  // Null when the caller cannot manage workspace setup; all other panels are
-  // still narrowed independently by record permission.
-  onboarding: onboardingSchema.nullable(),
+  // Every member can read these setup-completion booleans, including when
+  // they cannot edit the company settings that complete the steps.
+  onboarding: onboardingSchema,
   breakdowns: z.array(objectBreakdownSchema),
   // Installations per calendar month, oldest first, as `YYYY-MM`. Months with
   // no work are present and zero: a gap in a trend has to look like a gap.
