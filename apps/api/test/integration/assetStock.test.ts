@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { assetLocation, assetType } from '#/db/schema/masterData';
 import { create, update } from '#/metadata/recordMutationService';
 import { deviceStockReport } from '#/modules/report/deviceStock';
+import { listReports } from '#/modules/report/registry';
 import {
   lookupId,
   makeAsset,
@@ -137,6 +138,17 @@ describe('asset stock rules', () => {
     expect(page.rows.every((row) => typeof row.location === 'string')).toBe(
       true,
     );
+  });
+
+  it('lists the device stock report for a reader with asset access', () => {
+    expect(
+      listReports(new Set(['report.read', 'assets:read'])).map(
+        (report) => report.name,
+      ),
+    ).toContain('device-stock-by-model-and-location');
+    expect(
+      listReports(new Set(['report.read'])).map((report) => report.name),
+    ).not.toContain('device-stock-by-model-and-location');
   });
 
   it('records purchase and warranty dates', async () => {

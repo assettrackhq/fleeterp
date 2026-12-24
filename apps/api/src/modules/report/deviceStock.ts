@@ -16,7 +16,7 @@ export const deviceStockReport: ReportDefinition = {
   description:
     'How many in-stock devices are at each storage location, grouped by model.',
   icon: 'Warehouse',
-  permission: 'asset.read',
+  permission: 'assets:read',
   columns: [
     {
       object: 'asset-names',
