@@ -1,4 +1,4 @@
-import { integer, jsonb, text, uuid } from 'drizzle-orm/pg-core';
+import { boolean, integer, jsonb, text, uuid } from 'drizzle-orm/pg-core';
 import { auditColumns, tenantColumns } from './_shared';
 import { customer, customerDivision } from './customer';
 import { assetType, priceLevel } from './masterData';
@@ -27,6 +27,19 @@ export const documentPartyColumns = {
 export const documentPeriodColumns = {
   billingPeriodFrom: text(),
   billingPeriodTo: text(),
+};
+
+/**
+ * The currency and tax the document was priced under, stamped when it is
+ * created from the workspace profile (or copied from the document it came
+ * from) and never changed afterwards. A document keeps the money it was made
+ * with even after the company moves country or changes its tax rate.
+ */
+export const documentBillingColumns = {
+  currencyCode: text().notNull(),
+  taxName: text().notNull(),
+  taxRateBps: integer().notNull(),
+  isTaxInclusive: boolean().notNull(),
 };
 
 /** Money is `{ amountMicros, currencyCode }`, so every total is JSONB. */

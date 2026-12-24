@@ -55,7 +55,8 @@ const companyBlock = ({ profile, logo }: Letterhead): Content => ({
       profile.website,
       profile.contactNo !== null && `Phone ${profile.contactNo}`,
       profile.csEmail,
-      profile.gstNo !== null && `GST Reg No: ${profile.gstNo}`,
+      profile.gstNo !== null &&
+        `${profile.taxName === '' ? 'Tax' : profile.taxName} Reg No: ${profile.gstNo}`,
     ]).map((text) => ({ text, color: '#444444' })),
   ],
 });
@@ -155,6 +156,8 @@ export const bankBlock = ({ settings }: Letterhead): Content[] => {
   const rows: [string, string][] = [
     ['Account name', settings.bankAccountName ?? ''],
     ['Account no.', settings.bankAccountNumber ?? ''],
+    ['IBAN', settings.bankIban ?? ''],
+    ['SWIFT/BIC', settings.bankSwift ?? ''],
     ['Bank', settings.bankName ?? ''],
     ['Branch', settings.bankBranch ?? ''],
     ['BSB', settings.bankBsb ?? ''],

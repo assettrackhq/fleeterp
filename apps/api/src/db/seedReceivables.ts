@@ -59,7 +59,10 @@ export const seedReceivables = async (workspaceId: string): Promise<void> => {
             : paidOn,
           // Half, to the toea: a part payment is a round sum in practice.
           amount: isPart
-            ? money(Math.round(total.amountMicros / 20_000) * 10_000)
+            ? money(
+                Math.round(total.amountMicros / 20_000) * 10_000,
+                total.currencyCode,
+              )
             : total,
           method: pick(METHODS, random),
           reference: `BSP ${pad(Math.floor(random() * 999_999), 6)}`,
@@ -106,6 +109,11 @@ export const seedReceivables = async (workspaceId: string): Promise<void> => {
           invoiceId: row.id,
           reason: 'UNIT RETURNED — CREDIT FOR ONE LINE',
           postedAt: creditedOn,
+          // A credit note keeps the terms of the invoice it credits.
+          currencyCode: row.currencyCode,
+          taxName: row.taxName,
+          taxRateBps: row.taxRateBps,
+          isTaxInclusive: row.isTaxInclusive,
         })
         .returning({ id: creditNote.id });
 

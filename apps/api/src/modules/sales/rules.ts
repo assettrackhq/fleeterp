@@ -6,9 +6,14 @@ import { getField } from '#/metadata/metadataService';
 import type { RecordRules } from '#/metadata/recordRules';
 import type { AnyRow } from '#/metadata/row';
 import { checkBillingPeriod, periodBilledOn } from './billingPeriod';
+import { loadBillingSnapshot } from './billingSnapshot';
 import { contractInForce } from './contractsInForce';
 import { creditNoteRules } from './creditNotes';
-import { DOCUMENT_OF_LINE, type SalesDocumentName } from './documents';
+import {
+  DOCUMENT_OF_LINE,
+  SALES_DOCUMENTS,
+  type SalesDocumentName,
+} from './documents';
 import { stampDueDate } from './dueDate';
 import { documentLineRules, requireOpen } from './lineRules';
 import { paymentRules } from './payments';
@@ -62,6 +67,21 @@ const productPriceRules: RecordRules = {
 };
 
 /**
+ * A new priced document is stamped with the workspace's current currency and
+ * tax. Existing documents keep theirs: the columns are not writable fields, so
+ * no edit can reach them, and moving the company to another country never
+ * rewrites what was already invoiced.
+ */
+const billingStamp = async (
+  documentName: SalesDocumentName,
+  tx: Parameters<typeof loadBillingSnapshot>[0],
+  workspaceId: string,
+): Promise<AnyRow> =>
+  SALES_DOCUMENTS[documentName].hasTotals
+    ? loadBillingSnapshot(tx, workspaceId)
+    : {};
+
+/**
  * What every sales document checks about itself. A closed one refuses edits to
  * itself as well as to its lines, and a billing period typed on it has to read
  * as a period.
@@ -72,7 +92,10 @@ const productPriceRules: RecordRules = {
  * quotation's `invoiced` is written the same way, by `sales.convertQuotation`.
  */
 const documentRules = (documentName: SalesDocumentName): RecordRules => ({
-  beforeCreate: ({ values }) => checkBillingPeriod(values),
+  beforeCreate: async ({ tx, values, context }) => ({
+    ...checkBillingPeriod(values),
+    ...(await billingStamp(documentName, tx, context.workspaceId)),
+  }),
   beforeUpdate: ({ current, values }) => {
     requireOpen(documentName, current.status);
 
@@ -128,10 +151,11 @@ const periodOf = (
 };
 
 const subscriptionRules: RecordRules = {
-  beforeCreate: async ({ object, values, context }) => ({
+  beforeCreate: async ({ tx, object, values, context }) => ({
     ...billingDayOf(values.nextRunAt),
     ...periodOf(object, values, {}),
     ...(await contractOf(context.workspaceId, values)),
+    ...(await billingStamp('subscriptions', tx, context.workspaceId)),
   }),
   beforeUpdate: ({ object, values, current }) => ({
     ...billingDayOf(values.nextRunAt),
@@ -144,9 +168,10 @@ const subscriptionRules: RecordRules = {
  * about its date and its customer — so a write to either restamps it.
  */
 const invoiceRules: RecordRules = {
-  beforeCreate: async ({ values, context }) => ({
+  beforeCreate: async ({ tx, values, context }) => ({
     ...checkBillingPeriod(values),
     ...(await stampDueDate(context.workspaceId, values)),
+    ...(await billingStamp('invoices', tx, context.workspaceId)),
   }),
   beforeUpdate: async ({ values, current, context }) => {
     requireOpen('invoices', current.status);

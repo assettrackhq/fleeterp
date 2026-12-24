@@ -42,6 +42,11 @@ export const workspaceProfileSchema = z.object({
   currencyCode: z.string(),
   locale: z.string(),
   timeZone: z.string(),
+  // What this company calls its tax and the rate its documents charge by
+  // default; `taxRate` is a percentage on the wire, basis points in storage.
+  taxName: z.string(),
+  taxRate: z.number(),
+  isTaxInclusive: z.boolean(),
   logoPath: companyLogoPathSchema.nullable(),
 });
 
@@ -58,13 +63,22 @@ export const workspaceProfileUpdateSchema = z.object({
     (value) => value === null || z.email().safeParse(value).success,
     { message: 'Enter a valid e-mail address' },
   ),
-  // PGK for the observed tenant; ISO 4217 rather than a foreign key to a
-  // currency table, which is what the legacy `currency_id` was.
-  currencyCode: z.string().trim().length(3).toUpperCase(),
+  // ISO 4217 rather than a foreign key to a currency table, which is what the
+  // legacy `currency_id` was. Nothing defaults to a country: the company
+  // states its own.
+  currencyCode: z
+    .string()
+    .trim()
+    .length(3)
+    .regex(/^[A-Za-z]{3}$/, 'Use a three-letter ISO 4217 currency code')
+    .toUpperCase(),
   locale: z.string().trim().min(2).max(10),
   timeZone: z.string().trim().min(1).max(64).refine(isTimeZone, {
-    message: 'Enter an IANA time zone, e.g. Pacific/Port_Moresby',
+    message: 'Enter an IANA time zone, e.g. Europe/Warsaw',
   }),
+  taxName: z.string().trim().min(1).max(40),
+  taxRate: z.number().min(0).max(100),
+  isTaxInclusive: z.boolean(),
   // Only an uploaded file can become a document logo. The API resolves this
   // path through workspace-scoped storage and never fetches an external URL.
   logoPath: optionalText(500).refine(
@@ -88,6 +102,8 @@ export const documentSettingsSchema = z.object({
   bankName: z.string().nullable(),
   bankBranch: z.string().nullable(),
   bankBsb: z.string().nullable(),
+  bankIban: z.string().nullable(),
+  bankSwift: z.string().nullable(),
   // One point per line; the print numbers them.
   documentTerms: z.string().nullable(),
   quotationValidityDays: z.number().int(),
@@ -101,6 +117,8 @@ export const documentSettingsUpdateSchema = z.object({
   bankName: optionalText(120),
   bankBranch: optionalText(120),
   bankBsb: optionalText(20),
+  bankIban: optionalText(60),
+  bankSwift: optionalText(20),
   documentTerms: optionalText(4000),
   quotationValidityDays: z.number().int().min(0).max(365),
 });

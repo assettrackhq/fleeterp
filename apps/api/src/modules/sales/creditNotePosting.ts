@@ -41,6 +41,7 @@ export const postCreditNote = async (
         status: creditNote.status,
         invoiceId: creditNote.invoiceId,
         total: creditNote.total,
+        currencyCode: creditNote.currencyCode,
       })
       .from(creditNote)
       .where(
@@ -70,7 +71,7 @@ export const postCreditNote = async (
     }
 
     const target = await creditableInvoice(tx, workspaceId, note.invoiceId);
-    const credited = asMoney(note.total) ?? money(0);
+    const credited = asMoney(note.total) ?? money(0, note.currencyCode);
 
     if (credited.amountMicros > target.balanceDue.amountMicros) {
       throw new ORPCError('CONFLICT', {

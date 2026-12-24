@@ -7,6 +7,7 @@ import { quotation, quotationLine } from '#/db/schema/quotation';
 import { recordActivityIn } from '#/metadata/activityService';
 import { requirePermission } from '#/metadata/recordGuards';
 import type { WriteContext } from '#/metadata/recordRules';
+import { snapshotOf } from './billingSnapshot';
 import {
   invoiceLineFrom,
   type RaisedInvoice,
@@ -118,6 +119,7 @@ export const convertQuotation = async (
         quotationId,
         name: quote.description,
         description: quote.description,
+        ...snapshotOf(quote),
         billingPeriodFrom: quote.billingPeriodFrom,
         billingPeriodTo: quote.billingPeriodTo,
         subtotal: quote.subtotal,

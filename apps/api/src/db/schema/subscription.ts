@@ -8,6 +8,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import {
+  documentBillingColumns,
   documentLineColumns,
   documentPartyColumns,
   documentPeriodColumns,
@@ -74,6 +75,7 @@ export const subscription = pgTable(
     // The months the next run bills, derived from `nextRunAt` and the interval
     // (modules/sales/billingPeriod.ts).
     ...documentPeriodColumns,
+    ...documentBillingColumns,
     ...documentTotalColumns,
     ...auditColumns,
   },

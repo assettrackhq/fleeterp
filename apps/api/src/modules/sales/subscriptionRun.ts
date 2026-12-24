@@ -8,6 +8,7 @@ import { recordActivityIn } from '#/metadata/activityService';
 import { requirePermission } from '#/metadata/recordGuards';
 import type { WriteContext } from '#/metadata/recordRules';
 import { periodBilledOn } from './billingPeriod';
+import { snapshotOf } from './billingSnapshot';
 import { asMoney, type Money, multiply } from './money';
 import {
   contractRates,
@@ -145,6 +146,7 @@ export const runSubscription = async (
       ),
     };
     const priced = lines.map((row) => repriceLine(row, book));
+    const terms = snapshotOf(plan);
 
     const raised = await raiseInvoice(tx, context, {
       invoiceDate: at,
@@ -155,8 +157,9 @@ export const runSubscription = async (
         subscriptionId,
         name: plan.name,
         description: plan.description,
+        ...terms,
         ...periodBilledOn(plan.nextRunAt, plan.interval),
-        ...totalsOf(priced),
+        ...totalsOf(priced, terms),
       },
       lines: priced.map(({ line }) => line),
     });

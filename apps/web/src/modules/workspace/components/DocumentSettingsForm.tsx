@@ -14,12 +14,26 @@ type BankKey = Exclude<
   'documentTerms' | 'quotationValidityDays'
 >;
 
-const BANK_FIELDS: { key: BankKey; label: string }[] = [
+const BANK_FIELDS: { key: BankKey; label: string; hint?: string }[] = [
   { key: 'bankAccountName', label: 'Account name' },
   { key: 'bankAccountNumber', label: 'Account number' },
+  {
+    key: 'bankIban',
+    label: 'IBAN',
+    hint: 'Printed when set; leave empty where a country does not use one.',
+  },
+  {
+    key: 'bankSwift',
+    label: 'SWIFT/BIC',
+    hint: 'Printed when set; leave empty for a domestic account.',
+  },
   { key: 'bankName', label: 'Bank' },
   { key: 'bankBranch', label: 'Branch' },
-  { key: 'bankBsb', label: 'BSB' },
+  {
+    key: 'bankBsb',
+    label: 'BSB',
+    hint: 'Australian and New Zealand bank state branch number.',
+  },
 ];
 
 export type DocumentSettingsFormProps = {
@@ -69,6 +83,7 @@ export const DocumentSettingsForm = ({
         <div className="grid gap-4 sm:grid-cols-2">
           {BANK_FIELDS.map((field) => (
             <SettingsField
+              hint={field.hint}
               htmlFor={`documents-${field.key}`}
               key={field.key}
               label={field.label}

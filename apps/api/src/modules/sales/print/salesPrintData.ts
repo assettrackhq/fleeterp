@@ -10,8 +10,9 @@ import {
   type BillingParty,
   loadBillingParty,
 } from '#/modules/customer/billingParty';
+import { type BillingTerms, snapshotOf } from '../billingSnapshot';
 import { SALES_DOCUMENTS } from '../documents';
-import { asMoney, GST_RATE, type Money, multiply } from '../money';
+import { asMoney, type Money, money, taxOf } from '../money';
 
 /** The sales documents a customer is handed on paper. */
 export type PrintedSalesDocument = 'quotations' | 'invoices' | 'credit-notes';
@@ -22,7 +23,7 @@ export type PrintedLine = {
   quantity: number;
   uom: string;
   unitPrice: Money | null;
-  // GST on one unit; zero on an exempt product, as `totalsOf` taxes it.
+  // The tax on one unit; zero on an exempt product, as `totalsOf` taxes it.
   unitTax: Money | null;
   amount: Money | null;
   amountTax: Money | null;
@@ -36,13 +37,22 @@ export type SalesPrintData = {
   lines: PrintedLine[];
 };
 
-const taxOn = (value: Money | null, taxable: boolean): Money | null =>
-  value === null ? null : multiply(value, taxable ? GST_RATE : 0);
+const taxOn = (
+  value: Money | null,
+  taxable: boolean,
+  terms: BillingTerms,
+): Money | null =>
+  value === null
+    ? null
+    : taxable
+      ? taxOf(value, terms)
+      : money(0, value.currencyCode);
 
 const loadLines = async (
   workspaceId: string,
   documentName: PrintedSalesDocument,
   documentId: string,
+  terms: BillingTerms,
 ): Promise<PrintedLine[]> => {
   const { lines } = SALES_DOCUMENTS[documentName];
   const rows = await db
@@ -78,9 +88,9 @@ const loadLines = async (
       quantity: row.quantity,
       uom: row.uom,
       unitPrice,
-      unitTax: taxOn(unitPrice, taxable),
+      unitTax: taxOn(unitPrice, taxable, terms),
       amount,
-      amountTax: taxOn(amount, taxable),
+      amountTax: taxOn(amount, taxable, terms),
     };
   });
 };
@@ -103,10 +113,11 @@ export const loadSalesPrint = async (
     documentName,
     recordId,
   );
+  const terms = snapshotOf(row as BillingTerms);
   const [[resolved], printedCustomer, lines] = await Promise.all([
     resolveRelations(workspaceId, object, [row]),
     loadBillingParty(workspaceId, String(row.customerId)),
-    loadLines(workspaceId, documentName, recordId),
+    loadLines(workspaceId, documentName, recordId, terms),
   ]);
 
   return { object, row: resolved ?? row, customer: printedCustomer, lines };

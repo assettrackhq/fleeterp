@@ -7,13 +7,19 @@ import type { FieldValue } from '@fleeterp/contracts';
  * A DATE is midnight UTC on its day, so it is formatted in UTC: in any zone
  * west of Greenwich it would otherwise print as the day before.
  */
+// A workspace that has not chosen its locale yet still has to render text:
+// a neutral tag keeps formatting from throwing, and is never stored as the
+// company's own choice.
+const localeOf = (locale: string): string =>
+  locale.trim() === '' ? 'en-US' : locale;
+
 export const formatMoney = (
   value: FieldValue<'CURRENCY'> | null,
   locale: string,
 ): string =>
   value === null
     ? ''
-    : new Intl.NumberFormat(locale, {
+    : new Intl.NumberFormat(localeOf(locale), {
         style: 'currency',
         currency: value.currencyCode,
       }).format(value.amountMicros / 1_000_000);
@@ -30,7 +36,9 @@ const formatInstant = (
 ): string =>
   value === null || value === undefined || value === ''
     ? ''
-    : new Intl.DateTimeFormat(locale, options).format(new Date(value));
+    : new Intl.DateTimeFormat(localeOf(locale), options).format(
+        new Date(value),
+      );
 
 export const formatDay = (value: Instant, locale: string): string =>
   formatInstant(value, locale, {
@@ -52,7 +60,7 @@ export const formatDateTime = (
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone,
+    timeZone: isTimeZone(timeZone) ? timeZone : 'UTC',
   });
 
 /** A MONTH value, `2026-10`, as `Oct 2026`. */

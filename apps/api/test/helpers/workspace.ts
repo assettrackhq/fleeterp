@@ -59,6 +59,19 @@ export const createTestWorkspace = async (): Promise<string> => {
   await seedCatalogue(workspaceId);
   await seedRoles(workspaceId);
   await seedLookups(workspaceId);
+  // Tests that raise documents rely on the PNG legacy terms the old code
+  // hardcoded: kina, en-PG, 10% GST added on top. A workspace without a
+  // profile refuses to raise documents, which a test about that asserts
+  // directly.
+  await db.insert(workspaceProfile).values({
+    workspaceId,
+    currencyCode: 'PGK',
+    locale: 'en-PG',
+    timeZone: 'Pacific/Port_Moresby',
+    taxName: 'GST',
+    taxRateBps: 1000,
+    isTaxInclusive: false,
+  });
 
   return workspaceId;
 };

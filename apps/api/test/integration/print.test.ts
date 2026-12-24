@@ -153,6 +153,8 @@ describe('printed documents', () => {
       bankName: null,
       bankBranch: null,
       bankBsb: null,
+      bankIban: null,
+      bankSwift: null,
       documentTerms: 'A 50% deposit is due on order.',
       quotationValidityDays: 30,
     });

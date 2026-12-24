@@ -14,6 +14,7 @@ import {
   jobDeviceDescription,
   loadJobDevices,
 } from '#/modules/job-form/devices';
+import { loadBillingSnapshot } from './billingSnapshot';
 import { multiply } from './money';
 import { contractRates, levelPrices, lineLevel, priceFor } from './pricing';
 import { type RaisedInvoice, raiseInvoice } from './raiseInvoice';
@@ -164,6 +165,7 @@ export const invoiceJobForm = async (
       installed[0]?.newAssetTypeId ?? fittedAsset?.assetTypeId ?? null;
     const deviceList = installed.map(jobDeviceDescription).join('\n');
     const description = `${service.name} — ${vehicle}`;
+    const terms = await loadBillingSnapshot(tx, workspaceId);
 
     return raiseInvoice(tx, context, {
       invoiceDate: new Date(),
@@ -173,7 +175,8 @@ export const invoiceJobForm = async (
         jobFormId,
         name: task.toUpperCase(),
         description: `${task.toUpperCase()} — ${vehicle} (${form.recordNumber})`,
-        ...totalsOf([{ amount, taxable: service.taxable === true }]),
+        ...terms,
+        ...totalsOf([{ amount, taxable: service.taxable === true }], terms),
       },
       lines: [
         {

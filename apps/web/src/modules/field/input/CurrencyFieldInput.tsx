@@ -1,11 +1,8 @@
 import { Input } from '@/ui/input/input';
+import { useFieldFormat } from '../FieldFormatContext';
 import { useFieldInputKeys } from '../hooks/useFieldInputKeys';
 import type { FieldInputProps } from '../types';
 import { asCurrency } from '../utils/valueGuards';
-
-// PNG kina. Until a workspace currency setting exists this is the only one in
-// use.
-const DEFAULT_CURRENCY_CODE = 'PGK';
 
 export const CurrencyFieldInput = ({
   value,
@@ -15,18 +12,24 @@ export const CurrencyFieldInput = ({
   isReadOnly,
   autoFocus,
 }: FieldInputProps) => {
+  const { currencyCode: workspaceCurrency } = useFieldFormat();
   const money = asCurrency(value);
-  const currencyCode = money?.currencyCode ?? DEFAULT_CURRENCY_CODE;
+  // A stored value keeps the currency it was made with; a new one takes the
+  // workspace's. Empty until the company chooses one, so nothing defaults to
+  // a country.
+  const currencyCode = money?.currencyCode ?? workspaceCurrency;
+  const isMissingCurrency = currencyCode === '';
 
   return (
     <div className="flex items-center gap-2">
       <span className="shrink-0 font-mono text-caption text-muted-foreground">
-        {currencyCode}
+        {currencyCode === '' ? '—' : currencyCode}
       </span>
       <Input
         autoFocus={autoFocus}
         className="text-right tabular-nums"
-        disabled={isReadOnly}
+        disabled={isReadOnly || isMissingCurrency}
+        placeholder={isMissingCurrency ? 'Set company currency' : undefined}
         onBlur={onCommit}
         onChange={(event) => {
           const next = event.target.value;

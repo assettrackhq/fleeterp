@@ -1,5 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { db } from '#/db/client';
+import { workspaceProfile } from '#/db/schema/workspaceProfile';
 import { protectedProcedure } from './base';
 
 /**
@@ -21,18 +24,39 @@ export const sessionRouter = {
         }),
         workspaceId: z.string(),
         permissions: z.array(z.string()),
+        // What the shell formats numbers with: the company's own currency
+        // until a record carries its own snapshot, and its locale.
+        workspace: z.object({
+          currencyCode: z.string(),
+          locale: z.string(),
+        }),
       }),
     )
-    .handler(({ context }) => ({
-      user: {
-        id: context.user.id,
-        name: context.user.name,
-        email: context.user.email,
-        image: context.user.image ?? null,
-        twoFactorEnabled: context.user.twoFactorEnabled,
-        requiresTwoFactor: context.requiresTwoFactor,
-      },
-      workspaceId: context.workspaceId,
-      permissions: [...context.permissions],
-    })),
+    .handler(async ({ context }) => {
+      const [profile] = await db
+        .select({
+          currencyCode: workspaceProfile.currencyCode,
+          locale: workspaceProfile.locale,
+        })
+        .from(workspaceProfile)
+        .where(eq(workspaceProfile.workspaceId, context.workspaceId))
+        .limit(1);
+
+      return {
+        user: {
+          id: context.user.id,
+          name: context.user.name,
+          email: context.user.email,
+          image: context.user.image ?? null,
+          twoFactorEnabled: context.user.twoFactorEnabled,
+          requiresTwoFactor: context.requiresTwoFactor,
+        },
+        workspaceId: context.workspaceId,
+        permissions: [...context.permissions],
+        workspace: {
+          currencyCode: profile?.currencyCode ?? '',
+          locale: profile?.locale ?? '',
+        },
+      };
+    }),
 };

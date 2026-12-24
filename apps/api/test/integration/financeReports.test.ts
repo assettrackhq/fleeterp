@@ -99,6 +99,7 @@ describe('finance reports', () => {
     expect(page.rows).toEqual([
       expect.objectContaining({
         customerName: 'Alpha',
+        currency: 'PGK',
         openInvoices: 3,
         notYetDue: pgk(440),
         days1To30: pgk(440),
@@ -110,12 +111,14 @@ describe('finance reports', () => {
       }),
       expect.objectContaining({
         customerName: 'Bravo',
+        currency: 'PGK',
         openInvoices: 1,
         over90Days: pgk(440),
         totalDue: pgk(440),
       }),
     ]);
     expect(page.fields.map((field) => field.type)).toEqual([
+      'TEXT',
       'TEXT',
       'NUMBER',
       ...Array(6).fill('CURRENCY'),

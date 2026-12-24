@@ -4,7 +4,8 @@ import { getField } from '#/metadata/metadataService';
 import { type Letterhead, loadLetterhead } from '#/modules/print/letterhead';
 import { renderPdf } from '#/modules/print/pdf';
 import type { PrintLayout } from '#/modules/print/printLayout';
-import { asMoney } from '../money';
+import { type BilledRow, snapshotOf } from '../billingSnapshot';
+import { asMoney, taxRatePercent } from '../money';
 import {
   loadSalesPrint,
   type PrintedSalesDocument,
@@ -112,6 +113,7 @@ export const salesPageOf = (
 ): SalesPage => {
   const kind = KINDS[documentName];
   const show = showFor(data, letterhead.profile);
+  const terms = snapshotOf(data.row as BilledRow);
 
   return {
     title: kind.title,
@@ -120,9 +122,15 @@ export const salesPageOf = (
     customer: data.customer,
     heading: kind.heading(show).filter((text) => text !== ''),
     lines: data.lines,
+    taxName: terms.taxName,
+    taxRateBps: terms.taxRateBps,
+    isTaxInclusive: terms.isTaxInclusive,
     totals: [
       { label: 'Subtotal', value: asMoney(data.row.subtotal) },
-      { label: 'VAT (GST 10%)', value: asMoney(data.row.taxTotal) },
+      {
+        label: `${terms.taxName} ${taxRatePercent(terms.taxRateBps)}%`,
+        value: asMoney(data.row.taxTotal),
+      },
       {
         label: kind.totalLabel,
         value: asMoney(data.row.total),

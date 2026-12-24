@@ -55,6 +55,7 @@ export const settleInvoice = async (
       total: invoice.total,
       status: invoice.status,
       postedAt: invoice.postedAt,
+      currencyCode: invoice.currencyCode,
     })
     .from(invoice)
     .where(and(eq(invoice.workspaceId, workspaceId), eq(invoice.id, invoiceId)))
@@ -62,7 +63,7 @@ export const settleInvoice = async (
 
   if (row === undefined || row.postedAt === null) return null;
 
-  const total = asMoney(row.total) ?? money(0);
+  const total = asMoney(row.total) ?? money(0, row.currencyCode);
   const payments = await tx
     .select({ amount: payment.amount, paymentDate: payment.paymentDate })
     .from(payment)

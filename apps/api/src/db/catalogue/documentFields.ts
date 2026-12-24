@@ -71,13 +71,13 @@ export const documentPeriodFields = ({
  * The three money fields every priced document carries.
  *
  * Stamped on write from the lines, never typed: a total that can be edited is
- * the one number in the system allowed to disagree with its own inputs. GST is
- * 10% in Papua New Guinea and a line can be non-taxable, so the tax is stored
- * rather than derived on read.
+ * the one number in the system allowed to disagree with its own inputs. The
+ * company names the tax on its profile and a line can be non-taxable, so the
+ * tax is stored rather than derived on read.
  */
 export const documentTotalFields: SeedField[] = [
   { name: 'subtotal', label: 'Subtotal', type: 'CURRENCY', isReadOnly: true },
-  { name: 'taxTotal', label: 'VAT (GST)', type: 'CURRENCY', isReadOnly: true },
+  { name: 'taxTotal', label: 'Tax', type: 'CURRENCY', isReadOnly: true },
   { name: 'total', label: 'Total amount', type: 'CURRENCY', isReadOnly: true },
 ];
 

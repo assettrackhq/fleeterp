@@ -16,22 +16,17 @@ import { batchEndNumber } from './iccid';
  * The statuses themselves are `isReadOnly` in the catalogue: they move because
  * an action ran, never because a form posted a new value.
  */
-const CURRENCY_DEFAULT = 'PGK';
-
 type Money = { amountMicros: number; currencyCode: string };
 
 const asMoney = (value: unknown): Money | null =>
   typeof value === 'object' &&
   value !== null &&
   'amountMicros' in value &&
-  typeof value.amountMicros === 'number'
-    ? {
-        amountMicros: value.amountMicros,
-        currencyCode:
-          'currencyCode' in value && typeof value.currencyCode === 'string'
-            ? value.currencyCode
-            : CURRENCY_DEFAULT,
-      }
+  typeof value.amountMicros === 'number' &&
+  'currencyCode' in value &&
+  typeof value.currencyCode === 'string' &&
+  value.currencyCode !== ''
+    ? { amountMicros: value.amountMicros, currencyCode: value.currencyCode }
     : null;
 
 const asQuantity = (value: unknown): number | null =>
