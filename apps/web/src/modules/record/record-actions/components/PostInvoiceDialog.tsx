@@ -22,7 +22,7 @@ export const PostInvoiceDialog = ({
   const post = useMutation(
     orpc.sales.postInvoice.mutationOptions({
       onSuccess: (result) => {
-        toast.success(`${result.recordNumber} is posted`);
+        toast.success(`${result.recordNumber} posted`);
         void queryClient.invalidateQueries({ queryKey: orpc.records.key() });
         onOpenChange(false);
       },
