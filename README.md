@@ -143,12 +143,16 @@ The same screens in motion, about twenty seconds: [tour GIF](.github/media/fleet
 - **Job forms** for installations, removals and service visits. Several
   devices can go on one job; completing it installs or removes each device
   and returns it to its last storage location, and a billable job form
-  becomes an invoice in one step.
+  becomes an invoice in one step. A job can be assigned to several
+  technicians, who see only their own work in **My jobs** with the date,
+  customer, address and phone to call, tick the checklist and capture photos
+  from the phone's camera.
 
 **Sales and billing**
 
 - **Sales**: products priced per customer level, quotations, invoices, credit
-  notes and payments.
+  notes and payments. Each workspace sets its own currency, tax name, tax
+  rate and whether prices include tax.
 - **Recurring billing**: contracts set a customer's prices, and subscriptions
   are invoiced by a nightly billing run. Overdue invoices send reminder
   e-mails while the customer's reminder flag is on.
@@ -166,8 +170,9 @@ The same screens in motion, about twenty seconds: [tour GIF](.github/media/fleet
   you can share.
 - **CSV import** with columns mapped by hand, validated before writing, and
   failed rows downloadable for correction.
-- **Dashboard**, per-member notifications, an activity log and attachments on
-  every record, and a command menu on `⌘K`.
+- **Dashboard** with an onboarding checklist that ticks itself off from the
+  workspace's own data, per-member notifications, an activity log and
+  attachments on every record, and a command menu on `⌘K`.
 - **Multi-tenant workspaces** with roles that grant access object by object,
   plus named capabilities. SMTP passwords are encrypted at rest.
 - **Light and dark themes**, and a web client that works on a phone.
