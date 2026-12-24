@@ -57,10 +57,13 @@ export function JobFormAssignmentDialog({
             visible.
           </DialogDescription>
         </DialogHeader>
-        <div aria-busy={members.isPending} className="space-y-1">
+        <div
+          aria-busy={members.isPending}
+          className="divide-y divide-border overflow-hidden rounded-md border border-border"
+        >
           {members.data?.map((member) => (
             <label
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-muted"
+              className="flex min-h-11 cursor-pointer items-center gap-3 px-3 text-body hover:bg-muted"
               htmlFor={`assignee-${member.memberId}`}
               key={member.memberId}
             >
@@ -80,12 +83,12 @@ export function JobFormAssignmentDialog({
             </label>
           ))}
           {members.isPending ? (
-            <p className="p-3 text-sm text-muted-foreground">
+            <p className="p-3 text-label text-muted-foreground">
               Loading members…
             </p>
           ) : null}
           {members.error ? (
-            <p className="p-3 text-sm text-tone-danger" role="alert">
+            <p className="p-3 text-label text-tone-danger" role="alert">
               Members could not be loaded.
             </p>
           ) : null}

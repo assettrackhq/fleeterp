@@ -52,7 +52,6 @@ export const UploadButton = ({
         type="file"
       />
       <Button
-        className="min-h-11"
         disabled={disabled || isUploading}
         onClick={() => inputRef.current?.click()}
         type="button"

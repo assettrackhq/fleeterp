@@ -17,7 +17,7 @@ export const SignatureFieldDisplay = ({ field, value }: FieldDisplayProps) => {
   return (
     <img
       alt={field.label}
-      className="h-8 w-auto max-w-40 object-contain"
+      className="h-8 w-auto max-w-40 rounded-sm border border-border bg-muted object-contain p-1"
       src={fileUrl(file.path)}
     />
   );

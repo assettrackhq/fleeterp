@@ -4,9 +4,21 @@ import { Link } from '@tanstack/react-router';
 import { CalendarDaysIcon, MapPinIcon, PhoneIcon } from 'lucide-react';
 import { orpc } from '@/lib/orpc';
 import { useSession } from '@/modules/permissions/hooks/usePermission';
+import { Skeleton } from '@/ui/data-display/skeleton';
 import { ToneBadge } from '@/ui/data-display/toneBadge';
 import { EmptyState } from '@/ui/feedback/emptyState';
 import { myJobsDateRange } from './myJobsDateRange';
+
+const MyJobsLoading = () => (
+  <div aria-label="Loading jobs" className="space-y-4" role="status">
+    <Skeleton className="h-4 w-24" />
+    <div className="grid gap-3 sm:grid-cols-2">
+      {[0, 1].map((skeleton) => (
+        <Skeleton className="h-56 w-full" key={skeleton} />
+      ))}
+    </div>
+  </div>
+);
 
 export function MyJobsPage() {
   const { workspace } = useSession();
@@ -19,44 +31,41 @@ export function MyJobsPage() {
   );
   return (
     <main
-      className="mx-auto w-full max-w-5xl space-y-5 overflow-x-hidden p-3 pb-8 sm:p-6"
+      className="mx-auto w-full max-w-5xl space-y-4 overflow-x-hidden p-3 pb-8 sm:p-6"
       data-testid="my-jobs-page"
     >
-      <header>
-        <h1 className="text-title font-serif font-semibold tracking-tight">
-          My jobs
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <header className="border-b border-border px-1 py-3">
+        <h1 className="text-title font-semibold tracking-tight">My jobs</h1>
+        <p className="text-body text-muted-foreground">
           Your work for today and the next 90 days.
         </p>
       </header>
-      {isPending ? (
-        <p className="p-4 text-sm text-muted-foreground" role="status">
-          Loading jobs…
-        </p>
-      ) : null}
+      {isPending ? <MyJobsLoading /> : null}
       {error ? (
         <EmptyState
-          title="Jobs could not be loaded"
           description="Check your connection and try again."
+          framed
+          title="Jobs could not be loaded"
         />
       ) : null}
-      <JobGroup
-        title="Today"
-        jobs={data?.items.filter((job) => job.jobDate === today) ?? []}
-      />
-      <JobGroup
-        title="Upcoming"
-        jobs={
-          data?.items.filter(
-            (job) => job.jobDate !== null && job.jobDate !== today,
-          ) ?? []
-        }
-      />
-      <JobGroup
-        title="Unscheduled"
-        jobs={data?.items.filter((job) => job.jobDate === null) ?? []}
-      />
+      {data === undefined ? null : (
+        <>
+          <JobGroup
+            title="Today"
+            jobs={data.items.filter((job) => job.jobDate === today)}
+          />
+          <JobGroup
+            title="Upcoming"
+            jobs={data.items.filter(
+              (job) => job.jobDate !== null && job.jobDate !== today,
+            )}
+          />
+          <JobGroup
+            title="Unscheduled"
+            jobs={data.items.filter((job) => job.jobDate === null)}
+          />
+        </>
+      )}
     </main>
   );
 }
@@ -66,12 +75,14 @@ function JobGroup({ title, jobs }: { title: string; jobs: MyJob[] }) {
     <section aria-labelledby={`my-jobs-${title}`} className="space-y-3">
       <h2
         id={`my-jobs-${title}`}
-        className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
+        className="text-label font-semibold uppercase tracking-wide text-muted-foreground"
       >
         {title}
       </h2>
       {jobs.length === 0 ? (
         <EmptyState
+          className="px-4 py-8"
+          framed
           title={
             title === 'Today'
               ? 'Nothing scheduled today'
@@ -104,7 +115,7 @@ function JobCard({ job }: { job: MyJob }) {
       data-testid="my-job-card"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="flex min-h-11 items-center text-sm text-muted-foreground">
+        <p className="flex min-h-11 items-center text-label text-muted-foreground">
           <CalendarDaysIcon
             aria-hidden="true"
             className="mr-2 inline size-5 shrink-0"
@@ -113,20 +124,20 @@ function JobCard({ job }: { job: MyJob }) {
         </p>
         <ToneBadge tone={job.statusTone}>{job.statusLabel}</ToneBadge>
       </div>
-      <h3 className="min-w-0 text-lg font-semibold">
+      <h3 className="min-w-0 text-section font-semibold">
         <Link
-          className="inline-flex min-h-11 items-center break-words focus-visible:outline-2 focus-visible:outline-primary"
+          className="inline-flex min-h-11 items-center break-words rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
           params={{ objectSlug: 'job-forms', recordId: job.id }}
           to="/$objectSlug/$recordId"
         >
           {job.recordNumber} · {job.vehicle || 'Vehicle to be assigned'}
         </Link>
       </h3>
-      <p className="mt-1 text-sm">
+      <p className="mt-1 text-body">
         {[job.task, job.makeModel].filter(Boolean).join(' · ') ||
           'Service visit'}
       </p>
-      <div className="mt-3 space-y-2 border-t border-border pt-3 text-sm">
+      <div className="mt-3 space-y-2 border-t border-border pt-3 text-body">
         <p className="font-semibold">
           {job.customer || 'Customer to be assigned'}
         </p>
@@ -153,12 +164,12 @@ function JobCard({ job }: { job: MyJob }) {
             </span>
           </a>
         ) : (
-          <p className="text-muted-foreground">
+          <p className="flex min-h-row flex-wrap items-center text-muted-foreground">
             {job.contactName || 'No contact listed'}
           </p>
         )}
         {job.legacyTechnician ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             Legacy technician: {job.legacyTechnician}
           </p>
         ) : null}

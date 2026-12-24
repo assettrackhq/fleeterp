@@ -37,14 +37,14 @@ export const JsonChecklistInput = ({
   if (!shouldUseChecklist || steps.length === 0) return null;
   return (
     <fieldset
-      className="space-y-1 min-w-0"
+      className="min-w-0 space-y-1"
       onKeyDown={(event) => {
         if (event.key === 'Escape') onCancel();
       }}
     >
       {steps.map(([key, checked], index) => (
         <label
-          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-left text-base sm:text-sm hover:bg-muted"
+          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-3 text-left text-body hover:bg-muted"
           htmlFor={`${idPrefix}-${key}`}
           key={key}
         >

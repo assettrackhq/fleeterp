@@ -36,7 +36,7 @@ export const RecordDetailField = ({
         <dt className="text-caption font-medium text-muted-foreground">
           {field.label}
         </dt>
-        <dd className="min-h-8 text-body">
+        <dd className="min-h-control text-body">
           <Input
             autoFocus={false}
             field={field}
