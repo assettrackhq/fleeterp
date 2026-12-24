@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SELECT_OPTION_TONES } from '../metadata/objectMetadata';
+import { onboardingSchema } from './onboarding';
 
 /**
  * The dashboard is one read: a screen that opens with eight spinners is a
@@ -27,6 +28,9 @@ export const objectBreakdownSchema = z.object({
 });
 
 export const dashboardSchema = z.object({
+  // Every member can read these setup-completion booleans, including when
+  // they cannot edit the company settings that complete the steps.
+  onboarding: onboardingSchema,
   breakdowns: z.array(objectBreakdownSchema),
   // Installations per calendar month, oldest first, as `YYYY-MM`. Months with
   // no work are present and zero: a gap in a trend has to look like a gap.

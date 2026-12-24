@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { client } from '@/lib/orpc';
 import { formatDate } from '@/modules/field/utils/format';
+import { PostInvoiceDialog } from './components/PostInvoiceDialog';
 import type { ObjectAction } from './objectActions';
 
 const isOpenInvoice = (record: RecordRow): boolean =>
@@ -46,11 +47,7 @@ export const SALES_ACTIONS: Record<string, ObjectAction[]> = {
       icon: StampIcon,
       permission: 'sales.post',
       isAvailable: isOpenInvoice,
-      run: async (recordId) => {
-        const result = await client.sales.postInvoice({ invoiceId: recordId });
-
-        return `${result.recordNumber} posted`;
-      },
+      Dialog: PostInvoiceDialog,
     },
     {
       key: 'pay',

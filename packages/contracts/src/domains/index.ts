@@ -3,6 +3,7 @@ export * from './export';
 export * from './import';
 export * from './members';
 export * from './notification';
+export * from './onboarding';
 export * from './paymentReminder';
 export * from './permissions';
 export * from './print';

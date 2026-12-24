@@ -9,6 +9,7 @@ import { getField, getObject } from '#/metadata/metadataService';
 import { getTable } from '#/metadata/objectRegistry';
 import { getColumn, scopeConditions } from '#/metadata/objectTable';
 import { recentActivity } from './activityFeed';
+import { getOnboarding } from './onboardingService';
 
 /**
  * The four questions an operations morning starts with: who are we working
@@ -140,18 +141,23 @@ export const getDashboard = async (
   workspaceId: string,
   canRead: (objectName: string) => boolean,
 ): Promise<Dashboard> => {
-  const [breakdowns, installs, customers, activity] = await Promise.all([
-    Promise.all(
-      BREAKDOWN_OBJECTS.filter(canRead).map((objectName) =>
-        breakdownFor(workspaceId, objectName),
+  const [onboarding, breakdowns, installs, customers, activity] =
+    await Promise.all([
+      getOnboarding(workspaceId),
+      Promise.all(
+        BREAKDOWN_OBJECTS.filter(canRead).map((objectName) =>
+          breakdownFor(workspaceId, objectName),
+        ),
       ),
-    ),
-    canRead('assets') ? installsByMonth(workspaceId) : [],
-    canRead('assets') && canRead('customers') ? topCustomers(workspaceId) : [],
-    recentActivity(workspaceId, canRead),
-  ]);
+      canRead('assets') ? installsByMonth(workspaceId) : [],
+      canRead('assets') && canRead('customers')
+        ? topCustomers(workspaceId)
+        : [],
+      recentActivity(workspaceId, canRead),
+    ]);
 
   return {
+    onboarding,
     breakdowns,
     installsByMonth: installs,
     topCustomers: customers,

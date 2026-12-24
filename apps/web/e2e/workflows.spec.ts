@@ -58,6 +58,10 @@ test('completes a job, posts its invoice and records payment', async ({
     .first()
     .locator('..');
   await page.getByRole('button', { name: 'Post invoice' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Post invoice' })
+    .click();
   await expect(page.getByText(`${invoiceNumber} posted`)).toBeVisible();
   await expect(invoiceStatus).toContainText('Posted');
 
