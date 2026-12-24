@@ -134,14 +134,16 @@ The same screens in motion, about twenty seconds: [tour GIF](.github/media/fleet
 **Operations**
 
 - **Customers** with divisions and contacts, and the full history of each.
-- **Assets**: every installed device, the vehicle it is in, the SIM card and
-  the tracker's IMEI, and its status (Active, Nonactive, Idle, Damage, Lost,
-  Disposed).
+- **Assets**: every device and where it physically is, in stock at a storage
+  location or installed in a vehicle, with its model, IMEI, SIM card, purchase
+  date and warranty end date, and its status (In stock, Installed, Under
+  repair, Lost, Disposed).
 - **SIM cards**, with activation, deactivation and receive registers, so you
   know which cards are in stock, which are in a device and which are paying.
 - **Job forms** for installations, removals and service visits. Several
-  devices can go on one job, completing it updates the asset it was for, and a
-  billable job form becomes an invoice in one step.
+  devices can go on one job; completing it installs or removes each device
+  and returns it to its last storage location, and a billable job form
+  becomes an invoice in one step.
 
 **Sales and billing**
 
@@ -153,9 +155,9 @@ The same screens in motion, about twenty seconds: [tour GIF](.github/media/fleet
 - **PDF documents** for quotations, invoices, credit notes and job forms,
   printed on your company letterhead with your logo and e-mailed to the
   customer through your own SMTP account.
-- **Reports**: SIM cards on assets, asset audit (standard and detail),
-  receivables aging, overdue invoices and sales by month. Each is gated by a
-  permission and exports to Excel or CSV.
+- **Reports**: SIM cards on assets, device stock by model and location, asset
+  audit (standard and detail), receivables aging, overdue invoices and sales
+  by month. Each is gated by a permission and exports to Excel or CSV.
 
 **Platform**
 
