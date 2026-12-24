@@ -124,7 +124,7 @@ function JobCard({ job }: { job: MyJob }) {
         </p>
         <ToneBadge tone={job.statusTone}>{job.statusLabel}</ToneBadge>
       </div>
-      <h3 className="min-w-0 text-section font-semibold">
+      <h3 className="min-w-0 text-field font-semibold">
         <Link
           className="inline-flex min-h-11 items-center break-words rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
           params={{ objectSlug: 'job-forms', recordId: job.id }}
