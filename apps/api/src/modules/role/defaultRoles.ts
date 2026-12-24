@@ -185,14 +185,7 @@ export const DEFAULT_ROLES: DefaultRole[] = [
     permissions: ['jobForm.complete', 'jobForm.changeStatus', 'jobForm.myJobs'],
     recordActions: [],
     objects: {
-      ...grant(
-        READ,
-        ...CUSTOMERS,
-        'assets',
-        ...ASSET_LOOKUPS,
-        'task-types',
-        'sim-cards',
-      ),
+      ...grant(READ, ...CUSTOMERS, 'assets', ...ASSET_LOOKUPS, 'task-types'),
       ...grant(EDIT, 'job-forms', 'job-form-devices'),
     },
   },

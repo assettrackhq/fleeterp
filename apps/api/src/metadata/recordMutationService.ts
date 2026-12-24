@@ -7,6 +7,7 @@ import { ORPCError } from '@orpc/server';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { db } from '#/db/client';
+import { authorizeFileReferences } from '#/modules/attachment/authorizeFileReferences';
 import { preserveAssignmentIds } from '#/modules/job-form/assignmentProtection';
 import { recordActivityIn } from './activityService';
 import { getObject } from './metadataService';
@@ -34,6 +35,7 @@ export const create = async (
   const object = await getObject(workspaceId, input.objectName);
   const table = getTable(object.tableName);
   const values = parseValues(object, input.values);
+  await authorizeFileReferences(context, object, values);
   if (input.objectName === 'job-forms' && 'details' in values) {
     values.details = preserveAssignmentIds(undefined, values.details);
   }
@@ -146,10 +148,15 @@ export const update = async (
       workspaceId,
       input.recordId,
     );
+    await authorizeFileReferences(context, object, values, current);
 
     const rules = getRecordRules(object.namePlural);
     if (input.objectName === 'job-forms' && 'details' in values) {
-      values.details = preserveAssignmentIds(current.details, values.details);
+      values.details = preserveAssignmentIds(
+        current.details,
+        values.details,
+        context,
+      );
     }
     if (
       input.objectName === 'job-forms' &&

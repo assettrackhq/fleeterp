@@ -72,6 +72,9 @@ export const jobFormDeviceRules: RecordRules = {
     return {};
   },
   beforeUpdate: async ({ tx, current, values, context }) => {
+    if (values.jobFormId !== undefined) {
+      await requireOpenParent(tx, context.workspaceId, current);
+    }
     const device = { ...current, ...values };
     validateDevice(device);
     await requireOpenParent(tx, context.workspaceId, device);

@@ -225,6 +225,7 @@ describe('technician assignments', () => {
       mimeType: 'image/png',
       sizeBytes: 1,
       storageKey: `test/${id}`,
+      uploadedBy: dispatcher.userId,
     });
     await update(dispatcher, {
       objectName: 'job-forms',
@@ -293,6 +294,7 @@ describe('technician assignments', () => {
         mimeType: 'image/png',
         sizeBytes: 1,
         storageKey: `test/${signatureId}`,
+        uploadedBy: technicianUserId,
       },
       {
         id: photoId,
@@ -301,6 +303,7 @@ describe('technician assignments', () => {
         mimeType: 'image/jpeg',
         sizeBytes: 1,
         storageKey: `test/${photoId}`,
+        uploadedBy: technicianUserId,
       },
     ]);
     const photo = {
@@ -332,5 +335,16 @@ describe('technician assignments', () => {
       recordId: assignedId,
       values: { clientSignature: null, photos: [] },
     });
+    await db
+      .update(attachment)
+      .set({ uploadedBy: dispatcher.userId })
+      .where(eq(attachment.id, photoId));
+    await expect(
+      update(technician, {
+        objectName: 'job-forms',
+        recordId: assignedId,
+        values: { photos: [photo] },
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });

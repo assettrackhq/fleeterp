@@ -6,8 +6,9 @@ import { seedCatalogue } from '#/db/seedCatalogue';
 import { seedRoles } from './seedRoles';
 
 /**
- * Additively ship new default-role capabilities before the API or its worker
- * starts. Custom restrictions remain untouched, and no seed data is reset.
+ * Additive catalogue changes ship on every deployment. Default-role changes
+ * are one-time migrations instead: seeding an edited role must never undo an
+ * administrator's later permission changes. Customised records are not reset.
  */
 export const upgradeWorkspaceDefaults = async (): Promise<void> => {
   const workspaces = await db

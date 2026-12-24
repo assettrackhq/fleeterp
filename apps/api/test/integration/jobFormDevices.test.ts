@@ -317,7 +317,8 @@ describe('job form devices', () => {
   it('cannot change a device once its job form is completed', async () => {
     const formId = await formIdForNewInstallation();
     const form = await getById(workspaceId, 'job-forms', formId);
-    await create(context, {
+    const anotherFormId = await formIdForNewInstallation();
+    const device = await create(context, {
       objectName: 'job-form-devices',
       values: {
         jobFormId: formId,
@@ -330,6 +331,13 @@ describe('job form devices', () => {
       recordId: String(form.id),
       values: { status: 'completed' },
     });
+    await expect(
+      update(context, {
+        objectName: 'job-form-devices',
+        recordId: String(device.id),
+        values: { jobFormId: anotherFormId },
+      }),
+    ).rejects.toThrow(/completed job form/);
     await expect(
       create(context, {
         objectName: 'job-form-devices',
