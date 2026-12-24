@@ -362,7 +362,7 @@ describe('printed documents', () => {
       (
         await makeAsset(context, {
           assetNameId,
-          status: 'idle',
+          status: 'in_stock',
           serialNumber: 'MULTI-PRINT-1',
           imei: '123456789012345',
         })
@@ -372,7 +372,7 @@ describe('printed documents', () => {
       (
         await makeAsset(context, {
           assetNameId,
-          status: 'idle',
+          status: 'in_stock',
           serialNumber: 'MULTI-PRINT-2',
           imei: '543210987654321',
         })

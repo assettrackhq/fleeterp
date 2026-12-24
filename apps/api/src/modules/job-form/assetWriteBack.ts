@@ -38,10 +38,12 @@ export const assetNeeded = (action: string): 'new' | 'old' | 'any' | 'none' => {
   return 'none';
 };
 
-// On this customer's vehicle, working.
+// A completed visit installs the device, taking it out of its storage bin.
 const fitted = (form: CompletedForm, device?: CompletedDevice): AnyRow => ({
-  status: 'active',
+  status: 'installed',
   customerId: form.customerId,
+  customerDivisionId: null,
+  assetLocationId: null,
   vehicleRefName: form.vehicleNo,
   installedAt: form.doneAt,
   ...(device === undefined
@@ -54,9 +56,12 @@ const fitted = (form: CompletedForm, device?: CompletedDevice): AnyRow => ({
       }),
 });
 
-// Off the vehicle and out of service; still the customer's device.
+// The work order has no destination picker. Retain the device's last known
+// depot, but make it explicit stock that can be reassigned in the record form.
 const removed = (device?: CompletedDevice): AnyRow => ({
-  status: 'nonactive',
+  status: 'in_stock',
+  customerId: null,
+  customerDivisionId: null,
   vehicleRefName: null,
   ...(device === undefined ? {} : { vehiclePosition: null }),
 });

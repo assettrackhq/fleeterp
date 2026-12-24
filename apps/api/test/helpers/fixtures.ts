@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 
 import { db } from '#/db/client';
-import { assetType, priceLevel } from '#/db/schema/masterData';
+import { assetLocation, assetType, priceLevel } from '#/db/schema/masterData';
 import { taskType } from '#/db/schema/taskType';
 import { create } from '#/metadata/recordMutationService';
 import type { WriteContext } from '#/metadata/recordRules';
@@ -11,7 +11,11 @@ type AnyRow = Record<string, unknown>;
 /** A row `seedLookups` wrote for the workspace, by the name it gave it. */
 export const lookupId = async (
   workspaceId: string,
-  table: typeof priceLevel | typeof assetType | typeof taskType,
+  table:
+    | typeof priceLevel
+    | typeof assetType
+    | typeof assetLocation
+    | typeof taskType,
   name: string,
 ): Promise<string> => {
   const [row] = await db
@@ -71,7 +75,19 @@ export const makeAsset = async (
         assetType,
         'Standard Tracker',
       ),
-      status: 'active',
+      status: 'installed',
+      ...(values.status === 'in_stock'
+        ? {
+            customerId: undefined,
+            customerDivisionId: undefined,
+            vehicleRefName: undefined,
+            assetLocationId: await lookupId(
+              context.workspaceId,
+              assetLocation,
+              'Unassigned stock',
+            ),
+          }
+        : {}),
       ...values,
     },
   });

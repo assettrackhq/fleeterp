@@ -71,6 +71,22 @@ describe('filters', () => {
     await setInstalledAt(String(first.id), '2026-01-10T06:00:00.000Z');
     await setInstalledAt(String(second.id), '2026-03-15T23:30:00.000Z');
     await setInstalledAt(String(third.id), '2026-06-01T00:10:00.000Z');
+    await db
+      .update(asset)
+      .set({ warrantyEndDate: new Date() })
+      .where(eq(asset.id, String(first.id)));
+    await db
+      .update(asset)
+      .set({
+        warrantyEndDate: new Date(Date.now() + 30 * 86_400_000),
+      })
+      .where(eq(asset.id, String(second.id)));
+    await db
+      .update(asset)
+      .set({
+        warrantyEndDate: new Date(Date.now() + 91 * 86_400_000),
+      })
+      .where(eq(asset.id, String(third.id)));
   });
 
   afterAll(async () => {
@@ -158,6 +174,35 @@ describe('filters', () => {
         },
       ]),
     ).rejects.toThrow(/two bounds/i);
+  });
+
+  it('filters warranties ending today through 90 days from now', async () => {
+    const page = await listAssets([
+      {
+        id: 'warranty-ending-soon',
+        fieldName: 'warrantyEndDate',
+        operator: 'inNextDays',
+        value: 90,
+      },
+    ]);
+
+    expect(page.records.map((row) => row.vehicleRefName).sort()).toEqual([
+      'BAA 001',
+      'BAA 002',
+    ]);
+  });
+
+  it('rejects a negative relative date window', async () => {
+    await expect(
+      listAssets([
+        {
+          id: 'invalid-warranty-window',
+          fieldName: 'warrantyEndDate',
+          operator: 'inNextDays',
+          value: -1,
+        },
+      ]),
+    ).rejects.toThrow(/non-negative whole number/);
   });
 
   it('searches only the fields marked searchable', async () => {

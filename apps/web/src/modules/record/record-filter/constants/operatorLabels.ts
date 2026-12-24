@@ -13,6 +13,7 @@ export const OPERATOR_LABEL: Record<FilterOperator, string> = {
   lt: '<',
   lte: '≤',
   between: 'between',
+  inNextDays: 'in next',
   isEmpty: 'is empty',
   isNotEmpty: 'is not empty',
   isAnyOf: 'is any of',

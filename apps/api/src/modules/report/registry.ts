@@ -4,6 +4,7 @@ import { ORPCError } from '@orpc/server';
 import { toWireValue } from '#/metadata/wireRow';
 import { SALES_REPORTS } from '#/modules/sales/reports/salesReports';
 import { assetAuditDetailReport, assetAuditStandardReport } from './assetAudit';
+import { deviceStockReport } from './deviceStock';
 import { type ReportColumn, resolveColumns } from './reportColumns';
 import { simCardOnAssetReport } from './simCardOnAsset';
 
@@ -45,6 +46,7 @@ export type ReportDefinition = {
 const REPORTS: ReadonlyMap<string, ReportDefinition> = new Map(
   [
     simCardOnAssetReport,
+    deviceStockReport,
     assetAuditStandardReport,
     assetAuditDetailReport,
     ...SALES_REPORTS,

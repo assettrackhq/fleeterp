@@ -40,7 +40,7 @@ describe('dashboard', () => {
         assetNameId: String(assetName.id),
         customerId: bigCustomerId,
         vehicleRefName: `Fleet ${String(index)}`,
-        status: index === 2 ? 'disposed' : 'active',
+        status: index === 2 ? 'disposed' : 'installed',
         installedAt: `${thisMonth}-05`,
       });
     }
@@ -75,9 +75,9 @@ describe('dashboard', () => {
     const { breakdowns } = await getDashboard(workspaceId, everything);
     const assets = breakdowns.find((entry) => entry.objectName === 'assets');
 
-    expect(assets?.statuses.find((row) => row.value === 'active')).toEqual({
-      value: 'active',
-      label: 'Active',
+    expect(assets?.statuses.find((row) => row.value === 'installed')).toEqual({
+      value: 'installed',
+      label: 'Installed',
       tone: 'active',
       count: 3,
     });

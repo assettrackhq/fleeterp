@@ -43,8 +43,8 @@ describe('completing a job form', () => {
       (
         await makeAsset(context, {
           assetNameId,
-          customerId,
-          status: 'idle',
+          customerId: values.status === 'installed' ? customerId : null,
+          status: 'in_stock',
           ...values,
         })
       ).id,
@@ -77,7 +77,7 @@ describe('completing a job form', () => {
 
   it('fits the new asset to the vehicle and takes the one it replaces off', async () => {
     const oldAssetId = await newAsset({
-      status: 'active',
+      status: 'installed',
       vehicleRefName: 'PNG 4455',
     });
     const newAssetId = await newAsset();
@@ -88,7 +88,7 @@ describe('completing a job form', () => {
     });
 
     expect(await assetRow(newAssetId)).toMatchObject({
-      status: 'active',
+      status: 'installed',
       vehicleRefName: 'PNG 4455',
       customerId: { id: customerId },
     });
@@ -96,7 +96,7 @@ describe('completing a job form', () => {
     const removed = await assetRow(oldAssetId);
 
     expect(removed).toMatchObject({
-      status: 'nonactive',
+      status: 'in_stock',
       vehicleRefName: null,
     });
     // Off its vehicle the asset has no name, and the form still says which
@@ -118,12 +118,15 @@ describe('completing a job form', () => {
   });
 
   it('stamps a service and changes nothing else', async () => {
-    const assetId = await newAsset({ status: 'active', vehicleRefName: 'X1' });
+    const assetId = await newAsset({
+      status: 'installed',
+      vehicleRefName: 'X1',
+    });
 
     await complete('Service Check', { oldAssetId: assetId });
 
     expect(await assetRow(assetId)).toMatchObject({
-      status: 'active',
+      status: 'installed',
       vehicleRefName: 'X1',
     });
     expect((await assetRow(assetId)).lastServiceAt).not.toBeNull();
@@ -175,7 +178,7 @@ describe('completing a job form', () => {
     const form = await makeJobForm(context, {
       customerId,
       taskTypeId: await task('Service Check'),
-      oldAssetId: await newAsset({ status: 'active' }),
+      oldAssetId: await newAsset({ status: 'installed' }),
     });
     const recordId = String(form.id);
 
@@ -225,7 +228,7 @@ describe('completing a job form', () => {
       values: { billedAsProductId: service.id },
     });
 
-    const assetId = await newAsset({ status: 'active' });
+    const assetId = await newAsset({ status: 'installed' });
     const formId = await complete('Service Check', { oldAssetId: assetId });
     const attempts = await Promise.allSettled([
       invoiceJobForm(context, formId),
@@ -268,7 +271,7 @@ describe('completing a job form', () => {
 
   it('invoices a legacy form without device rows', async () => {
     const formId = await complete('Service Check', {
-      oldAssetId: await newAsset({ status: 'active' }),
+      oldAssetId: await newAsset({ status: 'installed' }),
     });
     const result = await invoiceJobForm(context, formId);
     const raised = await getById(workspaceId, 'invoices', result.invoiceId);

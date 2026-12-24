@@ -94,7 +94,7 @@ describe('notifications', () => {
     const asset = await makeAsset(context, {
       customerId,
       assetNameId: String((await makeAssetName(context)).id),
-      status: 'active',
+      status: 'installed',
     });
     const form = await makeJobForm(context, {
       customerId,

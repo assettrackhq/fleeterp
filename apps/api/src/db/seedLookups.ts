@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 import { db } from '#/db/client';
-import { assetType, priceLevel } from '#/db/schema/masterData';
+import { assetLocation, assetType, priceLevel } from '#/db/schema/masterData';
 import { type TASK_TYPE_ASSET_ACTIONS, taskType } from '#/db/schema/taskType';
 import { pad } from './seedHelpers';
 
@@ -109,6 +109,16 @@ const isEmpty = async (
  * keeps exactly the ones it has, renamed or not.
  */
 export const seedLookups = async (workspaceId: string): Promise<void> => {
+  // A removed device with no former depot has an explicit reassignment queue.
+  await db
+    .insert(assetLocation)
+    .values({
+      workspaceId,
+      name: 'Unassigned stock',
+      recordNumber: 'TP-AL00000',
+    })
+    .onConflictDoNothing();
+
   if (await isEmpty(priceLevel, workspaceId)) {
     await db.insert(priceLevel).values(
       numbered(

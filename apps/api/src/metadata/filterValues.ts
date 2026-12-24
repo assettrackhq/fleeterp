@@ -61,6 +61,19 @@ const asNumber = (value: unknown): number => {
 
 const END_OF_DAY = 86_399_999;
 
+/** A relative date filter is a whole-day window, not a timestamp offset. */
+export const asDayCount = (value: unknown): number => {
+  const count = asNumber(value);
+
+  if (!Number.isInteger(count) || count < 0) {
+    throw new ORPCError('BAD_REQUEST', {
+      message: 'Expected a non-negative whole number of days',
+    });
+  }
+
+  return count;
+};
+
 /**
  * The value a comparison is made against, in the type the column actually
  * holds.
