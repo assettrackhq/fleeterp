@@ -107,7 +107,7 @@ describe('attachments', () => {
   };
 
   const uploadContractAttachment = async () => {
-    const context = writeContextFor(workspaceId);
+    const context = { ...writeContextFor(workspaceId), userId };
     const customer = await makeCustomer(context);
     const value = await upload('contract.txt', Buffer.from('contract file'));
     await makeContract(context, {

@@ -121,7 +121,7 @@ describe('technician assignments', () => {
         })
       ).id,
     );
-    _unassignedId = String((await makeJobForm(dispatcher)).id);
+    const _unassignedId = String((await makeJobForm(dispatcher)).id);
     await makeJobForm(dispatcher, {
       customerId,
       jobDate: today,
@@ -241,6 +241,7 @@ describe('technician assignments', () => {
     for (const forbidden of [
       'jobForm.assign',
       'jobForm.readAll',
+      'sim-cards:read',
       'sales.convert',
       'sales.post',
       'invoices:read',
@@ -250,7 +251,7 @@ describe('technician assignments', () => {
       expect(granted.has(forbidden)).toBe(false);
   });
 
-  it('adds new capabilities to an existing custom technician role', async () => {
+  it('preserves custom permissions when seeding existing roles', async () => {
     await db
       .update(role)
       .set({ permissions: ['jobForm.print'] })
@@ -264,14 +265,14 @@ describe('technician assignments', () => {
       .where(
         and(eq(role.workspaceId, workspaceId), eq(role.key, 'technician')),
       );
-    expect(saved?.permissions).toEqual(
-      expect.arrayContaining([
-        'jobForm.print',
-        'jobForm.myJobs',
-        'jobForm.changeStatus',
-        'jobForm.complete',
-      ]),
-    );
-    expect(saved?.permissions).not.toContain('jobForm.assign');
+    expect(saved?.permissions).toEqual(['jobForm.print']);
+    await seedRoles(workspaceId);
+    const [unchanged] = await db
+      .select({ permissions: role.permissions })
+      .from(role)
+      .where(
+        and(eq(role.workspaceId, workspaceId), eq(role.key, 'technician')),
+      );
+    expect(unchanged?.permissions).toEqual(['jobForm.print']);
   });
 });

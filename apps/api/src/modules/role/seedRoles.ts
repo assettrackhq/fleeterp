@@ -6,9 +6,9 @@ import { role, roleObjectPermission } from '#/db/schema/role';
 import { DEFAULT_ROLES } from './defaultRoles';
 
 /**
- * Creates any missing default roles and adds newly shipped capabilities by
- * union. A re-run never removes a capability or changes object overrides, so
- * old workspaces gain new work without losing an administrator's restrictions.
+ * Writes the default roles a workspace lacks, by key. A role that already
+ * exists is left exactly as the workspace edited it — re-running the seed must
+ * not undo an administrator's changes.
  *
  * Runs after the catalogue: an object override names an object, and a name
  * that is not in the catalogue is a typo in `DEFAULT_ROLES`, so it throws.
@@ -25,31 +25,17 @@ export const seedRoles = async (workspaceId: string): Promise<void> => {
     );
   const objectIds = new Map(objects.map((object) => [object.name, object.id]));
 
-  const existing = new Map(
+  const existing = new Set(
     (
       await db
-        .select({ key: role.key, permissions: role.permissions })
+        .select({ key: role.key })
         .from(role)
         .where(and(eq(role.workspaceId, workspaceId), isNull(role.deletedAt)))
-    ).map((row) => [row.key, row.permissions]),
+    ).map((row) => row.key),
   );
 
   for (const seedRole of DEFAULT_ROLES) {
-    const existingPermissions = existing.get(seedRole.key);
-    if (existingPermissions !== undefined) {
-      const permissions = [
-        ...new Set([...existingPermissions, ...seedRole.permissions]),
-      ];
-      if (permissions.length !== existingPermissions.length) {
-        await db
-          .update(role)
-          .set({ permissions })
-          .where(
-            and(eq(role.workspaceId, workspaceId), eq(role.key, seedRole.key)),
-          );
-      }
-      continue;
-    }
+    if (existing.has(seedRole.key)) continue;
 
     await db.transaction(async (tx) => {
       const [created] = await tx
