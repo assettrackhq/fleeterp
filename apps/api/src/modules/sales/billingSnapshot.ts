@@ -78,14 +78,9 @@ export const loadBillingSnapshot = async (
     .where(eq(workspaceProfile.workspaceId, workspaceId))
     .limit(1);
 
-  if (
-    row === undefined ||
-    row.currencyCode.trim() === '' ||
-    row.taxName.trim() === ''
-  ) {
+  if (row === undefined || !isBillingConfigured(row)) {
     throw new ORPCError('PRECONDITION_FAILED', {
-      message:
-        'Choose the company currency and tax rate under Settings → Company profile before raising documents.',
+      message: BILLING_NOT_CONFIGURED_MESSAGE,
     });
   }
 

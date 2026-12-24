@@ -214,7 +214,7 @@ describe('invoice payment reminders', () => {
     expect((job?.[1] as MailJob | undefined)?.body).toContain(
       'Hansen Logistics',
     );
-    expect((job?.[1] as MailJob | undefined)?.body).toContain('14 Jun 2026');
+    expect((job?.[1] as MailJob | undefined)?.body).toContain('Jun 14, 2026');
     expect((job?.[1] as MailJob | undefined)?.body).toContain('$1,375.00');
     expect(add).toHaveBeenCalledTimes(2);
 

@@ -38,6 +38,8 @@ type Parent = {
   id: string;
   status: string;
   customerId: string;
+  /** What the document is billed in; a contract orders nothing, so it is null. */
+  currencyCode: string | null;
 };
 
 const loadParent = async (
@@ -45,13 +47,14 @@ const loadParent = async (
   workspaceId: string,
   documentId: string,
 ): Promise<Parent> => {
-  const { table } = SALES_DOCUMENTS[documentName];
+  const { table, hasTotals } = SALES_DOCUMENTS[documentName];
 
   const [row] = await db
     .select({
       id: table.id,
       status: table.status,
       customerId: table.customerId,
+      ...(hasTotals ? { currencyCode: table.currencyCode } : {}),
     })
     .from(table)
     .where(and(eq(table.workspaceId, workspaceId), eq(table.id, documentId)))
@@ -64,7 +67,34 @@ const loadParent = async (
     });
   }
 
-  return row;
+  return {
+    ...row,
+    currencyCode: hasTotals ? (row.currencyCode ?? null) : null,
+  };
+};
+
+/**
+ * A document carries one currency: its lines cannot mix kina and euros, and
+ * no exchange rate has been agreed anywhere to convert between them. A product
+ * or contract priced in another currency is refused rather than silently
+ * relabelled as the document's.
+ */
+const requireDocumentCurrency = (
+  parent: Parent,
+  unitPrice: Money | null,
+): void => {
+  if (
+    parent.currencyCode === null ||
+    unitPrice === null ||
+    unitPrice.currencyCode === parent.currencyCode
+  ) {
+    return;
+  }
+
+  throw new ORPCError('BAD_REQUEST', {
+    message: `This document is in ${parent.currencyCode}; this line is priced in ${unitPrice.currencyCode}. Use a price in ${parent.currencyCode}.`,
+    data: { field: 'unitPrice' },
+  });
 };
 
 /**
@@ -120,6 +150,8 @@ const priceLine = async (
       data: { field: 'unitPrice' },
     });
   }
+
+  requireDocumentCurrency(parent, unitPrice);
 
   return {
     priceLevelId,
@@ -190,6 +222,8 @@ export const documentLineRules = (
 
     const unitPrice = asMoney(values.unitPrice ?? current.unitPrice);
     const quantity = values.quantity ?? current.quantity;
+
+    requireDocumentCurrency(parent, unitPrice);
 
     return amountOf(documentName, unitPrice, quantity);
   },

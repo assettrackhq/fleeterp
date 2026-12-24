@@ -120,6 +120,7 @@ const WORDS: [from: string, to: string][] = [
 // Prices written into names ("MONTHLY K72") are in kina, K for short.
 const PATTERNS: [pattern: string, replacement: string][] = [
   ['\\mGST\\M', 'Tax'],
+  ['\\mPGK\\M', 'USD'],
   ['\\mK(\\d)', '$\\1'],
   ['^675(7\\d{7})$', '485\\1'],
   ['^675\\d(\\d{7})$', '4822\\1'],
@@ -216,9 +217,11 @@ export const rebrand = async (database: PGlite): Promise<void> => {
        website = $1, contact_no = '+48 22 100 00 00',
        gst_no = 'PL5250000000', cs_email = $2,
        bank_account_name = $3, bank_name = 'Demo Bank Polska',
-       bank_branch = 'Warsaw', bank_bsb = null,
+       bank_branch = 'Warsaw', bank_bsb = null, bank_iban = null,
+       bank_swift = null,
        bank_account_number = 'PL00 1000 0000 0000 0000 0000 0000',
-       currency_code = 'USD', time_zone = 'Europe/Warsaw',
+       currency_code = 'USD', locale = 'en-US', time_zone = 'Europe/Warsaw',
+       tax_name = 'Tax', tax_rate_bps = 1000, is_tax_inclusive = false,
        document_terms = $4`,
     [
       'harbourtelematics.example',
@@ -228,7 +231,7 @@ export const rebrand = async (database: PGlite): Promise<void> => {
         'Installation outside Warsaw is charged for travel and accommodation.',
         'A 50% deposit is due before hardware is ordered or installed.',
         'Hardware carries a 12-month warranty from the date of installation.',
-        'Prices are in US dollars and include tax at 10%.',
+        'Prices are in US dollars and exclude tax at 10%.',
       ].join('\n'),
     ],
   );

@@ -1,5 +1,5 @@
 {
-  "id": "1f3da99b-f962-4a21-97f2-cccf4fb64599",
+  "id": "80faf167-e536-4b97-b3ab-da5d5d39f294",
   "prevId": "c118a538-7a04-4243-89d5-f4119988a47c",
   "version": "7",
   "dialect": "postgresql",
@@ -229,7 +229,25 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'active'"
+          "default": "'installed'"
+        },
+        "purchase_date": {
+          "name": "purchase_date",
+          "type": "timestamp (3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_stock_location_id": {
+          "name": "last_stock_location_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "warranty_end_date": {
+          "name": "warranty_end_date",
+          "type": "timestamp (3) with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "installed_at": {
           "name": "installed_at",
@@ -685,6 +703,19 @@
           "tableTo": "sim_card_provider",
           "columnsFrom": [
             "sim_provider_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "asset_last_stock_location_id_asset_location_id_fk": {
+          "name": "asset_last_stock_location_id_asset_location_id_fk",
+          "tableFrom": "asset",
+          "tableTo": "asset_location",
+          "columnsFrom": [
+            "last_stock_location_id"
           ],
           "columnsTo": [
             "id"

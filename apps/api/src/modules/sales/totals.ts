@@ -1,3 +1,4 @@
+import { ORPCError } from '@orpc/server';
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { product } from '#/db/schema/product';
@@ -43,6 +44,17 @@ export const totalsOf = (
   const amounts = lines
     .map((line) => line.amount)
     .filter((amount): amount is Money => amount !== null);
+  const foreign = amounts.find(
+    (amount) => amount.currencyCode !== terms.currencyCode,
+  );
+
+  if (foreign !== undefined) {
+    throw new ORPCError('BAD_REQUEST', {
+      message: `A ${terms.currencyCode} document cannot total a line priced in ${foreign.currencyCode}.`,
+      data: { field: 'unitPrice' },
+    });
+  }
+
   const gross = sum(amounts, terms.currencyCode);
   const taxable = sum(
     lines

@@ -1,6 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { Link, Outlet, useRouter } from '@tanstack/react-router';
 import { Suspense, useEffect } from 'react';
+import { FieldFormatProvider } from '@/modules/field/FieldFormatContext';
+import { sessionQueryOptions } from '@/modules/permissions/hooks/usePermission';
 import { Skeleton } from '@/ui/data-display/skeleton';
 import { TwoFactorGate } from '../auth/components/TwoFactorGate';
 import { CommandMenu } from '../command-menu/components/CommandMenu';
@@ -16,8 +19,14 @@ import { useNavigationStore } from './stores/navigationStore';
  * Two columns from `md` up. Below it the sidebar is a drawer and the screen
  * gains a top bar, because 240px of menu on a 375px phone leaves no screen.
  */
+// Until the session answers, formatted values use no currency fallback and the
+// reader's own locale — the same state as a workspace without settings yet.
+const NO_WORKSPACE_FORMAT = { currencyCode: '', locale: '' };
+
 export const AppShell = () => {
   const router = useRouter();
+  const { data: session } = useQuery(sessionQueryOptions());
+  const format = session?.workspace ?? NO_WORKSPACE_FORMAT;
 
   // Every menu row is a router Link rather than a handler of ours, so the
   // drawer closes on the navigation rather than on the click — which also
@@ -47,7 +56,9 @@ export const AppShell = () => {
         <MobileTopBar />
 
         <div className="flex min-h-0 flex-1 flex-col px-3 py-3 md:px-4">
-          <Outlet />
+          <FieldFormatProvider value={format}>
+            <Outlet />
+          </FieldFormatProvider>
         </div>
       </main>
 
