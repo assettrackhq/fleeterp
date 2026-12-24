@@ -30,7 +30,9 @@ describe('billing readiness when posting an invoice', () => {
     context = writeContextFor(workspaceId);
     const customer = await makeCustomer(context);
     customerId = String(customer.id);
-    const product = await makeProduct(context);
+    const product = await makeProduct(context, {
+      price: { amountMicros: 100_000_000, currencyCode: 'AUD' },
+    });
     productId = String(product.id);
   });
 
@@ -39,15 +41,17 @@ describe('billing readiness when posting an invoice', () => {
   });
 
   it('allows a real zero percent tax rate to post', async () => {
-    await db.insert(workspaceProfile).values({
-      workspaceId,
-      currencyCode: 'AUD',
-      taxName: 'No tax',
-      taxRateBps: 0,
-      isTaxInclusive: false,
-      locale: 'en-AU',
-      timeZone: 'Australia/Sydney',
-    });
+    await db
+      .update(workspaceProfile)
+      .set({
+        currencyCode: 'AUD',
+        taxName: 'No tax',
+        taxRateBps: 0,
+        isTaxInclusive: false,
+        locale: 'en-AU',
+        timeZone: 'Australia/Sydney',
+      })
+      .where(eq(workspaceProfile.workspaceId, workspaceId));
     const row = await makeInvoice(context, { customerId });
     const invoiceId = String(row.id);
     await makeLine(context, 'invoice-lines', {

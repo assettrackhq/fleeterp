@@ -7,10 +7,7 @@ import { recordActivityIn } from '#/metadata/activityService';
 import { requirePermission } from '#/metadata/recordGuards';
 import { create } from '#/metadata/recordMutationService';
 import type { WriteContext } from '#/metadata/recordRules';
-import {
-  BILLING_NOT_CONFIGURED_MESSAGE,
-  loadBillingSnapshot,
-} from './billingSnapshot';
+import { loadBillingSnapshot } from './billingSnapshot';
 import { countLines } from './documents';
 import { settleInvoice } from './invoiceBalance';
 
@@ -88,18 +85,7 @@ const moveInvoice = async (
     if (transition.requiresBilling === true) {
       // Inside the posting transaction, before any activity or balance rows:
       // the shared billing precondition is enforced even for API-only callers.
-      await loadBillingSnapshot(tx, workspaceId).catch((error: unknown) => {
-        if (
-          error instanceof ORPCError &&
-          error.code === 'PRECONDITION_FAILED'
-        ) {
-          throw new ORPCError('PRECONDITION_FAILED', {
-            message: BILLING_NOT_CONFIGURED_MESSAGE,
-            cause: error,
-          });
-        }
-        throw error;
-      });
+      await loadBillingSnapshot(tx, workspaceId);
     }
 
     if (transition.requiresLines === true) {

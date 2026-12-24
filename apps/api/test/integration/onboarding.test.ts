@@ -26,6 +26,11 @@ describe('first-time setup checklist', () => {
   });
 
   it('starts with nothing marked done', async () => {
+    await db
+      .update(workspaceProfile)
+      .set({ currencyCode: '', taxName: '' })
+      .where(eq(workspaceProfile.workspaceId, workspaceId));
+
     const onboarding = await getOnboarding(workspaceId);
 
     expect(onboarding.steps.map((step) => step.key)).toEqual([
@@ -42,21 +47,23 @@ describe('first-time setup checklist', () => {
   it('marks steps from profile, email, priced product and customer data', async () => {
     const context = writeContextFor(workspaceId);
 
-    await db.insert(workspaceProfile).values({
-      workspaceId,
-      address: '1 Harbour Way',
-      currencyCode: 'AUD',
-      taxName: 'No tax',
-      taxRateBps: 0,
-      locale: 'en-AU',
-      timeZone: 'Australia/Sydney',
-      contactNo: '+675 7000 0000',
-      csEmail: 'support@example.com',
-      logoUrl: '/files/7ff7930d-e7b1-41e8-9475-a262f8055e32',
-      bankAccountName: 'Example Tracking Ltd',
-      bankAccountNumber: '123456789',
-      bankName: 'Example Bank',
-    });
+    await db
+      .update(workspaceProfile)
+      .set({
+        address: '1 Harbour Way',
+        currencyCode: 'AUD',
+        taxName: 'No tax',
+        taxRateBps: 0,
+        locale: 'en-AU',
+        timeZone: 'Australia/Sydney',
+        contactNo: '+675 7000 0000',
+        csEmail: 'support@example.com',
+        logoUrl: '/files/7ff7930d-e7b1-41e8-9475-a262f8055e32',
+        bankAccountName: 'Example Tracking Ltd',
+        bankAccountNumber: '123456789',
+        bankName: 'Example Bank',
+      })
+      .where(eq(workspaceProfile.workspaceId, workspaceId));
     await db.insert(workspaceEmailAccount).values({
       workspaceId,
       type: 'invoice',
